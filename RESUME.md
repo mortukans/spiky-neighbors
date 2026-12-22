@@ -27,3 +27,12 @@ Goal: build the hand-off package (`_handoff/SpikyNeighbors`, local only) into th
 - 6 agents polling `gh run watch` exhausted the GitHub API (5,000/h + secondary limit on Actions). Read CI from the public page instead:
   `curl -s "https://github.com/mortukans/spiky-neighbors/actions?query=branch%3A<branch>" | grep -oE 'aria-label="[^"]*Run [0-9]+ of iOS CI[^"]*"'`
 - Every push cancels the branch's previous CI run; push in batches.
+
+## Branch heads at the pause (all pushed, worktrees clean, no agents running)
+- main `d9326e5` — foundation: compile fixes + skeleton + CI launch smoke test + Release compile check. NEVER compiled (no macOS runner got a job).
+- feat/board `77e5d70` — M2 written; adds AppModel resume API (openBoardTarget, resumeOpenBoard, savedBoard(for:), saveOpenBoard), `-play/-autoplay/-openhint` args, CI play screenshots.
+- feat/loop `f087442` — M3 written; shared UI in app/Game/UI; BoardModel.allowedCells hook (conflicts with board's sniff lock); `-shot` arg; rewards test.
+- feat/meta `7b779ac` — M4 written; app/Game/Meta logic + MetaLogicTests; SpikyRulesTests compiles Game/Meta; BoardLoader daily weekday from seed.
+- feat/money `13374b3` — M5 written; real AdMob IDs, ForceTestAds on, coins 600/1800/4500, MoneyRules + MoneyTests, API in Game/Money/README.md (`app.watchReward(...)`, `app.buy`, ...); not rebased on d9326e5.
+- Every branch is uncompiled. First thing: get main green (expect a batch of compile errors), then merge branches one at a time.
+- Open follow-ups: wire screens to the money API (SN-M5-002..006), keepGoingUsed across Quick Game gardens (SN-M4-001), ForceTestAds off before App Store (SN-M5-001).
