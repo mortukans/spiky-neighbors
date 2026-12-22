@@ -46,7 +46,7 @@ final class AudioManager {
     private var isSuspended = false
     private var interruptionObserver: NSObjectProtocol?
 
-    var musicVolume: Float = 0.45 {
+    var musicVolume: Float = 0.32 {
         didSet { music?.volume = musicVolume }
     }
 

@@ -4,6 +4,8 @@
 config="$1"
 info="$2"
 [ "$CONFIGURATION" = "Release" ] || exit 0
+# CI compiles a Release build only to prove the code compiles; the placeholders are filled by the store setup.
+if [ "$SKIP_CONFIG_CHECK" = "YES" ]; then echo "note: config check skipped (SKIP_CONFIG_CHECK=YES, compile check only)"; exit 0; fi
 status=0
 for file in "$config" "$info"; do
   if [ ! -f "$file" ]; then echo "error: $file not found"; status=1; fi

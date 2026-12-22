@@ -40,6 +40,8 @@ struct RemoteConfigValues: Codable, Equatable {
     var review: ReviewRules = ReviewRules()
     /// The consent form and the tracking question come after this level is finished, just before ads can start.
     var consentAfterLevel: Int = 3
+    /// Spiky Neighbors' own numbers (GAME-DESIGN.md section 9), the block "spiky" in remote_config.json.
+    var spiky: SpikyRules = SpikyRules()
 
     func sanitised() -> RemoteConfigValues {
         var copy = self

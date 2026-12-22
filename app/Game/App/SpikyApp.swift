@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Replaces App/GameApp.swift of the GameKitLite template. Delete GameApp.swift and ExampleBoard.swift.
+/// Replaces App/GameApp.swift of the GameKitLite template.
+/// Launch argument `-preview`: mock ads, no consent windows, a throw-away save file, no network.
 @main
 struct SpikyApp: App {
-    @StateObject private var services = GameServices(
-        mode: ProcessInfo.processInfo.arguments.contains("-preview") ? .preview : .live,
-        gameSounds: SoundName.spikySounds
-    )
+    @StateObject private var app = SpikyApp.makeModel()
 
-    private let levels = SpikyApp.loadLevels()
+    private static func makeModel() -> AppModel {
+        let isPreview = ProcessInfo.processInfo.arguments.contains("-preview")
+        let services = GameServices(mode: isPreview ? .preview : .live, gameSounds: SoundName.spikySounds)
+        return AppModel(services: services, levels: loadLevels())
+    }
 
     private static func loadLevels() -> LevelStore<LevelRecord> {
         do {
@@ -21,19 +23,9 @@ struct SpikyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppShell(services: services, title: "Spiky Neighbors", levelCount: levels.count) { session, isPaused in
-                SpikyBoardView(session: session, isPaused: isPaused, levels: levels)
-            }
-            .preferredColorScheme(.light)
-            .statusBarHidden()
-            .task { giveStartHelpers() }
+            SpikyRootView(app: app)
+                .preferredColorScheme(.light)
+                .statusBarHidden()
         }
-    }
-
-    /// 3 hints and 2 sniffs for a new player (GAME-DESIGN.md, section 9). Runs once.
-    private func giveStartHelpers() {
-        guard services.save.value(SpikyProgress.self, key: SpikyProgress.key) == nil else { return }
-        services.save.setValue(SpikyProgress(), key: SpikyProgress.key)
-        services.economy.addBooster(Economy.hintKey, count: SpikyRules().startHints)
     }
 }

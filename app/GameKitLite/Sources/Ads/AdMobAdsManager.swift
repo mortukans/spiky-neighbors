@@ -41,7 +41,7 @@ final class AdMobAdsManager: AdsManaging {
     func start() {
         guard !isStarted else { return }
         isStarted = true
-        MobileAds.shared.requestConfiguration.maxAdContentRating = contentRating
+        applyContentRating()
         makeSlots()
         MobileAds.shared.start { [weak self] _ in
             DispatchQueue.main.async { [weak self] in
@@ -50,12 +50,14 @@ final class AdMobAdsManager: AdsManaging {
         }
     }
 
-    private var contentRating: GADMaxAdContentRating {
+    /// Written without the rating's type name, which SDK 12 renamed in Swift.
+    private func applyContentRating() {
+        let request = MobileAds.shared.requestConfiguration
         switch config.maxAdContentRating.uppercased() {
-        case "PG": return GADMaxAdContentRating.parentalGuidance
-        case "T": return GADMaxAdContentRating.teen
-        case "MA": return GADMaxAdContentRating.matureAudience
-        default: return GADMaxAdContentRating.general
+        case "PG": request.maxAdContentRating = .parentalGuidance
+        case "T": request.maxAdContentRating = .teen
+        case "MA": request.maxAdContentRating = .matureAudience
+        default: request.maxAdContentRating = .general
         }
     }
 

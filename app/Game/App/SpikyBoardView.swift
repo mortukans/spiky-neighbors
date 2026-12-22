@@ -2,7 +2,7 @@ import SpriteKit
 import SwiftUI
 
 /// The board part of the play screen: hearts, Bramble, the garden, the rules line and the tools.
-/// GameKitLite's PlayScreen puts the header above it, the banner below it and the panels over it.
+/// PlayScreen (Game/Screens) puts the header above it, the banner below it, and AppModel shows the panels over it.
 ///
 /// This is the working skeleton. Restyle it to 06_SCREENS/07_play_first_beds.png: scene picture behind,
 /// glossy buttons, Bramble's speech bubble, coins flying. Keep the order of the calls.
@@ -16,14 +16,26 @@ struct SpikyBoardView: View {
     @ObservedObject private var session: PlaySession
     private let isPaused: Bool
     private let levels: LevelStore<LevelRecord>
+    private let quick: QuickRun?
+    /// Called once the board is made, so the play screen can save it, show the twist card and so on.
+    private let onReady: ((BoardModel) -> Void)?
 
     @State private var game: RunningGame?
     @State private var showsRefill = false
 
-    init(session: PlaySession, isPaused: Bool, levels: LevelStore<LevelRecord>) {
+    /// - Parameter quick: the Quick Game run for `.endless` sessions: size, difficulty, garden and hearts.
+    init(
+        session: PlaySession,
+        isPaused: Bool,
+        levels: LevelStore<LevelRecord>,
+        quick: QuickRun? = nil,
+        onReady: ((BoardModel) -> Void)? = nil
+    ) {
         _session = ObservedObject(wrappedValue: session)
         self.isPaused = isPaused
         self.levels = levels
+        self.quick = quick
+        self.onReady = onReady
     }
 
     var body: some View {
@@ -62,8 +74,8 @@ struct SpikyBoardView: View {
             loaded = await BoardLoader.daily(date: Date(), seed: session.seed)
         case .endless:
             // The Quick Game screen passes size, difficulty and garden number here. 7 x 7 medium is the default.
-            let spec = BoardPlan.quick(size: 7, difficulty: .medium, twoPerRow: false)
-            loaded = await BoardLoader.quick(spec: spec, garden: 1, seed: session.seed)
+            let run = quick ?? QuickRun(seed: session.seed)
+            loaded = await BoardLoader.quick(spec: run.spec, garden: run.garden, seed: run.gardenSeed)
         }
         guard let board = loaded else {
             assertionFailure("no board for \(session.mode) \(session.level)")
@@ -75,6 +87,7 @@ struct SpikyBoardView: View {
             cast: Neighbor.cast(seeds: progress.seeds, hasPass: store.isPass, tryOut: progress.tryOut, boardSeed: board.plantSeed),
             chapter: board.chapter,
             isPractice: board.record?.isPractice ?? false,
+            hearts: quick?.hearts ?? 3,
             autoPebbles: progress.autoPebbles
         )
         let scene = BoardScene(model: model, world: WorldColors(theme: theme, chapter: board.chapter))
@@ -87,6 +100,7 @@ struct SpikyBoardView: View {
             react(to: outcome, model: model, scene: scene)
         }
         game = RunningGame(model: model, scene: scene)
+        onReady?(model)
         services.audio.play(.leafRustle, volume: 0.8)
     }
 

@@ -148,6 +148,7 @@ targets:
     platform: iOS
     sources:
       - path: GameKitLite/Sources/Core      # pure logic, compiled straight into the tests: no app needed
+      - path: Game/Rules                    # RemoteConfigValues.spiky needs SpikyRules
       - path: GameKitLite/Tests
     settings:
       base:

@@ -202,7 +202,7 @@ enum SpikyGenerator {
             for cell in beds.indices where beds[cell] == -2 {
                 isOpen = true
                 for side in shape.orth[cell] where beds[side] >= 0 {
-                    front.append((cell, beds[side]))
+                    front.append((cell: cell, bed: beds[side]))
                     sum += appetite[beds[side]]
                 }
             }

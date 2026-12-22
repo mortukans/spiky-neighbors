@@ -4,6 +4,10 @@ import SwiftUI
 /// EXAMPLE WIRING. It shows the right order of calls for ads, consent, revive, coins, reminder and rating.
 /// Replace the looks with the game's own screens from the prototype and keep the order of the calls.
 ///
+/// Spiky Neighbors does not use AppShell: SpikyRootView and Game/Screens replace it. The screens here are renamed
+/// Kit* so the game's own SplashScreen, HomeScreen, PlayScreen, ShopScreen and SettingsScreen can use the plain names.
+/// They stay compiled as the reference for the order of the calls.
+///
 ///     AppShell(services: services, title: "Slurp!", levelCount: 300) { session, isPaused in
 ///         SlurpBoard(session: session, isPaused: isPaused)
 ///     }
@@ -62,9 +66,9 @@ struct AppShell<Board: View>: View {
     private var screen: some View {
         switch route {
         case .splash:
-            SplashScreen(title: title) { route = .home }
+            KitSplashScreen(title: title) { route = .home }
         case .home:
-            HomeScreen(
+            KitHomeScreen(
                 title: title,
                 levelCount: levelCount,
                 play: { mode in route = .play(makeSession(mode)) },
@@ -73,7 +77,7 @@ struct AppShell<Board: View>: View {
                 openPaywall: { openPaywall(from: "home") }
             )
         case .play(let session):
-            PlayScreen(
+            KitPlayScreen(
                 session: session,
                 board: board,
                 next: { route = .play(makeSession(session.mode)) },
@@ -82,9 +86,9 @@ struct AppShell<Board: View>: View {
             )
             .id(ObjectIdentifier(session))
         case .shop:
-            ShopScreen(openPaywall: { openPaywall(from: "shop") }, close: { route = .home })
+            KitShopScreen(openPaywall: { openPaywall(from: "shop") }, close: { route = .home })
         case .settings:
-            SettingsScreen(close: { route = .home })
+            KitSettingsScreen(close: { route = .home })
         }
     }
 
@@ -108,7 +112,7 @@ struct AppShell<Board: View>: View {
 
 // MARK: - Splash
 
-struct SplashScreen: View {
+struct KitSplashScreen: View {
     @Environment(\.theme) private var theme
     private let title: String
     private let finished: () -> Void
@@ -132,7 +136,7 @@ struct SplashScreen: View {
 
 // MARK: - Home
 
-struct HomeScreen: View {
+struct KitHomeScreen: View {
     @EnvironmentObject private var services: GameServices
     @EnvironmentObject private var economy: Economy
     @EnvironmentObject private var store: Store
@@ -212,7 +216,7 @@ struct HomeScreen: View {
 
 // MARK: - Play
 
-struct PlayScreen<Board: View>: View {
+struct KitPlayScreen<Board: View>: View {
     private struct EndInfo: Equatable {
         var didWin: Bool
         var stars: Int
@@ -525,7 +529,7 @@ struct PlayScreen<Board: View>: View {
 
 // MARK: - Shop
 
-struct ShopScreen: View {
+struct KitShopScreen: View {
     @EnvironmentObject private var economy: Economy
     @EnvironmentObject private var store: Store
     @Environment(\.theme) private var theme
@@ -580,7 +584,7 @@ struct ShopScreen: View {
 
 // MARK: - Settings
 
-struct SettingsScreen: View {
+struct KitSettingsScreen: View {
     @EnvironmentObject private var services: GameServices
     @EnvironmentObject private var save: SaveStore
     @EnvironmentObject private var store: Store

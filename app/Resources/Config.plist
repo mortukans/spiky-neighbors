@@ -17,7 +17,7 @@
 	<false/>
 	<!-- G for a 4+ app, PG for a 9+ app. -->
 	<key>MaxAdContentRating</key>
-	<string>G</string>
+	<string>PG</string>
 	<key>ProductPrefix</key>
 	<string>lv.spikyneighbors.app</string>
 	<key>TermsURL</key>
