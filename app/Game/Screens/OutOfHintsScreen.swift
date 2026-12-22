@@ -113,14 +113,12 @@ struct OutOfHintsScreen: View {
         app.services.audio.play(.button, volume: 0.6)
         isBusy = true
         defer { isBusy = false }
-        let placement: RewardedPlacement = helper == .hint ? .hint : .booster
-        switch await app.services.watchRewarded(placement) {
-        case .earned:
-            give(1)
-        case .closedEarly:
-            note = app.text("refill.early")
-        case .notAvailable:
-            note = app.text("refill.noad")
+        // The money API pays the hint (Economy) or the sniff (SpikyProgress) itself.
+        let reward = await app.watchReward(helper == .hint ? .hint : .sniff)
+        if reward.isEarned {
+            done()
+        } else {
+            note = reward.message
         }
     }
 
@@ -143,6 +141,10 @@ struct OutOfHintsScreen: View {
         case .sniff:
             app.updateProgress { $0.sniffs += count }
         }
+        done()
+    }
+
+    private func done() {
         app.services.audio.play(.unlock, volume: 0.7)
         app.services.haptics.success()
         app.dismissOverlay()

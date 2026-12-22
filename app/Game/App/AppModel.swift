@@ -33,6 +33,10 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &watchers)
         giveStartHelpers()
+        // The daily reminder's words, before GameServices.start() reschedules it at launch (else the kit's English
+        // default would be scheduled until Daily or Settings opens).
+        services.notifications.title = text("remind.title")
+        services.notifications.body = text("remind.body")
     }
 
     // MARK: Where am I
@@ -209,6 +213,7 @@ final class AppModel: ObservableObject {
         case .quick:
             var run = QuickRun()
             run.size = saved.board.n
+            run.difficulty = saved.difficulty ?? .medium
             run.twoPerRow = saved.board.k == 2
             run.garden = saved.garden
             run.hearts = saved.hearts
@@ -224,9 +229,11 @@ final class AppModel: ObservableObject {
     func recordWin(_ target: PlayTarget, level: SpikyLevel, stars: Int, heartsLeft: Int) -> WinResult {
         let seeds = SpikyRewards.seeds(level: level, stars: stars)
         var coins = 0
+        var isFirstWin = true
         switch target {
         case .journey(let number):
             let oldStars = self.stars(level: number)
+            isFirstWin = oldStars == 0
             let isHard = record(level: number)?.isHard ?? false
             coins = SpikyRewards.journeyCoins(stars: stars, isHard: isHard, oldStars: oldStars, rules: rules)
             services.save.update { data in
@@ -235,6 +242,7 @@ final class AppModel: ObservableObject {
             }
         case .daily:
             let wasDone = services.economy.isDailyDone()
+            isFirstWin = !wasDone
             services.economy.recordDailyWin()
             coins = wasDone ? 0 : rules.dailyCoins
             services.notifications.reschedule()
@@ -242,8 +250,14 @@ final class AppModel: ObservableObject {
             coins = SpikyRewards.quickCoins(garden: run.garden, rules: rules)
         }
         services.economy.addCoins(coins, source: "win")
-        updateProgress { $0.seeds += seeds }
-        return WinResult(target: target, stars: stars, coins: coins, seeds: seeds, heartsLeft: heartsLeft)
+        updateProgress { progress in
+            progress.seeds += seeds
+            // A pass skin tried out for one level ("Try for one level" on the neighbor card) leaves after this win.
+            progress.tryOut = nil
+        }
+        var result = WinResult(target: target, stars: stars, coins: coins, seeds: seeds, heartsLeft: heartsLeft)
+        result.isFirstWin = isFirstWin
+        return result
     }
 
     // MARK: Ends of a board (MONETIZATION.md section 1)

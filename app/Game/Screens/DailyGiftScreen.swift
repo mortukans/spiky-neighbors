@@ -44,13 +44,15 @@ struct DailyGiftScreen: View {
                 Button(app.text("common.continue")) { app.dismissOverlay() }
                     .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 54, fontSize: 21))
             } else if isReady {
-                Button {
-                    Task { await takeTwice() }
-                } label: {
-                    Label(app.text("gift.double"), systemImage: "play.rectangle.fill")
+                if app.canOfferDailyGiftDouble {
+                    Button {
+                        Task { await takeTwice() }
+                    } label: {
+                        Label(app.text("gift.double"), systemImage: "play.rectangle.fill")
+                    }
+                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 56, fontSize: 21))
                 }
-                .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 56, fontSize: 21))
-                Button(app.text("gift.take")) { take(factor: 1) }
+                Button(app.text("gift.take")) { take() }
                     .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 50, fontSize: 19))
             } else {
                 MetaNote(text: app.text("gift.done"))
@@ -103,19 +105,17 @@ struct DailyGiftScreen: View {
 
     // MARK: Actions
 
-    private func take(factor: Int) {
+    /// The normal gift (Economy pays the Coins once a day). `extra` is what "Take it twice" already paid on top
+    /// (`app.watchReward(.dailyGiftDouble)` pays the second half itself), only added to the line shown.
+    private func take(extra: RewardGrant? = nil) {
         let coins = economy.claimDailyGift()
         guard coins > 0 else {
             note = app.text("gift.done")
             return
         }
-        var total = coins
-        if factor > 1 {
-            economy.addCoins(coins * (factor - 1), source: "daily_gift_x2")
-            total += coins * (factor - 1)
-        }
-        let hints = app.rules.giftHints * factor
-        economy.addBooster(Economy.hintKey, count: hints)
+        var total = coins + (extra?.coins ?? 0)
+        let hints = app.rules.giftHints + (extra?.hints ?? 0)
+        economy.addBooster(Economy.hintKey, count: app.rules.giftHints)
         total += economy.claimPassGift(isPass: store.isPass)
         app.services.audio.play(.unlock)
         app.services.haptics.success()
@@ -127,11 +127,11 @@ struct DailyGiftScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let outcome = await app.services.watchRewarded(.dailyGiftDouble)
-        if let text = metaRewardNote(outcome, text: app.text) {
-            note = text
+        let reward = await app.watchReward(.dailyGiftDouble)
+        guard reward.isEarned else {
+            note = reward.message
             return
         }
-        take(factor: 2)
+        take(extra: reward.grant)
     }
 }

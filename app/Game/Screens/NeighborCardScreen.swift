@@ -100,7 +100,7 @@ struct NeighborCardScreen: View {
                     .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.center)
                 Button(app.text("shop.pass.cta")) {
-                    app.go(.noAdsPass(from: "neighbor"))
+                    app.openNoAdsPass(from: "neighbor")
                 }
                 .buttonStyle(MetaButtonStyle(theme: theme, tone: .plum, height: 56, fontSize: 21))
                 if app.progress.tryOut == neighbor {
@@ -152,9 +152,10 @@ struct NeighborCardScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let outcome = await app.services.watchRewarded(.skinTryOut)
-        if let text = metaRewardNote(outcome, text: app.text) {
-            note = text
+        // Pays nothing itself: the skin joins the next level here. AppModel.recordWin clears it after that win.
+        let reward = await app.watchReward(.skinTryOut)
+        guard reward.isEarned else {
+            note = reward.message
             return
         }
         app.updateProgress { $0.tryOut = neighbor }

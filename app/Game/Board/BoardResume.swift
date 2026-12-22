@@ -58,6 +58,7 @@ extension SavedBoard {
             self.init(kind: .daily, number: Int(seed), level: level, state: state)
         case .quick(let run):
             self.init(kind: .quick, number: Int(run.seed), garden: run.garden, level: level, state: state)
+            difficulty = run.difficulty
         }
     }
 }

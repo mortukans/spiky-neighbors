@@ -7,6 +7,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var store: Store
+    /// Observed so the privacy row appears as soon as ConsentManager knows it is needed (`app.showsPrivacyChoicesRow`).
     @EnvironmentObject private var consent: ConsentManager
     @EnvironmentObject private var save: SaveStore
     @Environment(\.theme) private var theme
@@ -50,9 +51,9 @@ struct SettingsScreen: View {
                         if store.isPass {
                             row(app.text("settings.manage"), symbol: "creditcard.fill") { showsManage = true }
                         }
-                        if consent.needsPrivacyRow {
+                        if app.showsPrivacyChoicesRow {
                             row(app.text("settings.privacy"), symbol: "hand.raised.fill") {
-                                Task { await consent.showPrivacyOptions() }
+                                Task { await app.showPrivacyChoices() }
                             }
                         }
                         if let terms = app.services.appConfig.termsURL {
@@ -196,7 +197,6 @@ struct SettingsScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let found = await store.restore()
-        note = app.text(found ? "store.restored" : "store.nothing")
+        note = await app.restorePurchases()
     }
 }

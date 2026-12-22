@@ -134,4 +134,8 @@ struct WinResult: Hashable {
     var heartsLeft: Int = 3
     /// Ad seen just before the panel (for the rating rule).
     var sawAd: Bool = false
+    /// The hedgehogs of the board just won (BoardModel.cast), filled by PlayScreen.
+    var cast: [Neighbor] = []
+    /// False when a journey level was finished before (a replay) or the daily garden was already done today.
+    var isFirstWin: Bool = true
 }

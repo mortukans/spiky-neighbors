@@ -82,6 +82,16 @@ struct WinScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             buttons
+            if app.showsPreferNoAds(after: result) {
+                // "Prefer no ads?": only right after an interstitial, never for someone without forced ads.
+                Button {
+                    SpikyFeedback.tap(app.services)
+                    app.openNoAdsPass(from: "after_ad")
+                } label: {
+                    SpikyButtonLabel(title: app.text("ad.buy"), asset: "noads")
+                }
+                .buttonStyle(SpikyButtonStyle(tone: .plum, height: 46, fontSize: 18))
+            }
             if let note = note {
                 Text(note)
                     .font(theme.font(.body, size: theme.typeSize("small") + 1))
@@ -182,6 +192,19 @@ struct WinScreen: View {
     // MARK: Facts
 
     private var cast: [Neighbor] {
+        // The hedgehogs of the board just won (PlayScreen fills `result.cast`), favourite first when it played.
+        var board: [Neighbor] = []
+        for neighbor in result.cast where !board.contains(neighbor) && neighbor != .snooze {
+            board.append(neighbor)
+        }
+        if board.count >= 3 {
+            let favourite = app.progress.favourite
+            if let index = board.firstIndex(of: favourite), index > 0 {
+                board.remove(at: index)
+                board.insert(favourite, at: 0)
+            }
+            return [board[1], board[0], board[2]]
+        }
         let progress = app.progress
         var people = [progress.favourite]
         for neighbor in Neighbor.movedIn(seeds: progress.seeds, hasPass: app.services.store.isPass)
@@ -196,9 +219,15 @@ struct WinScreen: View {
     }
 
     /// Progress towards the next neighbor, measured before and after this win's seeds.
+    /// A neighbor who moved in with this win (GardenCatalog.arrivals: Fern after level 3, Snooze at 220) comes first.
     private var neighborStep: (neighbor: Neighbor, from: Double, to: Double, movedIn: Bool)? {
         let now = app.progress.seeds
         let before = max(0, now - result.seeds)
+        if let arrived = GardenCatalog.arrivals(from: before, to: now).last, let needed = arrived.seedsNeeded {
+            let previous = Neighbor.allCases.compactMap { $0.seedsNeeded }.filter { $0 < needed }.max() ?? 0
+            let span = Double(max(1, needed - previous))
+            return (arrived, min(1, max(0, Double(before - previous) / span)), 1, true)
+        }
         guard let next = Neighbor.next(seeds: before), let needed = next.seedsNeeded else { return nil }
         let previous = Neighbor.allCases.compactMap { $0.seedsNeeded }.filter { $0 <= before }.max() ?? 0
         let span = Double(max(1, needed - previous))
@@ -206,7 +235,7 @@ struct WinScreen: View {
     }
 
     private var extraLine: String? {
-        guard case .journey(let level) = result.target else { return nil }
+        guard case .journey(let level) = result.target, result.isFirstWin else { return nil }
         if level >= app.levels.count { return app.text("win.last") }
         if level % Chapter.levelsPerChapter == 0 {
             return app.text("win.chapter", ["chapter": app.text("chapter.\(level / Chapter.levelsPerChapter + 1)")])
@@ -229,10 +258,14 @@ struct WinScreen: View {
             return level < app.levels.count ? .play(.journey(level: level + 1)) : nil
         case .daily:
             return nil
-        case .quick(var run):
-            run.hearts = SpikyRewards.quickHearts(after: run.garden, hearts: result.heartsLeft, rules: app.rules)
-            run.garden += 1
-            return .play(.quick(run))
+        case .quick(let run):
+            // Hearts carry over, and a "Keep going" used in this garden stays used for the rest of the run.
+            let next = run.nextGarden(
+                heartsLeft: result.heartsLeft,
+                revivesThisGarden: app.session?.revives ?? 0,
+                rules: app.rules
+            )
+            return .play(.quick(next))
         }
     }
 
@@ -298,21 +331,18 @@ struct WinScreen: View {
         }
     }
 
-    /// Reward ad, only through GameServices. Pays this win's Coins once more, once per win.
+    /// Reward ad through the money API, which pays this win's Coins once more. Once per win (`doubled`).
     private func doubleCoins() async {
         guard !isBusy, !doubled else { return }
         isBusy = true
         defer { isBusy = false }
         note = nil
-        switch await app.services.watchRewarded(.doubleCoins) {
-        case .earned:
+        let reward = await app.watchReward(.doubleCoins(result.coins))
+        if reward.isEarned {
             doubled = true
-            app.services.economy.addCoins(result.coins, source: "double_coins")
             countCoins(from: result.coins, to: result.coins * 2, delay: 0.1)
-        case .closedEarly:
-            note = app.text("ad.early")
-        case .notAvailable:
-            note = app.text("ad.none")
+        } else {
+            note = reward.message
         }
     }
 

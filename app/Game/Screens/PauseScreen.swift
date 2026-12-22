@@ -50,13 +50,21 @@ struct PauseScreen: View {
         )
     }
 
-    /// Same board from the start. Quick Game: see SN-DEV-007 (hearts of that moment are not known here yet).
+    /// Same board from the start. Quick Game keeps the hearts of this moment (GAME-DESIGN section 8): the board saves
+    /// itself after every move (`SpikyProgress.openBoard`), so they are read from there before the restart clears it.
+    /// A "Keep going" used in this garden stays used for the run.
     private func restart() {
         if case .play(let target) = app.current {
             app.services.analytics.log(.custom(name: "level_quit", params: [
                 "id": String(target.level), "seconds": String(app.session?.secondsPlayed ?? 0)
             ]))
-            app.replace(with: .play(target))
+            if case .quick(let run) = target {
+                var again = run.restarted(hearts: app.savedBoard(for: target)?.hearts ?? run.hearts)
+                again.keepGoingUsed += app.session?.revives ?? 0
+                app.replace(with: .play(.quick(again)))
+            } else {
+                app.replace(with: .play(target))
+            }
         } else {
             app.dismissOverlay()
         }

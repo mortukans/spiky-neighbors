@@ -26,7 +26,7 @@ struct HomeScreen: View {
                         .accessibilityLabel(app.text("app.name"))
                         .accessibilityAddTraits(.isHeader)
                     HomeNeighbors(
-                        showsNoAds: !store.isAdFree,
+                        showsNoAds: !app.entitlements.hasNoForcedAds,
                         giftReady: economy.isDailyGiftReady()
                     )
                     .frame(maxHeight: .infinity)
@@ -137,15 +137,9 @@ struct HomeScreen: View {
             guard UInt32(clamping: saved.number) == today else { return nil }
             return (.play(.daily(seed: today)), app.text("home.daily"))
         case .quick:
-            let run = QuickRun(
-                size: saved.board.n,
-                difficulty: .medium,
-                twoPerRow: saved.board.k > 1,
-                garden: saved.garden,
-                hearts: saved.hearts,
-                seed: UInt32(clamping: saved.number)
-            )
-            return (.play(.quick(run)), app.text("quick.run", ["n": String(saved.garden)]))
+            // The same rebuild as AppModel.target(of:), so the target matches the save (SavedBoard.belongs(to:)).
+            guard let target = AppModel.target(of: saved) else { return nil }
+            return (.play(target), app.text("quick.run", ["n": String(saved.garden)]))
         }
     }
 

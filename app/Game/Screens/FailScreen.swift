@@ -28,12 +28,14 @@ struct FailScreen: View {
                 }
                 VStack(spacing: 8) {
                     if canRevive {
-                        Button {
-                            Task { await revive() }
-                        } label: {
-                            SpikyButtonLabel(title: app.text("fail.revive"), asset: "heart_full", isAd: true)
+                        if canReviveWithAd {
+                            Button {
+                                Task { await revive() }
+                            } label: {
+                                SpikyButtonLabel(title: app.text("fail.revive"), asset: "heart_full", isAd: true)
+                            }
+                            .buttonStyle(SpikyButtonStyle(tone: .green, height: 66, fontSize: 28))
                         }
-                        .buttonStyle(SpikyButtonStyle(tone: .green, height: 66, fontSize: 28))
                         Button(action: reviveWithCoins) {
                             SpikyButtonLabel(title: app.text("fail.coins", ["n": app.rules.reviveCoins.spikyFormatted]), asset: "coin")
                         }
@@ -79,13 +81,32 @@ struct FailScreen: View {
         return false
     }
 
-    /// One extra heart per board (GAME-DESIGN section 2, MONETIZATION section 3).
+    /// One extra heart per board (GAME-DESIGN section 2, MONETIZATION section 3). Quick Game: one "Keep going" per run,
+    /// counting the ones used in earlier gardens (`QuickRun.keepGoingUsed`) and in this one (`session.revives`).
     private var canRevive: Bool {
-        guard let session = app.session, session.revives == 0 else { return false }
+        guard app.session != nil, app.canOfferExtraHeart else { return false }
         if case .quick(let run) = target {
-            return run.keepGoingUsed < app.services.config.values.ads.endlessContinuesPerRun
+            return run.canKeepGoing(
+                revivesThisGarden: app.session?.revives ?? 0,
+                limit: app.services.config.values.ads.endlessContinuesPerRun
+            )
         }
         return true
+    }
+
+    /// The reward-ad button: also off when reward ads are switched off remotely (Quick Game, AdPacer).
+    private var canReviveWithAd: Bool {
+        if case .quick(let run) = target {
+            return app.canOfferKeepGoing(runSoFar(run))
+        }
+        return true
+    }
+
+    /// The run with this garden's "Keep going" counted too.
+    private func runSoFar(_ run: QuickRun) -> QuickRun {
+        var copy = run
+        copy.keepGoingUsed += app.session?.revives ?? 0
+        return copy
     }
 
     /// Every row has k hedgehogs, so a board holds n x k. The session's fail score is the number placed.
@@ -96,8 +117,10 @@ struct FailScreen: View {
         case .journey(let level):
             guard let board = app.record(level: level)?.level else { return nil }
             total = board.solution.count
-        case .daily:
-            let spec = BoardPlan.daily(weekday: Calendar.current.component(.weekday, from: Date()))
+        case .daily(let seed):
+            // Same weekday rule as BoardLoader.daily: from the seed, not the clock.
+            let weekday = DailyCalendar.weekday(seed: seed) ?? DayClock.calendar.component(.weekday, from: Date())
+            let spec = BoardPlan.daily(weekday: weekday)
             total = spec.n * spec.k
         case .quick(let run):
             total = run.spec.n * run.spec.k
@@ -110,14 +133,12 @@ struct FailScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let placement: RewardedPlacement = isQuick ? .endlessContinue : .revive
-        switch await app.services.watchRewarded(placement) {
-        case .earned:
+        // Pays nothing itself: the heart comes back here (`session.revive()`), straight to the board, no other ad.
+        let result = await app.watchReward(isQuick ? .keepGoing : .extraHeart)
+        if result.isEarned {
             giveHeart(by: "ad")
-        case .closedEarly:
-            note = app.text("ad.early")
-        case .notAvailable:
-            note = app.text("ad.none")
+        } else {
+            note = result.message
         }
     }
 
@@ -147,7 +168,7 @@ struct FailScreen: View {
         await app.finishFail(target)
         isBusy = false
         if case .quick(let run) = target {
-            app.replace(with: .runOver(RunSummary(gardens: run.garden - 1)))
+            app.replace(with: .runOver(RunSummary(endOf: run, rules: app.rules)))
         } else if again {
             app.replace(with: .play(target))
         } else {

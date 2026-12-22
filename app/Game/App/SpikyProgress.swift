@@ -71,6 +71,8 @@ struct SavedBoard: Codable, Equatable {
     var hearts: Int
     var mistakes: Int
     var revives: Int
+    /// Quick Game only: the run's difficulty, so a resumed run goes on with the same gardens. Nil in older saves.
+    var difficulty: BoardPlan.Difficulty?
 
     init(kind: Kind, number: Int, garden: Int = 1, level: SpikyLevel, state: BoardState) {
         self.kind = kind

@@ -32,7 +32,8 @@ Every screen reads the shared model from the environment:
   `Store`, `AdDirector`, `ConsentManager`, `SaveStore`, and `@Environment(\.theme) var theme`.
 
 Colours, radii and fonts come from `theme` (tokens.json), never literals in a finished screen.
-Ads only through `app.services.director` and `app.services.watchRewarded(_:)`. Never call the ad SDK.
+Ads only through the money API (`app.watchReward(...)`, `app.buy`, ...: `Game/Money/README.md`) and
+`app.services.director`. Never call the ad SDK or `services.watchRewarded` from a screen.
 
 ## Moving around
 

@@ -74,7 +74,7 @@ struct HomeNeighbors: View {
                     HStack(alignment: .top) {
                         if showsNoAds {
                             TokenButton(asset: "noads", title: app.text("home.noads")) {
-                                app.go(.noAdsPass(from: "home"))
+                                app.openNoAdsPass(from: "home")
                             }
                         }
                         Spacer()
@@ -146,11 +146,21 @@ struct HomeNeighbors: View {
         }
     }
 
+    /// The pass holder's daily Coins once ("+50 Coins from your pass"), then Bramble's usual lines.
+    private func nextLine() -> String {
+        let economy = app.services.economy
+        let gift = economy.unseenPassGift
+        guard gift > 0 else { return app.text("home.say") }
+        economy.passGiftShown()
+        return app.text("money.pass.gift", ["n": String(gift)])
+    }
+
     /// A line every 7 s, shown for 3.6 s (`init` of SCREENS.home in ui.js).
     private func talk() async {
         try? await Task.sleep(nanoseconds: reduceMotion ? 0 : 700_000_000)
         while !Task.isCancelled {
-            withAnimation(.easeOut(duration: theme.seconds("pop"))) { line = app.text("home.say") }
+            let next = nextLine()
+            withAnimation(.easeOut(duration: theme.seconds("pop"))) { line = next }
             try? await Task.sleep(nanoseconds: 3_600_000_000)
             withAnimation(.easeIn(duration: 0.2)) { line = nil }
             try? await Task.sleep(nanoseconds: 3_400_000_000)

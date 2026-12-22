@@ -209,7 +209,8 @@ struct PlayScreen: View {
                 mode: session.mode.rawValue, level: session.level, stars: stars, seconds: session.secondsPlayed))
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             guard let model = board else { return }
-            let result = await app.finishWin(target, level: model.level, stars: stars, heartsLeft: model.state.hearts)
+            var result = await app.finishWin(target, level: model.level, stars: stars, heartsLeft: model.state.hearts)
+            result.cast = model.cast
             app.services.audio.play(.popup, volume: 0.8)
             app.go(.win(result))
         case .failed:

@@ -2,8 +2,9 @@ import StoreKit
 import SwiftUI
 
 /// 26 Shop. Pass card, free Coins, three Coin packs, helpers, Remove Ads forever, Restore.
-/// Every price comes from StoreKit (`Store.products`), never from this file. Coin amounts come from remote config
-/// (economy.coinPackSmall/Medium/Large: 600 / 1,800 / 4,500, MONETIZATION.md section 4); the Store pays them out.
+/// Every price comes from StoreKit (`app.coinPackOffers`, `Store.displayPrice`), never from this file. Coin amounts come
+/// from remote config (600 / 1,800 / 4,500, MONETIZATION.md section 4); the Store pays them out. Buying, restoring and
+/// the free Coins go through the money API (Game/Money/README.md).
 struct ShopScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var economy: Economy
@@ -30,9 +31,9 @@ struct ShopScreen: View {
                     }
                     LazyVGrid(columns: columns, spacing: 12) {
                         freeCoinsCard
-                        packCard(.coinsSmall, name: "shop.pack.1", coins: app.services.config.values.economy.coinPackSmall, image: 2)
-                        packCard(.coinsMedium, name: "shop.pack.2", coins: app.services.config.values.economy.coinPackMedium, image: 3)
-                        packCard(.coinsLarge, name: "shop.pack.3", coins: app.services.config.values.economy.coinPackLarge, image: 4)
+                        ForEach(Array(app.coinPackOffers.enumerated()), id: \.element.id) { index, offer in
+                            packCard(offer, image: index + 2)
+                        }
                     }
                     sectionTitle(app.text("shop.helpers"))
                     LazyVGrid(columns: columns, spacing: 12) {
@@ -92,7 +93,7 @@ struct ShopScreen: View {
                 if !store.isPass {
                     Button(app.text("shop.pass.cta")) {
                         app.services.haptics.tap()
-                        app.go(.noAdsPass(from: "shop"))
+                        app.openNoAdsPass(from: "shop")
                     }
                     .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 48, fontSize: 19))
                 }
@@ -134,21 +135,20 @@ struct ShopScreen: View {
         }
     }
 
-    private func packCard(_ kind: ProductKind, name: String, coins: Int, image count: Int) -> some View {
-        let product = store.products[kind]
+    private func packCard(_ offer: CoinPackOffer, image count: Int) -> some View {
         return ShopTile(
             images: Array(repeating: "coin", count: count),
-            amount: coins.formatted(),
-            caption: app.text(name)
+            amount: offer.coins.formatted(),
+            caption: offer.name
         ) {
             Button {
-                Task { await buy(kind) }
+                Task { await buy(offer.kind) }
             } label: {
-                Text(product?.displayPrice ?? "…")
+                Text(offer.price ?? "…")
             }
             .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 48, fontSize: 20))
-            .disabled(product == nil || store.isPurchasing)
-            .accessibilityLabel("\(coins) \(app.text("common.coins")), \(product?.displayPrice ?? "")")
+            .disabled(offer.price == nil || store.isPurchasing)
+            .accessibilityLabel("\(offer.coins) \(app.text("common.coins")), \(offer.price ?? "")")
         }
     }
 
@@ -169,8 +169,8 @@ struct ShopScreen: View {
 
     private var removeAdsCard: some View {
         let palette = MetaPalette(theme: theme)
-        let product = store.products[.removeAds]
-        let owned = store.isAdFree
+        let price = store.displayPrice(.removeAds)
+        let owned = app.entitlements.hasNoForcedAds
         return MetaCard(padding: 14) {
             HStack(spacing: 12) {
                 Image("noads").resizable().scaledToFit().frame(width: 64, height: 64).accessibilityHidden(true)
@@ -189,10 +189,10 @@ struct ShopScreen: View {
                         .font(theme.font(.display, size: 17))
                         .foregroundStyle(palette.color("greenDeep", .success))
                 } else {
-                    Button(product?.displayPrice ?? "…") { Task { await buy(.removeAds) } }
+                    Button(price ?? "…") { Task { await buy(.removeAds) } }
                         .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 48, fontSize: 18))
                         .frame(maxWidth: 110)
-                        .disabled(product == nil || store.isPurchasing)
+                        .disabled(price == nil || store.isPurchasing)
                 }
             }
         }
@@ -205,12 +205,12 @@ struct ShopScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let outcome = await app.services.watchRewarded(.booster)
-        if let text = metaRewardNote(outcome, text: app.text) {
-            note = text
+        // Pays the Coins itself (spiky.rewardedCoins), only on the SDK's reward callback.
+        let reward = await app.watchReward(.shopCoins)
+        guard reward.isEarned else {
+            note = reward.message
             return
         }
-        economy.addCoins(app.rules.rewardedCoins, source: "shop_free")
         app.services.audio.play(.coin)
         app.services.haptics.success()
     }
@@ -220,18 +220,18 @@ struct ShopScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        switch await store.buy(kind) {
-        case .success:
-            note = app.text("shop.thanks")
-            app.services.audio.play(.unlock)
-            app.services.haptics.success()
-        case .pending:
-            note = app.text("store.pending")
-        case .cancelled:
-            break
-        case .failed:
-            note = app.text("store.failed")
+        let coinsBefore = economy.coins
+        let hadNoAds = app.entitlements.hasNoForcedAds
+        // nil for success and for a cancel (a cancel shows nothing); otherwise the line to show.
+        if let line = await app.buy(kind) {
+            note = line
+            return
         }
+        let gotIt = kind.isCoinPack ? economy.coins > coinsBefore : (!hadNoAds && app.entitlements.hasNoForcedAds)
+        guard gotIt else { return }
+        note = app.text("shop.thanks")
+        app.services.audio.play(.unlock)
+        app.services.haptics.success()
     }
 
     private func buyHelper(price: Int, item: String, give: () -> Void) {
@@ -252,8 +252,7 @@ struct ShopScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let found = await store.restore()
-        note = app.text(found ? "store.restored" : "store.nothing")
+        note = await app.restorePurchases()
     }
 }
 
