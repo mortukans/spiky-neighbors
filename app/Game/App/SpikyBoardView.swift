@@ -111,7 +111,7 @@ struct SpikyBoardView: View {
     private func load() async {
         guard game == nil else { return }
         let progress = app.progress
-        var saved = target.flatMap { app.takeBoardToResume(for: $0) }
+        var saved = target.flatMap { app.savedBoard(for: $0) }
         var loaded: BoardLoader.Loaded?
         if let resume = saved {
             loaded = BoardLoader.resumed(resume, levels: levels)

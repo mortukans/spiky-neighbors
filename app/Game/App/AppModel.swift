@@ -58,6 +58,10 @@ final class AppModel: ObservableObject {
     /// Swaps the top screen, for Next, Try again and the next Quick Game garden. Back then skips the old one.
     func replace(with route: AppRoute) {
         guard !route.isOverlay else { return go(route) }
+        if case .play(let again) = route, case .play(let open) = current, again.isSameBoard(as: open) {
+            // Start again / Try again: the same board starts fresh instead of resuming.
+            saveOpenBoard(nil)
+        }
         overlay = nil
         prepare(route)
         if stack.isEmpty {
@@ -167,10 +171,7 @@ final class AppModel: ObservableObject {
         services.economy.addBooster(Economy.hintKey, count: rules.startHints)
     }
 
-    // MARK: Open board (SpikyBoardView saves it after every move, Home resumes it)
-
-    /// Set by `resumeOpenBoard()`. The next board that opens for the same target starts from it.
-    private var boardToResume: SavedBoard?
+    // MARK: Open board (SpikyBoardView saves it after every move and restores it when the same board opens again)
 
     /// Where the saved open board belongs, for a "Continue" button on Home. Nil when no board was left open.
     var openBoardTarget: PlayTarget? {
@@ -179,19 +180,17 @@ final class AppModel: ObservableObject {
     }
 
     /// Opens the board the player left, with the same pebbles, hearts and hedgehogs. False when there is none.
+    /// Opening `.play` with the same target does the same; this only finds the target.
     @discardableResult
     func resumeOpenBoard() -> Bool {
-        guard let saved = progress.openBoard, let target = AppModel.target(of: saved) else { return false }
-        boardToResume = saved
+        guard let target = openBoardTarget else { return false }
         go(.play(target))
         return true
     }
 
-    /// The board view asks once when it loads. Only a board opened through `resumeOpenBoard()` gets the saved state;
-    /// Try again and Start again open the same target fresh.
-    func takeBoardToResume(for target: PlayTarget) -> SavedBoard? {
-        defer { boardToResume = nil }
-        guard let saved = boardToResume, AppModel.target(of: saved) == target else { return nil }
+    /// The saved state for the board of `target`, if the player left exactly that board.
+    func savedBoard(for target: PlayTarget) -> SavedBoard? {
+        guard let saved = progress.openBoard, saved.belongs(to: target) else { return nil }
         return saved
     }
 

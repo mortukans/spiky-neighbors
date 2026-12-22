@@ -37,6 +37,18 @@ extension BoardLoader {
 }
 
 extension SavedBoard {
+    /// True when this save is the board of `target`: same kind, level or seed, and Quick Game garden.
+    func belongs(to target: PlayTarget) -> Bool {
+        switch target {
+        case .journey(let number):
+            return kind == .journey && self.number == number
+        case .daily(let seed):
+            return kind == .daily && number == Int(seed)
+        case .quick(let run):
+            return kind == .quick && number == Int(run.seed) && garden == run.garden
+        }
+    }
+
     /// What to save for the board of `target`.
     init(target: PlayTarget, level: SpikyLevel, state: BoardState) {
         switch target {
@@ -46,6 +58,22 @@ extension SavedBoard {
             self.init(kind: .daily, number: Int(seed), level: level, state: state)
         case .quick(let run):
             self.init(kind: .quick, number: Int(run.seed), garden: run.garden, level: level, state: state)
+        }
+    }
+}
+
+extension PlayTarget {
+    /// Same garden, even when a Quick Game run carries other hearts (Start again keeps the hearts of that moment).
+    func isSameBoard(as other: PlayTarget) -> Bool {
+        switch (self, other) {
+        case let (.journey(a), .journey(b)):
+            return a == b
+        case let (.daily(a), .daily(b)):
+            return a == b
+        case let (.quick(a), .quick(b)):
+            return a.seed == b.seed && a.garden == b.garden
+        default:
+            return false
         }
     }
 }
