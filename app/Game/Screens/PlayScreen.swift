@@ -157,7 +157,8 @@ struct PlayScreen: View {
             // Bramble's bubble rises over the title on tall phones; on short phones it sits beside him.
             .opacity(isSpeaking && !metrics.isCompact ? 0 : 1)
 
-            PaperPill(height: metrics.pill) {
+            Button(action: openShop) {
+              PaperPill(height: metrics.pill) {
                 HStack(spacing: 6) {
                     Image("coin").resizable().scaledToFit()
                         .frame(width: metrics.pill * 0.74, height: metrics.pill * 0.74)
@@ -168,16 +169,35 @@ struct PlayScreen: View {
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(width: metrics.pill * 0.58, height: metrics.pill * 0.58)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.playColor("green"))
+                                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.playColor("greenLip")).offset(y: 2))
+                        )
                 }
-                .padding(.trailing, 6)
+              }
             }
+            .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(app.text("play.a11y.coins", ["n": String(economy.coins)]))
+            .accessibilityHint(app.text("shop.title"))
+            .accessibilityAddTraits(.isButton)
         }
         .padding(.horizontal, 14)
     }
 
     // MARK: Flow
+
+    /// The board is saved after every move, so Back from the shop shows it exactly as it was.
+    private func openShop() {
+        guard app.overlay == nil, session.report == nil, !(board?.isSniffing ?? false) else { return }
+        app.services.audio.play(.button, volume: 0.6)
+        app.services.haptics.tap()
+        app.go(.shop)
+    }
 
     private func begin() {
         let director = app.services.director

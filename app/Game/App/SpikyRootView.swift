@@ -39,6 +39,9 @@ struct SpikyRootView: View {
         .task {
             await services.start()
         }
+        #if DEBUG
+        .task { await ScreenTour.runIfAsked(app) }
+        #endif
         .onChange(of: scenePhase) { _, phase in
             services.scenePhaseChanged(to: phase)
         }

@@ -11,7 +11,9 @@ final class BoardScene: SKScene {
 
     private enum Layer {
         static let base: CGFloat = 0
+        static let tiles: CGFloat = 3           // under the glow, so a finished bed lights up as a whole
         static let glow: CGFloat = 5
+        static let plantShadows: CGFloat = 8
         static let plants: CGFloat = 10
         static let pebbles: CGFloat = 20
         static let hose: CGFloat = 30
@@ -34,6 +36,9 @@ final class BoardScene: SKScene {
     private let hintFrames = SKSpriteNode()
     private var plantNodes: [Int: SKSpriteNode] = [:]
     private var pebbleNodes: [Int: SKSpriteNode] = [:]
+    private var tileNodes: [Int: SKSpriteNode] = [:]
+    private var glowNodes: [Int: SKNode] = [:]
+    private var lastHome: Int?
     private var homeNodes: [Int: SKNode] = [:]
     private var shadowNodes: [Int: SKSpriteNode] = [:]
     private var fogNodes: [Int: SKNode] = [:]
@@ -100,6 +105,8 @@ final class BoardScene: SKScene {
         board.removeAllChildren()
         plantNodes.removeAll()
         pebbleNodes.removeAll()
+        tileNodes.removeAll()
+        glowNodes.removeAll()
         homeNodes.removeAll()
         shadowNodes.removeAll()
         fogNodes.removeAll()
@@ -141,6 +148,7 @@ final class BoardScene: SKScene {
             hose.zPosition = Layer.hose
             board.addChild(hose)
         }
+        for bed in model.tables.beds.indices where isFinished(bed) { addGlow(bed, isNew: false) }
         if let hint = model.openHint { showHint(hint) }
         if animated { moving(for: 0.12 + Double(2 * n) * 0.026 + 0.32) }
     }
@@ -177,16 +185,25 @@ final class BoardScene: SKScene {
         node.isHidden = model.fogged[cell]
         board.addChild(node)
         plantNodes[cell] = node
-        if !isCalm {
-            // Sway 2 degrees, each plant with its own rhythm.
-            let time = 2.0 + Double(cell % 5) * 0.12
-            let sway = SKAction.sequence([
-                Self.ease(.rotate(toAngle: 0.035, duration: time)),
-                Self.ease(.rotate(toAngle: -0.035, duration: time))
-            ])
-            node.run(.repeatForever(sway), withKey: "sway")
-        }
+        // A soft shadow on the soil. A child, so it pops up, bends and leaves together with the plant.
+        let shadow = SKSpriteNode(texture: art.shadow, size: CGSize(width: geometry.cell * 0.78, height: geometry.cell * 0.24))
+        shadow.position = CGPoint(x: 0, y: geometry.cell * 0.035)
+        shadow.zPosition = Layer.plantShadows - Layer.plants
+        shadow.alpha = 0.75
+        node.addChild(shadow)
+        startSway(node, cell: cell)
         return node
+    }
+
+    /// Sway 2 degrees, each plant with its own rhythm.
+    private func startSway(_ plant: SKSpriteNode, cell: Int) {
+        guard !isCalm else { return }
+        let time = 2.0 + Double(cell % 5) * 0.12
+        let sway = SKAction.sequence([
+            Self.ease(.rotate(toAngle: 0.035, duration: time)),
+            Self.ease(.rotate(toAngle: -0.035, duration: time))
+        ])
+        plant.run(.repeatForever(sway), withKey: "sway")
     }
 
     /// Nil delay = no animation.
@@ -199,11 +216,29 @@ final class BoardScene: SKScene {
         node.name = isAuto ? "auto" : "own"
         board.addChild(node)
         pebbleNodes[cell] = node
+        let shadow = SKSpriteNode(texture: art.shadow, size: CGSize(width: side * 1.15, height: side * 0.62))
+        shadow.position = CGPoint(x: 0, y: -side * 0.2)
+        shadow.zPosition = -1
+        node.addChild(shadow)
         fogNodes[cell]?.alpha = 0.5
+
+        // The spot itself goes darker: ruled out. Stronger for the player's own pebbles than for auto pebbles.
+        tileNodes[cell]?.removeFromParent()
+        let tile = SKSpriteNode(texture: art.tile, size: CGSize(width: geometry.cell * 0.86, height: geometry.cell * 0.86))
+        tile.color = UIColor(hex: 0x421A16)
+        tile.colorBlendFactor = 1
+        tile.position = geometry.center(cell)
+        tile.zPosition = Layer.tiles
+        let depth: CGFloat = isAuto ? 0.13 : 0.2
+        tile.alpha = delay == nil ? depth : 0
+        board.addChild(tile)
+        tileNodes[cell] = tile
+
         guard let wait = delay else {
             plantNodes[cell]?.alpha = 0
             return
         }
+        tile.run(.sequence([.wait(forDuration: wait), .fadeAlpha(to: depth, duration: 0.16)]))
         node.setScale(0)
         node.run(.sequence([.wait(forDuration: wait), Self.pop(to: 1, duration: isAuto ? 0.22 : 0.18)]))
         plantNodes[cell]?.run(.sequence([.wait(forDuration: wait), Self.ease(.fadeOut(withDuration: 0.16))]), withKey: "back")
@@ -213,6 +248,7 @@ final class BoardScene: SKScene {
     private func removePebble(_ cell: Int) {
         pebbleNodes[cell]?.removeFromParent()
         pebbleNodes[cell] = nil
+        clearTile(cell)
         fogNodes[cell]?.alpha = 1
         guard let plant = plantNodes[cell], !model.fogged[cell], model.state.cells[cell] != .hedgehog else { return }
         plant.removeAction(forKey: "back")
@@ -220,6 +256,11 @@ final class BoardScene: SKScene {
         plant.setScale(0.2)
         plant.run(Self.pop(to: 1, duration: 0.26), withKey: "back")
         moving(for: 0.3)
+    }
+
+    private func clearTile(_ cell: Int) {
+        guard let tile = tileNodes.removeValue(forKey: cell) else { return }
+        tile.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()]))
     }
 
     /// Small stones on every spot that the hedgehogs rule out, in a wave from the new one.
@@ -301,7 +342,9 @@ final class BoardScene: SKScene {
             .run { [weak self] in
                 guard let self = self else { return }
                 body.texture = self.texture(who.assetName(.happy))
+                self.crumbs(at: cell)
                 self.leaves(at: cell, count: 10)
+                self.bendNeighbors(of: cell)
             },
             .scaleX(to: 1.2, y: 0.78, duration: 0.07),
             .scaleX(to: 0.95, y: 1.07, duration: 0.08),
@@ -313,6 +356,28 @@ final class BoardScene: SKScene {
             self.startIdle(body, cell: cell, isAsleep: false)
         }
         moving(for: 0.5)
+    }
+
+    /// The plants beside a landing lean away for a moment and swing back.
+    private func bendNeighbors(of cell: Int) {
+        guard !isCalm else { return }
+        let n = model.level.n
+        for (offset, angle) in [(-1, CGFloat(0.3)), (1, CGFloat(-0.3))] {
+            let column = cell % n + offset
+            guard column >= 0, column < n, let plant = plantNodes[cell + offset], plant.alpha > 0.5 else { continue }
+            let away = SKAction.rotate(toAngle: angle, duration: 0.09)
+            away.timingMode = .easeOut
+            plant.removeAction(forKey: "sway")
+            plant.run(.sequence([
+                away,
+                Self.ease(.rotate(toAngle: -angle * 0.35, duration: 0.16)),
+                Self.ease(.rotate(toAngle: 0, duration: 0.14)),
+                .run { [weak self, weak plant] in
+                    guard let self = self, let plant = plant else { return }
+                    self.startSway(plant, cell: cell + offset)
+                }
+            ]), withKey: "bend")
+        }
     }
 
     /// Breathing 2.6 s and a blink every 4.3 s with an offset per hedgehog. Sleepers breathe deeper and never blink.
@@ -460,6 +525,8 @@ final class BoardScene: SKScene {
             case .place(let cell):
                 pebbleNodes[cell]?.removeFromParent()
                 pebbleNodes[cell] = nil
+                clearTile(cell)
+                lastHome = cell
                 plantNodes[cell]?.run(.fadeOut(withDuration: 0.12))
                 addHome(cell, isNew: true)
                 refreshAutoPebbles(from: cell)
@@ -525,6 +592,7 @@ final class BoardScene: SKScene {
         guest.run(.sequence([
             fall,
             .setTexture(texture(who.assetName(.ouch))),
+            .run { [weak self] in self?.burst(at: center) },
             .group([Self.pop(to: 1.32, duration: 0.24), shiver]),
             .wait(forDuration: 0.06),
             .run { [weak self] in self?.rollAway(from: center, direction: direction) },
@@ -559,33 +627,76 @@ final class BoardScene: SKScene {
             Self.ease(.moveBy(x: 0, y: unit * 0.15, duration: 0.12)), Self.ease(.moveBy(x: 0, y: -unit * 0.15, duration: 0.12))
         ])
         let spin = SKAction.rotate(byAngle: -direction * 11, duration: 0.63)
+        if !isCalm {
+            // A little dust behind the ball. On its own node, because the ball itself spins and fades.
+            run(.repeat(.sequence([
+                .wait(forDuration: 0.09),
+                .run { [weak self, weak ball] in
+                    guard let self = self, let ball = ball, ball.parent != nil else { return }
+                    self.puff(at: ball.position)
+                }
+            ]), count: 5))
+        }
         ball.run(.sequence([
             .group([away, bounce, spin, .sequence([.wait(forDuration: 0.5), .fadeOut(withDuration: 0.13)])]),
             .removeFromParent()
         ]))
     }
 
-    /// Soft light over the bed, leaves from each cell. 620 ms.
-    private func celebrateBed(_ bed: Int) {
+    /// Everybody who belongs in this bed has moved in.
+    private func isFinished(_ bed: Int) -> Bool {
+        let cells = model.tables.beds[bed]
+        return !cells.isEmpty && cells.filter { model.state.cells[$0] == .hedgehog }.count >= model.level.k
+    }
+
+    /// A finished bed stays a little brighter, so the player sees at a glance what is done.
+    private func addGlow(_ bed: Int, isNew: Bool) {
+        glowNodes[bed]?.removeFromParent()
         let light = SKSpriteNode(
             texture: BoardPainter.bedGlow(level: model.level, bed: bed, fogged: model.fogged, geometry: geometry),
             size: CGSize(width: geometry.side, height: geometry.side)
         )
         light.zPosition = Layer.glow
-        light.alpha = 0
+        light.alpha = isNew ? 0 : 0.14
         board.addChild(light)
-        light.run(.sequence([
-            .wait(forDuration: 0.3),
-            Self.ease(.fadeAlpha(to: 0.74, duration: 0.25)),
-            Self.ease(.fadeAlpha(to: 0, duration: 0.37)),
-            .removeFromParent()
-        ]))
+        glowNodes[bed] = light
+        if isNew { light.run(.sequence([.wait(forDuration: 0.3), Self.ease(.fadeAlpha(to: 0.14, duration: 0.5))])) }
+    }
+
+    /// A wave of light runs through the bed from the new hedgehog outwards (40 ms per ring), its plants bloom and
+    /// leaves fly. 620 ms.
+    private func celebrateBed(_ bed: Int) {
+        addGlow(bed, isNew: true)
+        let n = model.level.n
+        let start = lastHome ?? model.tables.beds[bed].first ?? 0
         for cell in model.tables.beds[bed] where !model.fogged[cell] {
-            run(.wait(forDuration: 0.32 + Double(cell % 5) * 0.04)) { [weak self] in
+            let ring = isCalm ? 0 : max(abs(cell / n - start / n), abs(cell % n - start % n))
+            let wait = 0.3 + Double(ring) * 0.04
+            let light = SKSpriteNode(texture: art.tile, size: CGSize(width: geometry.cell * 0.94, height: geometry.cell * 0.94))
+            light.color = UIColor(hex: 0xFFFAD7)
+            light.colorBlendFactor = 1
+            light.position = geometry.center(cell)
+            light.zPosition = Layer.glow + 1
+            light.alpha = 0
+            board.addChild(light)
+            light.run(.sequence([
+                .wait(forDuration: wait),
+                Self.ease(.fadeAlpha(to: 0.7, duration: 0.14)),
+                Self.ease(.fadeOut(withDuration: 0.34)),
+                .removeFromParent()
+            ]))
+            if !isCalm, let plant = plantNodes[cell], plant.alpha > 0.5 {
+                plant.run(.sequence([
+                    .wait(forDuration: wait),
+                    Self.ease(.scale(to: 1.12, duration: 0.14)),
+                    Self.ease(.scale(to: 1, duration: 0.2))
+                ]), withKey: "bloom")
+            }
+            run(.wait(forDuration: wait + 0.04)) { [weak self] in
                 self?.leaves(at: cell, count: 3)
             }
         }
-        moving(for: 1.0)
+        moving(for: 1.2)
     }
 
     /// Hedgehogs hop in a wave, petals from both sides.
@@ -630,13 +741,14 @@ final class BoardScene: SKScene {
     }
 
     /// Combo words from the second right hedgehog in a row. 900 ms.
-    func showWord(_ word: String, at cell: Int) {
+    /// Each step is a little bigger; from the third on sparks fly, and the fifth brings petals.
+    func showWord(_ word: String, at cell: Int, step: Int = 1) {
         let center = geometry.center(cell)
         let limit = max(0, geometry.side / 2 - 80)
         let node = SKNode()
         node.position = CGPoint(x: min(limit, max(-limit, center.x)), y: min(geometry.side / 2 - 40, center.y + geometry.cell * 0.5))
         node.zPosition = Layer.words
-        let size = max(22, min(30, geometry.side * 0.07))
+        let size = max(22, min(30, geometry.side * 0.07)) * (0.92 + CGFloat(step) * 0.06)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black),
             .foregroundColor: UIColor(hex: 0xFFE27A),
@@ -655,6 +767,8 @@ final class BoardScene: SKScene {
             .group([Self.ease(.moveBy(x: 0, y: 26, duration: 0.72)), .sequence([.wait(forDuration: 0.45), .fadeOut(withDuration: 0.27)])]),
             .removeFromParent()
         ]))
+        if step >= 3 { sparks(at: node.position, count: 8 + step) }
+        if step >= 5, model.state.status == .playing { petals(count: 14) }
         moving(for: 0.95)
     }
 
@@ -757,6 +871,70 @@ final class BoardScene: SKScene {
         }
     }
 
+    /// "Ouch!": nine white lines jump out around the hedgehog and three quills fly off.
+    private func burst(at center: CGPoint) {
+        guard let pool = particles else { return }
+        let unit = geometry.cell
+        for index in 0..<9 {
+            guard let line = pool.take(art.dot, size: CGSize(width: unit * 0.2, height: max(3, unit * 0.07)), color: .white) else { return }
+            let angle = CGFloat(index) / 9 * 2 * .pi + 0.3
+            line.position = CGPoint(x: center.x + cos(angle) * unit * 0.66, y: center.y + sin(angle) * unit * 0.66)
+            line.zRotation = angle
+            let out = SKAction.moveBy(x: cos(angle) * unit * 0.32, y: sin(angle) * unit * 0.32, duration: 0.4)
+            out.timingMode = .easeOut
+            pool.fly(line, .group([out, .fadeOut(withDuration: 0.4), .scaleX(to: 0.2, duration: 0.4)]))
+        }
+        guard !isCalm else { return }
+        for index in 0..<3 {
+            guard let quill = pool.take(art.leaf, size: CGSize(width: unit * 0.26, height: unit * 0.09), color: UIColor(hex: 0x7A4A2C)) else { return }
+            let angle = CGFloat.pi * (0.25 + 0.25 * CGFloat(index)) + CGFloat.random(in: -0.15...0.15)
+            quill.position = CGPoint(x: center.x, y: center.y + unit * 0.2)
+            quill.zRotation = angle
+            let up = SKAction.moveBy(x: cos(angle) * unit * 0.9, y: sin(angle) * unit * 0.9, duration: 0.28)
+            up.timingMode = .easeOut
+            let down = SKAction.moveBy(x: cos(angle) * unit * 0.4, y: -unit * 1.1, duration: 0.36)
+            down.timingMode = .easeIn
+            pool.fly(quill, .group([
+                .sequence([up, down]),
+                .rotate(byAngle: CGFloat.random(in: -6...6), duration: 0.64),
+                .sequence([.wait(forDuration: 0.42), .fadeOut(withDuration: 0.22)])
+            ]))
+        }
+    }
+
+    /// Soil jumps out low to both sides in the moment of landing.
+    private func crumbs(at cell: Int) {
+        guard !isCalm, let pool = particles else { return }
+        let center = geometry.center(cell)
+        let unit = geometry.cell
+        for index in 0..<6 {
+            let size = CGFloat.random(in: 3...6)
+            guard let crumb = pool.take(art.dot, size: CGSize(width: size, height: size), color: UIColor(hex: 0x6B4226)) else { return }
+            let direction: CGFloat = index % 2 == 0 ? 1 : -1
+            crumb.position = CGPoint(x: center.x + direction * unit * 0.22, y: center.y - unit * 0.36)
+            let reach = CGFloat.random(in: 0.25...0.6) * unit * direction
+            let up = SKAction.moveBy(x: reach * 0.5, y: CGFloat.random(in: 0.12...0.3) * unit, duration: 0.12)
+            up.timingMode = .easeOut
+            let down = SKAction.moveBy(x: reach * 0.5, y: -unit * 0.3, duration: 0.2)
+            down.timingMode = .easeIn
+            pool.fly(crumb, .sequence([up, down, .fadeOut(withDuration: 0.12)]))
+        }
+    }
+
+    /// Gold sparks around a long combo.
+    private func sparks(at point: CGPoint, count: Int) {
+        guard !isCalm, let pool = particles else { return }
+        for index in 0..<count {
+            let size = CGFloat.random(in: 5...9)
+            guard let spark = pool.take(art.dot, size: CGSize(width: size, height: size), color: UIColor(hex: index % 2 == 0 ? 0xFFE27A : 0xFFFFFF)) else { return }
+            let angle = CGFloat(index) / CGFloat(count) * 2 * .pi
+            spark.position = point
+            let out = SKAction.moveBy(x: cos(angle) * 62, y: sin(angle) * 34, duration: 0.5)
+            out.timingMode = .easeOut
+            pool.fly(spark, .group([out, .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.3)]), .scale(to: 0.3, duration: 0.5)]))
+        }
+    }
+
     private func puff(at point: CGPoint) {
         guard let pool = particles, let dot = pool.take(art.dot, size: CGSize(width: 9, height: 9), color: .white) else { return }
         dot.position = CGPoint(x: point.x + CGFloat.random(in: -8...8), y: point.y - 18)
@@ -788,11 +966,11 @@ final class BoardScene: SKScene {
     }
 
     /// Petals blow in from both sides when everyone is home.
-    private func petals() {
+    private func petals(count: Int = 40) {
         guard let pool = particles else { return }
         let half = geometry.side / 2
         let colors = [UIColor(hex: 0xFFACD3), UIColor(hex: 0xFFDF66), UIColor.white, UIColor(hex: 0xC7ABFF), UIColor(hex: 0xB7E97C)]
-        for index in 0..<(isCalm ? 12 : 40) {
+        for index in 0..<(isCalm ? 12 : count) {
             let fromLeft = index % 2 == 0
             let size = CGFloat.random(in: 10...18)
             guard let petal = pool.take(art.leaf, size: CGSize(width: size, height: size * 0.62), color: colors[index % colors.count]) else { return }

@@ -26,7 +26,7 @@ final class AppModel: ObservableObject {
         self.levels = levels
         self.stack = [start]
         if case .play(let target) = start {
-            session = AppModel.makeSession(target)
+            session = AppModel.makeSession(target, revives: savedBoard(for: target)?.revives ?? 0)
         }
         // Progress lives in the save file: pass its changes on to the screens that show it.
         services.save.objectWillChange
@@ -111,20 +111,20 @@ final class AppModel: ObservableObject {
 
     private func prepare(_ route: AppRoute) {
         if case .play(let target) = route {
-            session = AppModel.makeSession(target)
+            session = AppModel.makeSession(target, revives: savedBoard(for: target)?.revives ?? 0)
         } else {
             session = nil
         }
     }
 
-    private static func makeSession(_ target: PlayTarget) -> PlaySession {
+    private static func makeSession(_ target: PlayTarget, revives: Int) -> PlaySession {
         switch target {
         case .journey(let level):
-            return PlaySession(mode: .journey, level: level, seed: UInt32(clamping: level))
+            return PlaySession(mode: .journey, level: level, seed: UInt32(clamping: level), revives: revives)
         case .daily(let seed):
-            return PlaySession(mode: .daily, level: 0, seed: seed)
+            return PlaySession(mode: .daily, level: 0, seed: seed, revives: revives)
         case .quick(let run):
-            return PlaySession(mode: .endless, level: run.garden, seed: run.gardenSeed)
+            return PlaySession(mode: .endless, level: run.garden, seed: run.gardenSeed, revives: revives)
         }
     }
 

@@ -96,42 +96,24 @@ jobs:
         if: failure()
         run: grep -E "error:" build/release.log 2>/dev/null | sort -u | head -200 || true
 
-      - name: Play screen screenshots (-preview -play <level>)
+      - name: Tour of every screen and real gameplay, big iPhone
         timeout-minutes: 20
         continue-on-error: true
         run: |
-          mkdir -p build/play
-          shoot() {
-            DEV="$1"; N="$2"; shift 2
-            xcrun simctl terminate "$DEV" lv.spikyneighbors.app 2>/dev/null || true
-            xcrun simctl launch "$DEV" lv.spikyneighbors.app -preview -play "$N" "$@" > /dev/null
-            sleep 14
-            xcrun simctl io "$DEV" screenshot "build/play/$(echo "$DEV" | tr -dc 'A-Za-z0-9')_play_${N}$(echo "$@" | tr -dc 'a-z0-9').png" > /dev/null
-            if ! xcrun simctl spawn "$DEV" launchctl list | grep "lv.spikyneighbors.app" | grep -qE "^[0-9]+"; then
-              echo "::warning::the app is not running on the play screen of level $N $*"
-            fi
-          }
-          MAIN="${{ steps.sim.outputs.name }}"
-          shoot "$MAIN" 1
-          shoot "$MAIN" 12 -autoplay 3
-          shoot "$MAIN" 44 -autoplay 3
-          shoot "$MAIN" 67 -autoplay 2
-          shoot "$MAIN" 88 -autoplay 3 -openhint
-          shoot "$MAIN" 130 -autoplay 2
-          shoot "$MAIN" 220 -autoplay 4
-          shoot "$MAIN" 268 -autoplay 3
-          shoot "$MAIN" 300 -autoplay 5
+          NAME="${{ steps.sim.outputs.name }}"
+          bash Scripts/tour.sh "$NAME" build/tour/pro
+          xcrun simctl shutdown "$NAME" || true
+
+      - name: Tour, iPhone SE (compact layout)
+        timeout-minutes: 20
+        continue-on-error: true
+        run: |
           SE=$(xcrun simctl list devices available | grep -oE "iPhone SE \([0-9a-z ]+\)" | head -1)
-          if [ -n "$SE" ]; then
-            xcrun simctl boot "$SE" 2>/dev/null || true
-            perl -e 'alarm shift; exec @ARGV' 180 xcrun simctl bootstatus "$SE" -b > /dev/null || echo "::warning::iPhone SE did not finish booting"
-            xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
-            shoot "$SE" 12 -autoplay 3
-            shoot "$SE" 300 -autoplay 3 -openhint
-            xcrun simctl shutdown "$SE" || true
-          else
-            echo "No iPhone SE simulator, compact layout not shot"
-          fi
+          [ -z "$SE" ] && { echo "No iPhone SE simulator"; exit 0; }
+          xcrun simctl boot "$SE" 2>/dev/null || true
+          perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$SE" -b > /dev/null || echo "::warning::iPhone SE did not finish booting"
+          xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
+          bash Scripts/tour.sh "$SE" build/tour/se
 
       - name: Crash reports (if any)
         if: always()
@@ -153,7 +135,7 @@ jobs:
             app/build/xcodebuild.log
             app/build/release.log
             app/build/launch.png
-            app/build/play/
+            app/build/tour/
             app/build/crash/
             app/build/tests.xcresult
           retention-days: 7

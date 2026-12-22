@@ -27,7 +27,9 @@ final class PlaySession: ObservableObject {
 
     var onMove: (() -> Void)?
 
-    init(mode: GameMode, level: Int, seed: UInt32) {
+    /// - Parameter revives: the ones already used on a board that is resumed, so "once per board" stays true.
+    init(mode: GameMode, level: Int, seed: UInt32, revives: Int = 0) {
+        self.revives = revives
         self.mode = mode
         self.level = level
         self.seed = seed

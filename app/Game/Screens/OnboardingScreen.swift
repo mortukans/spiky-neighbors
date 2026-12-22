@@ -36,6 +36,9 @@ struct OnboardingScreen: View {
         made.onFinish = { finish() }
         flow = made
         made.start()
+        #if DEBUG
+        ScreenTour.onboarding = made
+        #endif
     }
 
     private func skip() {
@@ -80,8 +83,8 @@ private struct OnboardingContent: View {
                 Image(flow.face)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: side * 0.48, maxHeight: max(60, space.size.height * 0.16))
-                    .padding(.bottom, -18)
+                    .frame(maxWidth: side * 0.58, maxHeight: max(60, space.size.height * 0.22))
+                    .padding(.bottom, -26)
                     .accessibilityHidden(true)
                     .zIndex(0)
                 TutorialBoardView(game: flow.game, side: side, glow: flow.glow)
@@ -172,6 +175,11 @@ final class OnboardingFlow: ObservableObject {
         nudgeTimer?.cancel()
         onFinish = nil
     }
+
+    #if DEBUG
+    /// ScreenTour only.
+    func jump(to number: Int) { show(step: number) }
+    #endif
 
     private func show(step number: Int) {
         guard !isFinished else { return }

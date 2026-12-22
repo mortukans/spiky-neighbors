@@ -49,7 +49,7 @@ struct SplashScreen: View {
             try? await Task.sleep(nanoseconds: 1_700_000_000)
             guard app.current == .splash else { return }
             #if DEBUG
-            if SplashScreen.openShot(app) { return }
+            if ScreenTour.isOn || SplashScreen.openShot(app) { return }
             #endif
             app.reset(to: app.tutorialDone ? .home : .onboarding)
         }

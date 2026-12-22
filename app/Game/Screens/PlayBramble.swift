@@ -158,7 +158,7 @@ private struct Breathing: ViewModifier {
     }
 }
 
-/// Three hearts in a pill. A lost heart grows to 1.9 and fades over 400 ms; the grey heart stays.
+/// Three hearts in a pill. A lost heart cracks into two halves that fall and fade (400 ms); the grey heart stays.
 struct HeartsPill: View {
     @Environment(\.theme) private var theme
     let hearts: Int
@@ -172,19 +172,44 @@ struct HeartsPill: View {
                 ForEach(0..<3, id: \.self) { index in
                     ZStack {
                         Image("heart_empty").resizable().scaledToFit()
+                        HeartHalf(isLeft: true, isLost: index >= hearts, isCalm: isCalm)
+                        HeartHalf(isLeft: false, isLost: index >= hearts, isCalm: isCalm)
+                        // The whole heart hides the seam between the halves and is gone at once when it breaks.
                         Image("heart_full").resizable().scaledToFit()
-                            .scaleEffect(index < hearts ? 1 : 1.9)
-                            .rotationEffect(.degrees(index < hearts ? 0 : 20))
                             .opacity(index < hearts ? 1 : 0)
+                            .animation(nil, value: hearts)
                     }
                     .frame(width: metrics.heart, height: metrics.heart)
-                    .animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.4), value: hearts)
                 }
             }
         }
         .modifier(LastHeartPulse(isOn: hearts == 1 && !isPractice && !isCalm))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(GameText.shared("play.a11y.hearts", ["n": String(hearts)]))
+    }
+}
+
+/// One half of a heart. When the heart is lost the halves tip apart, fall and fade in 400 ms.
+private struct HeartHalf: View {
+    let isLeft: Bool
+    let isLost: Bool
+    let isCalm: Bool
+
+    var body: some View {
+        let side: CGFloat = isLeft ? -1 : 1
+        let moves = isLost && !isCalm
+        Image("heart_full").resizable().scaledToFit()
+            .mask(alignment: isLeft ? .leading : .trailing) {
+                GeometryReader { space in
+                    Rectangle()
+                        .frame(width: space.size.width / 2)
+                        .offset(x: isLeft ? 0 : space.size.width / 2)
+                }
+            }
+            .rotationEffect(.degrees(moves ? Double(side) * 32 : 0), anchor: .bottom)
+            .offset(x: moves ? side * 8 : 0, y: moves ? 20 : 0)
+            .opacity(isLost ? 0 : 1)
+            .animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.4), value: isLost)
     }
 }
 

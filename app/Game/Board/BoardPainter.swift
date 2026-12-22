@@ -92,6 +92,33 @@ enum BoardPainter {
         return UIBezierPath(roundedRect: rect, cornerRadius: radius)
     }
 
+    /// Light and dark specks of earth, one tile that repeats. Port of `grainTile` in board.js (drawn there at 75%).
+    /// Made once: the board is redrawn while fog lifts, and thousands of ovals would cost a frame.
+    private static let grain: UIImage = {
+        let side: CGFloat = 192
+        var random = SeededRandom(seed: 3)
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            for _ in 0..<520 {
+                let x = CGFloat(random.nextDouble()) * side
+                let y = CGFloat(random.nextDouble()) * side
+                let r = 1 + CGFloat(random.nextDouble()) * 3.2
+                let isDark = random.nextDouble() < 0.55
+                let strength = CGFloat(random.nextDouble())
+                let color = isDark
+                    ? UIColor(red: 0.24, green: 0.1, blue: 0.04, alpha: (0.05 + strength * 0.08) * 0.75)
+                    : UIColor(white: 1, alpha: (0.10 + strength * 0.16) * 0.75)
+                cg.setFillColor(color.cgColor)
+                // Also drawn past the edges, so the tile has no seam.
+                for shiftX in [0, side, -side] {
+                    for shiftY in [0, side, -side] {
+                        cg.fillEllipse(in: CGRect(x: x + shiftX - r, y: y + shiftY - r * 0.7, width: r * 2, height: r * 1.4))
+                    }
+                }
+            }
+        }
+    }()
+
     private static func drawRim(_ cg: CGContext, side: CGFloat, world: WorldColors) {
         world.frameLow.setFill()
         rounded(CGRect(x: 1, y: 5, width: side - 2, height: side), 24).fill()
@@ -103,12 +130,43 @@ enum BoardPainter {
         if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.12, 1]) {
             cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: side), options: [])
         }
+        // Wood grain on the rim.
+        var random = SeededRandom(seed: 9)
+        cg.setLineWidth(1)
+        for _ in 0..<26 {
+            let isUpright = random.nextDouble() < 0.5
+            let along = CGFloat(random.nextDouble()) * side
+            let isNear = random.nextDouble() < 0.5
+            let depth = CGFloat(random.nextDouble()) * 12
+            let across = isNear ? depth + 1 : side - 4 - depth
+            let length = 30 + CGFloat(random.nextDouble()) * 50
+            let bend = CGFloat(random.nextDouble()) * 2
+            cg.setStrokeColor(world.frameLow.withAlphaComponent(0.10 + CGFloat(random.nextDouble()) * 0.14).cgColor)
+            if isUpright {
+                cg.move(to: CGPoint(x: across, y: along))
+                cg.addLine(to: CGPoint(x: across + bend, y: along + length))
+            } else {
+                cg.move(to: CGPoint(x: along, y: across))
+                cg.addLine(to: CGPoint(x: along + length, y: across + bend))
+            }
+            cg.strokePath()
+        }
         cg.restoreGState()
 
         UIColor.white.withAlphaComponent(0.55).setStroke()
         let shine = rounded(CGRect(x: 2.6, y: 2.4, width: side - 5.2, height: side - 8), 22)
         shine.lineWidth = 1.6
         shine.stroke()
+
+        // A wooden peg in every corner.
+        for peg in [CGPoint(x: 11, y: 11), CGPoint(x: side - 11, y: 11), CGPoint(x: 11, y: side - 13), CGPoint(x: side - 11, y: side - 13)] {
+            cg.setFillColor(UIColor.black.withAlphaComponent(0.25).cgColor)
+            cg.fillEllipse(in: CGRect(x: peg.x - 3.4, y: peg.y - 2.4, width: 6.8, height: 6.8))
+            cg.setFillColor(world.frameHigh.cgColor)
+            cg.fillEllipse(in: CGRect(x: peg.x - 3, y: peg.y - 3, width: 6, height: 6))
+            cg.setFillColor(UIColor.white.withAlphaComponent(0.8).cgColor)
+            cg.fillEllipse(in: CGRect(x: peg.x - 2, y: peg.y - 2, width: 2, height: 2))
+        }
 
         world.frameLow.mixed(with: .black, 0.25).setFill()
         rounded(CGRect(x: 13, y: 13, width: side - 26, height: side - 26), 15).fill()
@@ -203,30 +261,16 @@ enum BoardPainter {
                 )
                 cg.setFillColor(tint.cgColor)
                 cg.fill(square)
-                // A soft rounded tile in every cell, a little darker at the bottom: the "pillow" of 06_SCREENS.
-                let tile = CGRect(
-                    x: square.minX + cell * 0.07,
-                    y: square.minY + 4 + cell * 0.07,
-                    width: cell * 0.86,
-                    height: cell * 0.86
-                )
-                cg.setFillColor(UIColor(red: 0.31, green: 0.12, blue: 0.08, alpha: isLight ? 0.05 : 0.07).cgColor)
-                cg.addPath(UIBezierPath(roundedRect: tile.offsetBy(dx: 0, dy: cell * 0.03), cornerRadius: cell * 0.24).cgPath)
-                cg.fillPath()
-                cg.setFillColor(UIColor.white.withAlphaComponent(isLight ? 0.1 : 0.07).cgColor)
-                cg.addPath(UIBezierPath(roundedRect: tile, cornerRadius: cell * 0.24).cgPath)
-                cg.fillPath()
             }
-            // Fine earth grain. A fixed seed keeps the picture the same every time.
-            var random = SeededRandom(seed: UInt32(id + 20))
-            for _ in 0..<(level.cellCount * 14) {
-                let x = CGFloat(random.nextDouble()) * geometry.side
-                let y = CGFloat(random.nextDouble()) * geometry.side
-                let r = 0.6 + CGFloat(random.nextDouble()) * 1.7
-                let isDark = random.nextDouble() < 0.55
-                let dot = isDark ? UIColor(red: 0.24, green: 0.1, blue: 0.04, alpha: 0.08) : UIColor.white.withAlphaComponent(0.16)
-                cg.setFillColor(dot.cgColor)
-                cg.fillEllipse(in: CGRect(x: x, y: y, width: r * 2, height: r * 1.4))
+            // Earth grain. No darker tile here: only spots that are ruled out get one (BoardScene.setPebble).
+            var y: CGFloat = 0
+            while y < geometry.side {
+                var x: CGFloat = 0
+                while x < geometry.side {
+                    grain.draw(at: CGPoint(x: x, y: y))
+                    x += grain.size.width
+                }
+                y += grain.size.height
             }
             cg.restoreGState()
         }
@@ -496,6 +540,16 @@ extension BoardPainter {
             cg.translateBy(x: size.width / 2, y: size.height / 2)
             cg.scaleBy(x: 1, y: size.height / size.width)
             cg.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: size.width / 2, options: [])
+        }
+        return SKTexture(image: image)
+    }
+
+    /// The darker rounded tile under a pebble: this spot is ruled out. White, tinted and faded by the scene.
+    static func tile() -> SKTexture {
+        let size = CGSize(width: 64, height: 64)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor.white.setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 16).fill()
         }
         return SKTexture(image: image)
     }

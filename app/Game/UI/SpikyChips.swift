@@ -121,6 +121,9 @@ struct StarRow: View {
                             .scaleEffect(isOn(index) ? 1 : (reduceMotion ? 1 : 2.6))
                             .rotationEffect(.degrees(isOn(index) || reduceMotion ? 0 : -90))
                             .opacity(isOn(index) ? 1 : 0)
+                        if animated, !reduceMotion {
+                            StarBurst(isOn: isOn(index), size: big ? size * 1.2 : size)
+                        }
                     }
                 }
                 .frame(width: big ? size * 1.2 : size, height: big ? size * 1.2 : size)
@@ -143,6 +146,36 @@ struct StarRow: View {
 
     private func isOn(_ index: Int) -> Bool {
         return !animated || index <= shown
+    }
+}
+
+/// A ring and six sparks when a star lands.
+private struct StarBurst: View {
+    let isOn: Bool
+    let size: CGFloat
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(theme.paint("honeyHi"), lineWidth: isOn ? 0.5 : 6)
+                .frame(width: size, height: size)
+                .scaleEffect(isOn ? 1.5 : 0.5)
+            ForEach(0..<6, id: \.self) { index in
+                Circle()
+                    .fill(index % 2 == 0 ? theme.paint("honeyHi") : theme.paint("white"))
+                    .frame(width: size * 0.1, height: size * 0.1)
+                    .offset(y: isOn ? -size * 0.86 : -size * 0.3)
+                    .rotationEffect(.degrees(Double(index) * 60 + 30))
+            }
+        }
+        // Visible only on the way: from 1 at the moment of landing to 0 at the end.
+        .opacity(isOn ? 0 : 1)
+        .animation(.easeOut(duration: 0.5).delay(0.12), value: isOn)
+        .opacity(isOn ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

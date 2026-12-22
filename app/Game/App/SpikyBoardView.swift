@@ -163,6 +163,9 @@ struct SpikyBoardView: View {
         }
         let running = RunningGame(model: model, scene: scene)
         game = running
+        #if DEBUG
+        ScreenTour.board = running
+        #endif
         onReady?(model)
         save(model)
         services.audio.play(.leafRustle, volume: 0.8)
@@ -237,7 +240,7 @@ struct SpikyBoardView: View {
             coach.mood("happy")
             if model.combo > 1 {
                 let step = min(5, model.combo - 1)
-                scene.showWord(text("combo.\(step)"), at: cell)
+                scene.showWord(text("combo.\(step)"), at: cell, step: step)
                 after(isCalm ? 0 : 0.18) { services.audio.play(.combo(step), volume: 0.8) }
             } else if model.state.status == .playing {
                 coach.say(text("say.place"), for: 1.2)
@@ -522,7 +525,7 @@ private struct RunningGameView: View {
             .padding(.bottom, metrics.isCompact ? 12 : 18)
 
             BramblePeek(coach: coach, metrics: metrics, isCalm: isCalm)
-                .offset(y: metrics.isCompact ? 15 : 22)
+                .offset(y: metrics.isCompact ? 3 : 5)
                 .allowsHitTesting(false)
         }
         .animation(.spring(response: 0.26, dampingFraction: 0.7), value: coach.line)
