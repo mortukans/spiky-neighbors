@@ -1,0 +1,408 @@
+{
+ "game": "spiky-neighbors",
+ "key": "G major",
+ "sample_rate": 44100,
+ "format": "AAC in .m4a, effects mono, music stereo",
+ "note": "File named like the event equals variant 1. Loudness is already balanced inside each group; volume is the mix level on top.",
+ "sounds": [
+  {
+   "name": "button",
+   "file": "button.m4a",
+   "seconds": 0.197,
+   "peak_dbfs": -3.5,
+   "loudness_lufs_m": -20.0,
+   "group": "tick",
+   "when": "Any button touch-down, screen toggles",
+   "volume": 0.55,
+   "haptic": "UIImpactFeedbackGenerator(.light)",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "button_1.m4a",
+     "seconds": 0.197,
+     "peak_dbfs": -3.5,
+     "loudness_lufs_m": -20.0
+    },
+    {
+     "file": "button_2.m4a",
+     "seconds": 0.195,
+     "peak_dbfs": -3.6,
+     "loudness_lufs_m": -20.0
+    },
+    {
+     "file": "button_3.m4a",
+     "seconds": 0.19,
+     "peak_dbfs": -3.5,
+     "loudness_lufs_m": -20.0
+    }
+   ]
+  },
+  {
+   "name": "coin",
+   "file": "coin.m4a",
+   "seconds": 0.455,
+   "peak_dbfs": -5.8,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Each coin that lands in the counter. Leave 60 ms between coins",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.light)",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "coin_1.m4a",
+     "seconds": 0.455,
+     "peak_dbfs": -5.8,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "coin_2.m4a",
+     "seconds": 0.458,
+     "peak_dbfs": -7.2,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "coin_3.m4a",
+     "seconds": 0.442,
+     "peak_dbfs": -5.6,
+     "loudness_lufs_m": -17.0
+    }
+   ]
+  },
+  {
+   "name": "win",
+   "file": "win.m4a",
+   "seconds": 2.334,
+   "peak_dbfs": -3.5,
+   "loudness_lufs_m": -14.5,
+   "group": "sting",
+   "when": "Level complete, together with the first confetti burst. Duck music by 8 dB for its length",
+   "volume": 0.85,
+   "haptic": "UINotificationFeedbackGenerator(.success)"
+  },
+  {
+   "name": "fail",
+   "file": "fail.m4a",
+   "seconds": 1.912,
+   "peak_dbfs": -3.7,
+   "loudness_lufs_m": -14.5,
+   "group": "sting",
+   "when": "Level lost, as the fail panel slides in. Duck music",
+   "volume": 0.85,
+   "haptic": "UINotificationFeedbackGenerator(.error)"
+  },
+  {
+   "name": "star1",
+   "file": "star1.m4a",
+   "seconds": 1.103,
+   "peak_dbfs": -5.4,
+   "loudness_lufs_m": -16.0,
+   "group": "reward",
+   "when": "Star 1 lands on the win panel. Leave about 300 ms between stars",
+   "volume": 0.75,
+   "haptic": "UIImpactFeedbackGenerator(.light)"
+  },
+  {
+   "name": "star2",
+   "file": "star2.m4a",
+   "seconds": 1.042,
+   "peak_dbfs": -6.7,
+   "loudness_lufs_m": -16.0,
+   "group": "reward",
+   "when": "Star 2 lands on the win panel. Leave about 300 ms between stars",
+   "volume": 0.75,
+   "haptic": "UIImpactFeedbackGenerator(.medium)"
+  },
+  {
+   "name": "star3",
+   "file": "star3.m4a",
+   "seconds": 1.48,
+   "peak_dbfs": -6.4,
+   "loudness_lufs_m": -16.0,
+   "group": "reward",
+   "when": "Star 3 lands on the win panel. Leave about 300 ms between stars",
+   "volume": 0.75,
+   "haptic": "UIImpactFeedbackGenerator(.heavy)"
+  },
+  {
+   "name": "unlock",
+   "file": "unlock.m4a",
+   "seconds": 2.272,
+   "peak_dbfs": -5.8,
+   "loudness_lufs_m": -16.0,
+   "group": "reward",
+   "when": "New world, skin, character or collection item",
+   "volume": 0.75,
+   "haptic": "UINotificationFeedbackGenerator(.success)"
+  },
+  {
+   "name": "combo1",
+   "file": "combo1.m4a",
+   "seconds": 0.268,
+   "peak_dbfs": -3.6,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Combo step 1",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.light)"
+  },
+  {
+   "name": "combo2",
+   "file": "combo2.m4a",
+   "seconds": 0.828,
+   "peak_dbfs": -3.0,
+   "loudness_lufs_m": -16.2,
+   "group": "sfx",
+   "when": "Combo step 2",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.light)"
+  },
+  {
+   "name": "combo3",
+   "file": "combo3.m4a",
+   "seconds": 0.884,
+   "peak_dbfs": -3.9,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Combo step 3",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.medium)"
+  },
+  {
+   "name": "combo4",
+   "file": "combo4.m4a",
+   "seconds": 1.141,
+   "peak_dbfs": -3.7,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Combo step 4",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.medium)"
+  },
+  {
+   "name": "combo5",
+   "file": "combo5.m4a",
+   "seconds": 1.287,
+   "peak_dbfs": -7.8,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Combo step 5. Keep using this one for longer combos",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.rigid)"
+  },
+  {
+   "name": "hint",
+   "file": "hint.m4a",
+   "seconds": 1.559,
+   "peak_dbfs": -8.2,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Hint appears and its highlight starts to pulse",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.soft)"
+  },
+  {
+   "name": "popup",
+   "file": "popup.m4a",
+   "seconds": 0.402,
+   "peak_dbfs": -7.0,
+   "loudness_lufs_m": -20.0,
+   "group": "tick",
+   "when": "Any panel or sheet springs in",
+   "volume": 0.55,
+   "haptic": "UIImpactFeedbackGenerator(.soft)"
+  },
+  {
+   "name": "place",
+   "file": "place.m4a",
+   "seconds": 0.34,
+   "peak_dbfs": -3.4,
+   "loudness_lufs_m": -17.0,
+   "group": "sfx",
+   "when": "Correct hedgehog settles into the soil",
+   "volume": 0.7,
+   "haptic": "UIImpactFeedbackGenerator(.medium)",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "place_1.m4a",
+     "seconds": 0.34,
+     "peak_dbfs": -3.4,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "place_2.m4a",
+     "seconds": 0.307,
+     "peak_dbfs": -3.4,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "place_3.m4a",
+     "seconds": 0.306,
+     "peak_dbfs": -3.1,
+     "loudness_lufs_m": -17.0
+    }
+   ]
+  },
+  {
+   "name": "mark_x",
+   "file": "mark_x.m4a",
+   "seconds": 0.08,
+   "peak_dbfs": -3.0,
+   "loudness_lufs_m": -19.9,
+   "group": "tick",
+   "when": "Pebble mark on a cell. While dragging play at most one every 45 ms",
+   "volume": 0.55,
+   "haptic": "UISelectionFeedbackGenerator",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "mark_x_1.m4a",
+     "seconds": 0.08,
+     "peak_dbfs": -3.0,
+     "loudness_lufs_m": -19.9
+    },
+    {
+     "file": "mark_x_2.m4a",
+     "seconds": 0.075,
+     "peak_dbfs": -3.0,
+     "loudness_lufs_m": -19.7
+    },
+    {
+     "file": "mark_x_3.m4a",
+     "seconds": 0.097,
+     "peak_dbfs": -3.3,
+     "loudness_lufs_m": -20.0
+    },
+    {
+     "file": "mark_x_4.m4a",
+     "seconds": 0.086,
+     "peak_dbfs": -3.1,
+     "loudness_lufs_m": -20.0
+    }
+   ]
+  },
+  {
+   "name": "ouch",
+   "file": "ouch.m4a",
+   "seconds": 0.446,
+   "peak_dbfs": -5.2,
+   "loudness_lufs_m": -17.0,
+   "group": "voice",
+   "when": "Wrong placement, hedgehog puffs up and rolls away",
+   "volume": 0.65,
+   "haptic": "UINotificationFeedbackGenerator(.warning)",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "ouch_1.m4a",
+     "seconds": 0.446,
+     "peak_dbfs": -5.2,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "ouch_2.m4a",
+     "seconds": 0.463,
+     "peak_dbfs": -8.0,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "ouch_3.m4a",
+     "seconds": 0.439,
+     "peak_dbfs": -6.7,
+     "loudness_lufs_m": -17.0
+    }
+   ]
+  },
+  {
+   "name": "snuffle",
+   "file": "snuffle.m4a",
+   "seconds": 0.668,
+   "peak_dbfs": -3.5,
+   "loudness_lufs_m": -17.0,
+   "group": "voice",
+   "when": "Idle hedgehog, tap on a hedgehog in the garden. At most once every 8 s by itself",
+   "volume": 0.65,
+   "haptic": "none",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "snuffle_1.m4a",
+     "seconds": 0.668,
+     "peak_dbfs": -3.5,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "snuffle_2.m4a",
+     "seconds": 0.791,
+     "peak_dbfs": -3.2,
+     "loudness_lufs_m": -17.0
+    },
+    {
+     "file": "snuffle_3.m4a",
+     "seconds": 0.567,
+     "peak_dbfs": -3.4,
+     "loudness_lufs_m": -17.0
+    }
+   ]
+  },
+  {
+   "name": "bed_done",
+   "file": "bed_done.m4a",
+   "seconds": 1.692,
+   "peak_dbfs": -7.8,
+   "loudness_lufs_m": -16.0,
+   "group": "reward",
+   "when": "A garden bed is solved and its plants bloom",
+   "volume": 0.75,
+   "haptic": "UIImpactFeedbackGenerator(.medium)"
+  },
+  {
+   "name": "leaf_rustle",
+   "file": "leaf_rustle.m4a",
+   "seconds": 0.426,
+   "peak_dbfs": -6.4,
+   "loudness_lufs_m": -20.0,
+   "group": "tick",
+   "when": "Fog or leaves clear, hedgehog rolls away, garden scene is touched",
+   "volume": 0.55,
+   "haptic": "none",
+   "pick": "random, no repeat",
+   "variants": [
+    {
+     "file": "leaf_rustle_1.m4a",
+     "seconds": 0.426,
+     "peak_dbfs": -6.4,
+     "loudness_lufs_m": -20.0
+    },
+    {
+     "file": "leaf_rustle_2.m4a",
+     "seconds": 0.337,
+     "peak_dbfs": -4.1,
+     "loudness_lufs_m": -20.0
+    },
+    {
+     "file": "leaf_rustle_3.m4a",
+     "seconds": 0.475,
+     "peak_dbfs": -7.8,
+     "loudness_lufs_m": -20.0
+    }
+   ]
+  },
+  {
+   "name": "music_loop",
+   "file": "music_loop.m4a",
+   "seconds": 66.2,
+   "peak_dbfs": -3.1,
+   "loudness_lufs_i": -18.0,
+   "group": "music",
+   "when": "Loops under home, map and play. Fade in over 600 ms. Duck by 8 dB for win, fail and other stings",
+   "volume": 0.4,
+   "haptic": "none",
+   "bpm": 116,
+   "beats_per_bar": 4,
+   "key": "G major",
+   "loop_frames": 2919424
+  }
+ ]
+}

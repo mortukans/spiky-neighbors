@@ -1,0 +1,5194 @@
+{
+ "note": "cells: 0 empty, 1 pebble, 2 hedgehog, 4 pond, one digit per cell in reading order. c = row * n + col.",
+ "moves": [
+  {
+   "level": 1,
+   "state": {
+    "cells": "0000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 4
+   },
+   "expected": {
+    "cells": "0000200000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 4
+    },
+    {
+     "e": "bed",
+     "bed": 1
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    19,
+    24
+   ]
+  },
+  {
+   "level": 1,
+   "state": {
+    "cells": "0000200000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 17
+   },
+   "expected": {
+    "cells": "0000200000000000010000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 17
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    19,
+    24
+   ]
+  },
+  {
+   "level": 1,
+   "state": {
+    "cells": "0000200000000000010000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 0
+   },
+   "expected": {
+    "cells": "0000200000000000010000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 0
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    19,
+    24
+   ]
+  },
+  {
+   "level": 1,
+   "state": {
+    "cells": "0000200000000000010000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 17
+   },
+   "expected": {
+    "cells": "0000200000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 17
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    19,
+    24
+   ]
+  },
+  {
+   "level": 1,
+   "state": {
+    "cells": "0000200000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 6
+   },
+   "expected": {
+    "cells": "0000201000000000000000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 6,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    19,
+    24
+   ]
+  },
+  {
+   "level": 17,
+   "state": {
+    "cells": "000200000000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 7
+   },
+   "expected": {
+    "cells": "000200020000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 7
+    },
+    {
+     "e": "bed",
+     "bed": 2
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    25,
+    27,
+    31,
+    33
+   ]
+  },
+  {
+   "level": 17,
+   "state": {
+    "cells": "000200020000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 18
+   },
+   "expected": {
+    "cells": "000200020000000000100000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 18
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    25,
+    27,
+    31,
+    33
+   ]
+  },
+  {
+   "level": 17,
+   "state": {
+    "cells": "000200020000000000100000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 0
+   },
+   "expected": {
+    "cells": "000200020000000000100000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 0
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    25,
+    27,
+    31,
+    33
+   ]
+  },
+  {
+   "level": 17,
+   "state": {
+    "cells": "000200020000000000100000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 18
+   },
+   "expected": {
+    "cells": "000200020000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 18
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    25,
+    27,
+    31,
+    33
+   ]
+  },
+  {
+   "level": 17,
+   "state": {
+    "cells": "000200020000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 26
+   },
+   "expected": {
+    "cells": "000200020000000000000000001000000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 26,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    25,
+    27,
+    31,
+    33
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000000000000000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 30
+   },
+   "expected": {
+    "cells": "0000000000000000000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 30
+    },
+    {
+     "e": "bed",
+     "bed": 4
+    }
+   ],
+   "blockedAfter": [
+    2,
+    9,
+    16,
+    22,
+    23,
+    24,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    44
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000000000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 13
+   },
+   "expected": {
+    "cells": "0000000000000100000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 13
+    }
+   ],
+   "blockedAfter": [
+    2,
+    9,
+    16,
+    22,
+    23,
+    24,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    44
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000100000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 2
+   },
+   "expected": {
+    "cells": "0000000000000100000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 2
+    }
+   ],
+   "blockedAfter": [
+    2,
+    9,
+    16,
+    22,
+    23,
+    24,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    44
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000100000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 13
+   },
+   "expected": {
+    "cells": "0000000000000000000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 13
+    }
+   ],
+   "blockedAfter": [
+    2,
+    9,
+    16,
+    22,
+    23,
+    24,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    44
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000000000000000000002000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 19
+   },
+   "expected": {
+    "cells": "0000000000000000000100000000002000000000000000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 19,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    2,
+    9,
+    16,
+    22,
+    23,
+    24,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    44
+   ]
+  },
+  {
+   "level": 52,
+   "state": {
+    "cells": "0000000000000000000100000000002000000000000000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 25
+   },
+   "expected": {
+    "cells": "0000000000000000000100000200002000000000000000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 25
+    },
+    {
+     "e": "bed",
+     "bed": 3
+    }
+   ],
+   "blockedAfter": [
+    2,
+    4,
+    9,
+    11,
+    16,
+    17,
+    18,
+    19,
+    21,
+    22,
+    23,
+    24,
+    26,
+    27,
+    28,
+    29,
+    31,
+    32,
+    33,
+    34,
+    36,
+    37,
+    38,
+    39,
+    44,
+    46
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000000000000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 33
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 33
+    },
+    {
+     "e": "bed",
+     "bed": 5
+    }
+   ],
+   "blockedAfter": [
+    3,
+    9,
+    15,
+    21,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000000000000000000000000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 20
+   },
+   "expected": {
+    "cells": "000000000000000000001000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 20
+    }
+   ],
+   "blockedAfter": [
+    3,
+    9,
+    15,
+    21,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000000000000000000001000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 3
+   },
+   "expected": {
+    "cells": "000000000000000000001000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 3
+    }
+   ],
+   "blockedAfter": [
+    3,
+    9,
+    15,
+    21,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000000000000000000001000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 20
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 20
+    }
+   ],
+   "blockedAfter": [
+    3,
+    9,
+    15,
+    21,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000000000000000000000000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 4
+   },
+   "expected": {
+    "cells": "000010000000000000000000000000000200",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 4,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    3,
+    9,
+    15,
+    21,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 101,
+   "state": {
+    "cells": "000010000000000000000000000000000200",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 24
+   },
+   "expected": {
+    "cells": "000010000000000000000000200000000200",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 24
+    },
+    {
+     "e": "bed",
+     "bed": 4
+    }
+   ],
+   "blockedAfter": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    19,
+    21,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    34,
+    35
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000000000000000000000000000000000000000000000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 42
+   },
+   "expected": {
+    "cells": "0000000000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 42
+    },
+    {
+     "e": "bed",
+     "bed": 6
+    }
+   ],
+   "blockedAfter": [
+    0,
+    7,
+    14,
+    21,
+    28,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000000000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 6
+   },
+   "expected": {
+    "cells": "0000001000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 6
+    }
+   ],
+   "blockedAfter": [
+    0,
+    7,
+    14,
+    21,
+    28,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000001000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 0
+   },
+   "expected": {
+    "cells": "0000001000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 0
+    }
+   ],
+   "blockedAfter": [
+    0,
+    7,
+    14,
+    21,
+    28,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000001000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 6
+   },
+   "expected": {
+    "cells": "0000000000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 6
+    }
+   ],
+   "blockedAfter": [
+    0,
+    7,
+    14,
+    21,
+    28,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000000000000000000000000000000000000000002000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 25
+   },
+   "expected": {
+    "cells": "0000000000000000000000000100000000000000002000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 25,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    0,
+    7,
+    14,
+    21,
+    28,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 151,
+   "state": {
+    "cells": "0000000000000000000000000100000000000000002000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 8
+   },
+   "expected": {
+    "cells": "0000000020000000000000000100000000000000002000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 8
+    },
+    {
+     "e": "bed",
+     "bed": 0
+    }
+   ],
+   "blockedAfter": [
+    0,
+    1,
+    2,
+    7,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    21,
+    22,
+    28,
+    29,
+    35,
+    36,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000000000000000000000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 19
+   },
+   "expected": {
+    "cells": "0000000000000000000200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 19
+    }
+   ],
+   "blockedAfter": [
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000000000000000200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 16
+   },
+   "expected": {
+    "cells": "0000000000000000100200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 16
+    }
+   ],
+   "blockedAfter": [
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000000000000100200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 4
+   },
+   "expected": {
+    "cells": "0000000000000000100200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 4
+    }
+   ],
+   "blockedAfter": [
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000000000000100200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 16
+   },
+   "expected": {
+    "cells": "0000000000000000000200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 16
+    }
+   ],
+   "blockedAfter": [
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000000000000000200000000020200000000000020002020000000002020",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 8
+   },
+   "expected": {
+    "cells": "0000000010000000000200000000020200000000000020002020000000002020",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 8,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0000000010000000000200000000020200000000000020002020000000002020",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 3
+   },
+   "expected": {
+    "cells": "0002000010000000000200000000020200000000000020002020000000002020",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 3
+    },
+    {
+     "e": "bed",
+     "bed": 1
+    }
+   ],
+   "blockedAfter": [
+    2,
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 201,
+   "state": {
+    "cells": "0002000010000000000200000000020200000000000020002020000000002020",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 33
+   },
+   "expected": {
+    "cells": "0002000010000000000200000000020201000000000020002020000000002020",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 33
+    }
+   ],
+   "blockedAfter": [
+    2,
+    4,
+    10,
+    11,
+    12,
+    18,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    45,
+    49,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    61,
+    63
+   ]
+  },
+  {
+   "level": 60,
+   "state": {
+    "cells": "0000040000000000000000000004000000000000040000000",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 0
+   },
+   "expected": {
+    "cells": "1000040000000000000000000004000000000000040000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 0,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": []
+  },
+  {
+   "level": 60,
+   "state": {
+    "cells": "1000040000000000000000000004000000000000040000000",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 2
+   },
+   "expected": {
+    "cells": "1010040000000000000000000004000000000000040000000",
+    "hearts": 1,
+    "mistakes": 2,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 2,
+     "hearts": 1
+    }
+   ],
+   "blockedAfter": []
+  },
+  {
+   "level": 60,
+   "state": {
+    "cells": "1010040000000000000000000004000000000000040000000",
+    "hearts": 1,
+    "mistakes": 2,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 3
+   },
+   "expected": {
+    "cells": "1011040000000000000000000004000000000000040000000",
+    "hearts": 0,
+    "mistakes": 3,
+    "status": "lost",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 3,
+     "hearts": 0
+    },
+    {
+     "e": "lost"
+    }
+   ],
+   "blockedAfter": []
+  },
+  {
+   "level": 60,
+   "state": {
+    "cells": "1011040000000000000000000004000000000000040000000",
+    "hearts": 0,
+    "mistakes": 3,
+    "status": "lost",
+    "revives": 0
+   },
+   "move": {
+    "t": "revive"
+   },
+   "expected": {
+    "cells": "1011040000000000000000000004000000000000040000000",
+    "hearts": 1,
+    "mistakes": 3,
+    "status": "playing",
+    "revives": 1
+   },
+   "events": [
+    {
+     "e": "revive"
+    }
+   ],
+   "blockedAfter": []
+  },
+  {
+   "level": 60,
+   "state": {
+    "cells": "1011040000000000000000000004000000000000040000000",
+    "hearts": 1,
+    "mistakes": 3,
+    "status": "playing",
+    "revives": 1
+   },
+   "move": {
+    "t": "place",
+    "c": 4
+   },
+   "expected": {
+    "cells": "1011140000000000000000000004000000000000040000000",
+    "hearts": 0,
+    "mistakes": 4,
+    "status": "lost",
+    "revives": 1
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 4,
+     "hearts": 0
+    },
+    {
+     "e": "lost"
+    }
+   ],
+   "blockedAfter": []
+  },
+  {
+   "level": 240,
+   "state": {
+    "cells": "000000000000000000000000000000000000000000000000000000000000000000000000000000200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 76
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000000000000000000000000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "place",
+     "c": 76
+    }
+   ],
+   "blockedAfter": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75,
+    77,
+    79,
+    80
+   ]
+  },
+  {
+   "level": 240,
+   "state": {
+    "cells": "000000000000000000000000000000000000000000000000000000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "mark",
+    "c": 48
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000000000000000000100000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "mark",
+     "c": 48
+    }
+   ],
+   "blockedAfter": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75,
+    77,
+    79,
+    80
+   ]
+  },
+  {
+   "level": 240,
+   "state": {
+    "cells": "000000000000000000000000000000000000000000000000100000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 66
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000000000000000000100000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "refuse",
+     "c": 66
+    }
+   ],
+   "blockedAfter": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75,
+    77,
+    79,
+    80
+   ]
+  },
+  {
+   "level": 240,
+   "state": {
+    "cells": "000000000000000000000000000000000000000000000000100000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "toggle",
+    "c": 48
+   },
+   "expected": {
+    "cells": "000000000000000000000000000000000000000000000000000000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "unmark",
+     "c": 48
+    }
+   ],
+   "blockedAfter": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75,
+    77,
+    79,
+    80
+   ]
+  },
+  {
+   "level": 240,
+   "state": {
+    "cells": "000000000000000000000000000000000000000000000000000000000000000000000000000020200",
+    "hearts": 3,
+    "mistakes": 0,
+    "status": "playing",
+    "revives": 0
+   },
+   "move": {
+    "t": "place",
+    "c": 25
+   },
+   "expected": {
+    "cells": "000000000000000000000000010000000000000000000000000000000000000000000000000020200",
+    "hearts": 2,
+    "mistakes": 1,
+    "status": "playing",
+    "revives": 0
+   },
+   "events": [
+    {
+     "e": "ouch",
+     "c": 25,
+     "hearts": 2
+    }
+   ],
+   "blockedAfter": [
+    66,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75,
+    77,
+    79,
+    80
+   ]
+  }
+ ],
+ "solutions": [
+  {
+   "level": 1,
+   "moves": [
+    {
+     "t": "place",
+     "c": 4
+    },
+    {
+     "t": "place",
+     "c": 21
+    },
+    {
+     "t": "place",
+     "c": 18
+    },
+    {
+     "t": "place",
+     "c": 10
+    },
+    {
+     "t": "place",
+     "c": 7
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 4
+     ],
+     "from": [ "bed1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 21
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 18
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 10
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 7
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    }
+   ],
+   "score": 5
+  },
+  {
+   "level": 6,
+   "moves": [
+    {
+     "t": "place",
+     "c": 17
+    },
+    {
+     "t": "place",
+     "c": 24
+    },
+    {
+     "t": "place",
+     "c": 10
+    },
+    {
+     "t": "place",
+     "c": 8
+    },
+    {
+     "t": "place",
+     "c": 1
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 17
+     ],
+     "from": [ "bed3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 24
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 10
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 8
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 1
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    }
+   ],
+   "score": 5
+  },
+  {
+   "level": 16,
+   "moves": [
+    {
+     "t": "place",
+     "c": 6
+    },
+    {
+     "t": "place",
+     "c": 15
+    },
+    {
+     "t": "place",
+     "c": 23
+    },
+    {
+     "t": "place",
+     "c": 25
+    },
+    {
+     "t": "place",
+     "c": 34
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 6
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 15
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 23
+     ],
+     "from": [ "bed3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 25
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 34
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    }
+   ],
+   "score": 5
+  },
+  {
+   "level": 30,
+   "moves": [
+    {
+     "t": "place",
+     "c": 6
+    },
+    {
+     "t": "place",
+     "c": 38
+    },
+    {
+     "t": "place",
+     "c": 29
+    },
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 16
+    },
+    {
+     "t": "place",
+     "c": 11
+    },
+    {
+     "t": "place",
+     "c": 26
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 6
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 40, 47
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "col5"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 10, 17, 24, 31
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "col3"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 45, 46
+     ],
+     "from": [ "bed6"
+     ],
+     "to": [ "row6"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 38
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 29
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 42
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 18, 19
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 16
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 11
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 26
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    }
+   ],
+   "score": 20
+  },
+  {
+   "level": 51,
+   "moves": [
+    {
+     "t": "place",
+     "c": 0
+    },
+    {
+     "t": "place",
+     "c": 11
+    },
+    {
+     "t": "place",
+     "c": 22
+    },
+    {
+     "t": "place",
+     "c": 25
+    },
+    {
+     "t": "place",
+     "c": 14
+    },
+    {
+     "t": "place",
+     "c": 33
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 0
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 11
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 22
+     ],
+     "from": [ "col4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 25
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 14
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 33
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    }
+   ],
+   "score": 6
+  },
+  {
+   "level": 70,
+   "moves": [
+    {
+     "t": "place",
+     "c": 37
+    },
+    {
+     "t": "place",
+     "c": 3
+    },
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 15
+    },
+    {
+     "t": "place",
+     "c": 27
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 32
+    }
+   ],
+   "steps": [
+    {
+     "tech": "confine",
+     "out": [ 0, 1, 4, 5, 6
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 38, 39, 41
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "row5"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 45, 46, 47, 48
+     ],
+     "from": [ "bed6"
+     ],
+     "to": [ "row6"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 34
+     ],
+     "from": [ "bed4"
+     ],
+     "to": [ "row4"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 9, 10
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 35, 36
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 3
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 42
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 8
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "col1"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 22
+     ],
+     "from": [ "bed0"
+     ],
+     "to": [ "row3"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 15
+     ],
+     "from": [ "col1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 25, 26
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 27
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 12
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 32
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    }
+   ],
+   "score": 37
+  },
+  {
+   "level": 88,
+   "moves": [
+    {
+     "t": "place",
+     "c": 22
+    },
+    {
+     "t": "place",
+     "c": 3
+    },
+    {
+     "t": "place",
+     "c": 11
+    },
+    {
+     "t": "place",
+     "c": 26
+    },
+    {
+     "t": "place",
+     "c": 30
+    },
+    {
+     "t": "place",
+     "c": 13
+    }
+   ],
+   "steps": [
+    {
+     "tech": "confine",
+     "out": [ 0, 1, 2, 5
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 32, 33, 34, 35
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "row5"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 19
+     ],
+     "from": [ "row4"
+     ],
+     "to": [ "bed4"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 22
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 3
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 11
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 24, 25
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 26
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 30
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 13
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    }
+   ],
+   "score": 19
+  },
+  {
+   "level": 100,
+   "moves": [
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 54
+    },
+    {
+     "t": "place",
+     "c": 27
+    },
+    {
+     "t": "place",
+     "c": 57
+    },
+    {
+     "t": "place",
+     "c": 37
+    },
+    {
+     "t": "place",
+     "c": 16
+    },
+    {
+     "t": "place",
+     "c": 7
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 12
+     ],
+     "from": [ "bed3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 48, 58
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 61
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 30, 31, 38
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 43
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "pair",
+     "out": [ 50, 51, 53, 59
+     ],
+     "from": [ "bed6", "bed7"
+     ],
+     "to": [ "row6", "row7"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 45, 46, 47
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "row5"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 1, 2, 18, 26, 29, 34
+     ],
+     "from": [ "col3"
+     ],
+     "to": [ "bed1"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 42
+     ],
+     "from": [ "col2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 54
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 27
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 57
+     ],
+     "from": [ "col1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 16
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 7
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    }
+   ],
+   "score": 38
+  },
+  {
+   "level": 101,
+   "moves": [
+    {
+     "t": "place",
+     "c": 33
+    },
+    {
+     "t": "place",
+     "c": 24
+    },
+    {
+     "t": "place",
+     "c": 13
+    },
+    {
+     "t": "place",
+     "c": 2
+    },
+    {
+     "t": "place",
+     "c": 11
+    },
+    {
+     "t": "place",
+     "c": 22
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 33
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 24
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 13
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 2
+     ],
+     "from": [ "col2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 11
+     ],
+     "from": [ "bed1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 22
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    }
+   ],
+   "score": 6
+  },
+  {
+   "level": 120,
+   "moves": [
+    {
+     "t": "place",
+     "c": 27
+    },
+    {
+     "t": "place",
+     "c": 2
+    },
+    {
+     "t": "place",
+     "c": 17
+    },
+    {
+     "t": "place",
+     "c": 15
+    },
+    {
+     "t": "place",
+     "c": 54
+    },
+    {
+     "t": "place",
+     "c": 37
+    },
+    {
+     "t": "place",
+     "c": 40
+    },
+    {
+     "t": "place",
+     "c": 60
+    }
+   ],
+   "steps": [
+    {
+     "tech": "crowd",
+     "out": [ 45, 55, 62
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 53, 59
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 6, 14, 22, 30, 38
+     ],
+     "from": [ "bed6"
+     ],
+     "to": [ "col6"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 47
+     ],
+     "from": [ "col6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 28, 36
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "pair",
+     "out": [ 4, 12, 20, 5, 13, 21
+     ],
+     "from": [ "bed5", "bed7"
+     ],
+     "to": [ "col4", "col5"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 27
+     ],
+     "from": [ "bed3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 0, 1
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 7
+     ],
+     "from": [ "bed4"
+     ],
+     "to": [ "col7"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 2
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 17
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 15
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 46
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 54
+     ],
+     "from": [ "col6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 40
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 60
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    }
+   ],
+   "score": 45
+  },
+  {
+   "level": 145,
+   "moves": [
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 38
+    },
+    {
+     "t": "place",
+     "c": 9
+    },
+    {
+     "t": "place",
+     "c": 25
+    },
+    {
+     "t": "place",
+     "c": 5
+    },
+    {
+     "t": "place",
+     "c": 29
+    }
+   ],
+   "steps": [
+    {
+     "tech": "confine",
+     "out": [ 0, 1, 2, 3
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 8, 22, 43
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "col1"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 7, 21
+     ],
+     "from": [ "bed4"
+     ],
+     "to": [ "col0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 33, 39, 40
+     ],
+     "from": [ "row3"
+     ],
+     "to": [ "bed3"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 28, 30, 35, 37
+     ],
+     "from": [ "col1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 42
+     ],
+     "from": [ "col0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 38
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 9
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 25
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 5
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 29
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    }
+   ],
+   "score": 22
+  },
+  {
+   "level": 151,
+   "moves": [
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 8
+    },
+    {
+     "t": "place",
+     "c": 5
+    },
+    {
+     "t": "place",
+     "c": 27
+    },
+    {
+     "t": "place",
+     "c": 32
+    },
+    {
+     "t": "place",
+     "c": 17
+    },
+    {
+     "t": "place",
+     "c": 37
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 42
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 8
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 5
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 27
+     ],
+     "from": [ "hose0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 32
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 17
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    }
+   ],
+   "score": 7
+  },
+  {
+   "level": 180,
+   "moves": [
+    {
+     "t": "place",
+     "c": 18
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 1
+    },
+    {
+     "t": "place",
+     "c": 65
+    },
+    {
+     "t": "place",
+     "c": 50
+    },
+    {
+     "t": "place",
+     "c": 44
+    },
+    {
+     "t": "place",
+     "c": 31
+    },
+    {
+     "t": "place",
+     "c": 61
+    },
+    {
+     "t": "place",
+     "c": 78
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 18
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 3, 4, 5, 6, 7, 8
+     ],
+     "from": [ "bed0"
+     ],
+     "to": [ "row0"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 30
+     ],
+     "from": [ "row1"
+     ],
+     "to": [ "bed1"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 13, 67, 76
+     ],
+     "from": [ "hose0"
+     ],
+     "to": [ "col4"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 11
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 69, 80
+     ],
+     "from": [ "bed8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 53, 70
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 73, 74, 75, 77
+     ],
+     "from": [ "bed8"
+     ],
+     "to": [ "row8"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 66, 68, 71
+     ],
+     "from": [ "bed6"
+     ],
+     "to": [ "row7"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 55, 56, 58, 59, 60
+     ],
+     "from": [ "bed7"
+     ],
+     "to": [ "row6"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 46, 47, 48, 49
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "row5"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 29, 37, 38, 39, 41, 42, 43
+     ],
+     "from": [ "col4"
+     ],
+     "to": [ "bed4"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 12
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 1
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 65
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 32
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 50
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 44
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 31
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 61
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 78
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    }
+   ],
+   "score": 49
+  },
+  {
+   "level": 199,
+   "moves": [
+    {
+     "t": "place",
+     "c": 0
+    },
+    {
+     "t": "place",
+     "c": 29
+    },
+    {
+     "t": "place",
+     "c": 46
+    },
+    {
+     "t": "place",
+     "c": 63
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 51
+    },
+    {
+     "t": "place",
+     "c": 33
+    },
+    {
+     "t": "place",
+     "c": 18
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 0
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 10, 13, 14, 15
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "row1"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 30, 22, 21, 20
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "hose0"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 29
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 23
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row2"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 54, 62
+     ],
+     "from": [ "col7"
+     ],
+     "to": [ "bed2"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 46
+     ],
+     "from": [ "col6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 63
+     ],
+     "from": [ "col7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 12
+     ],
+     "from": [ "col4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 49, 50
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 51
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 33
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 18
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    }
+   ],
+   "score": 24
+  },
+  {
+   "level": 201,
+   "moves": [
+    {
+     "t": "place",
+     "c": 19
+    },
+    {
+     "t": "place",
+     "c": 3
+    },
+    {
+     "t": "place",
+     "c": 34
+    },
+    {
+     "t": "place",
+     "c": 32
+    },
+    {
+     "t": "place",
+     "c": 17
+    },
+    {
+     "t": "place",
+     "c": 1
+    },
+    {
+     "t": "place",
+     "c": 13
+    },
+    {
+     "t": "place",
+     "c": 15
+    },
+    {
+     "t": "place",
+     "c": 46
+    }
+   ],
+   "steps": [
+    {
+     "tech": "confine",
+     "out": [ 18
+     ],
+     "from": [ "row4"
+     ],
+     "to": [ "bed3"
+     ]
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 19
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 3
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 34
+     ],
+     "from": [ "col2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 32
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 17
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 1
+     ],
+     "from": [ "col1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 13
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 15
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 46
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    }
+   ],
+   "score": 15
+  },
+  {
+   "level": 220,
+   "moves": [
+    {
+     "t": "place",
+     "c": 42
+    },
+    {
+     "t": "place",
+     "c": 49
+    },
+    {
+     "t": "place",
+     "c": 53
+    },
+    {
+     "t": "place",
+     "c": 56
+    },
+    {
+     "t": "place",
+     "c": 60
+    },
+    {
+     "t": "place",
+     "c": 67
+    },
+    {
+     "t": "place",
+     "c": 74
+    },
+    {
+     "t": "place",
+     "c": 37
+    },
+    {
+     "t": "place",
+     "c": 79
+    },
+    {
+     "t": "place",
+     "c": 30
+    },
+    {
+     "t": "place",
+     "c": 35
+    },
+    {
+     "t": "place",
+     "c": 5
+    },
+    {
+     "t": "place",
+     "c": 23
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 16
+    },
+    {
+     "t": "place",
+     "c": 19
+    },
+    {
+     "t": "place",
+     "c": 0
+    }
+   ],
+   "steps": [
+    {
+     "tech": "squeeze",
+     "place": [ 42
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 62, 71, 80
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "col8"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 39, 48
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 69, 70
+     ],
+     "from": [ "bed8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 76, 77
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 36, 45, 65, 66
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 58, 59
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 47
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 13, 15
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 14, 31
+     ],
+     "from": [ "bed1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 11
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "triple",
+     "out": [ 46
+     ],
+     "from": [ "row6", "row7", "row8"
+     ],
+     "to": [ "bed5", "bed7", "bed8"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 49, 53
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 56, 60
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 67
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 74
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 79
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 30, 35
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 5, 23
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 9, 10
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 12, 16
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 19
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 0
+     ],
+     "from": [ "row0"
+     ],
+     "to": []
+    }
+   ],
+   "score": 76
+  },
+  {
+   "level": 235,
+   "moves": [
+    {
+     "t": "place",
+     "c": 68
+    },
+    {
+     "t": "place",
+     "c": 26
+    },
+    {
+     "t": "place",
+     "c": 7
+    },
+    {
+     "t": "place",
+     "c": 49
+    },
+    {
+     "t": "place",
+     "c": 51
+    },
+    {
+     "t": "place",
+     "c": 54
+    },
+    {
+     "t": "place",
+     "c": 56
+    },
+    {
+     "t": "place",
+     "c": 20
+    },
+    {
+     "t": "place",
+     "c": 37
+    },
+    {
+     "t": "place",
+     "c": 3
+    },
+    {
+     "t": "place",
+     "c": 9
+    },
+    {
+     "t": "place",
+     "c": 14
+    },
+    {
+     "t": "place",
+     "c": 31
+    },
+    {
+     "t": "place",
+     "c": 33
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 68
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 26
+     ],
+     "from": [ "bed4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 7
+     ],
+     "from": [ "col7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 36, 45, 46, 47, 48
+     ],
+     "from": [ "row6"
+     ],
+     "to": [ "bed6"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 32, 39, 40, 41
+     ],
+     "from": [ "row5"
+     ],
+     "to": [ "bed5"
+     ]
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 49
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 51
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 54
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 56
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 28, 29
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 23
+     ],
+     "from": [ "col6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 4, 13
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 21, 30
+     ],
+     "from": [ "col4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 2, 11
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 20
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 3
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 9
+     ],
+     "from": [ "col0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 14
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 31
+     ],
+     "from": [ "col4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 33
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    }
+   ],
+   "score": 49
+  },
+  {
+   "level": 251,
+   "moves": [
+    {
+     "t": "place",
+     "c": 7
+    },
+    {
+     "t": "place",
+     "c": 21
+    },
+    {
+     "t": "place",
+     "c": 27
+    },
+    {
+     "t": "place",
+     "c": 57
+    },
+    {
+     "t": "place",
+     "c": 38
+    },
+    {
+     "t": "place",
+     "c": 40
+    },
+    {
+     "t": "place",
+     "c": 52
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 7
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 22
+     ],
+     "from": [ "bed1"
+     ],
+     "to": [ "row2"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 25, 30
+     ],
+     "from": [ "bed5"
+     ],
+     "to": [ "row3"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 20, 28, 44
+     ],
+     "from": [ "bed6"
+     ],
+     "to": [ "col4"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 21
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 27
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 57
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 38
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 40
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 52
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    }
+   ],
+   "score": 16
+  },
+  {
+   "level": 270,
+   "moves": [
+    {
+     "t": "place",
+     "c": 0
+    },
+    {
+     "t": "place",
+     "c": 74
+    },
+    {
+     "t": "place",
+     "c": 81
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 45
+    },
+    {
+     "t": "place",
+     "c": 93
+    },
+    {
+     "t": "place",
+     "c": 58
+    },
+    {
+     "t": "place",
+     "c": 66
+    },
+    {
+     "t": "place",
+     "c": 29
+    },
+    {
+     "t": "place",
+     "c": 37
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 0
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 61, 62, 63, 64, 65, 68, 69
+     ],
+     "from": [ "bed9"
+     ],
+     "to": [ "row6"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 75, 76, 77, 78, 79, 85, 86, 87, 88, 89
+     ],
+     "from": [ "row9"
+     ],
+     "to": [ "bed8"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 71, 72, 73
+     ],
+     "from": [ "row8"
+     ],
+     "to": [ "bed7"
+     ]
+    },
+    {
+     "tech": "single",
+     "place": [ 74
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 56, 57
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 91, 92
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 81
+     ],
+     "from": [ "col1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 12
+     ],
+     "from": [ "col2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 47, 48, 49, 55
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 33, 35
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 43
+     ],
+     "from": [ "hose0"
+     ],
+     "to": [ "row4"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 36
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 27, 28, 46
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 45
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 93
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 58
+     ],
+     "from": [ "bed6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 66
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 29
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 37
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    }
+   ],
+   "score": 46
+  },
+  {
+   "level": 300,
+   "moves": [
+    {
+     "t": "place",
+     "c": 96
+    },
+    {
+     "t": "place",
+     "c": 29
+    },
+    {
+     "t": "place",
+     "c": 0
+    },
+    {
+     "t": "place",
+     "c": 26
+    },
+    {
+     "t": "place",
+     "c": 12
+    },
+    {
+     "t": "place",
+     "c": 14
+    },
+    {
+     "t": "place",
+     "c": 8
+    },
+    {
+     "t": "place",
+     "c": 88
+    },
+    {
+     "t": "place",
+     "c": 67
+    },
+    {
+     "t": "place",
+     "c": 47
+    },
+    {
+     "t": "place",
+     "c": 33
+    },
+    {
+     "t": "place",
+     "c": 45
+    },
+    {
+     "t": "place",
+     "c": 59
+    },
+    {
+     "t": "place",
+     "c": 52
+    },
+    {
+     "t": "place",
+     "c": 73
+    },
+    {
+     "t": "place",
+     "c": 75
+    },
+    {
+     "t": "place",
+     "c": 60
+    },
+    {
+     "t": "place",
+     "c": 31
+    },
+    {
+     "t": "place",
+     "c": 81
+    }
+   ],
+   "steps": [
+    {
+     "tech": "single",
+     "place": [ 96
+     ],
+     "from": [ "bed9"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 71
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 10, 11, 13
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 18
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 78
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 15, 36
+     ],
+     "from": [ "bed1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "triple",
+     "out": [ 20, 21, 22, 23, 24, 27, 28
+     ],
+     "from": [ "bed0", "bed1", "bed2"
+     ],
+     "to": [ "row0", "row1", "row2"
+     ]
+    },
+    {
+     "tech": "confine",
+     "out": [ 34, 35, 37, 38, 39
+     ],
+     "from": [ "bed3"
+     ],
+     "to": [ "row3"
+     ]
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 29
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 16
+     ],
+     "from": [ "row2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 3
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 0
+     ],
+     "from": [ "bed0"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 40, 41, 42, 43
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 44, 62, 64
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 6
+     ],
+     "from": [ "bed2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 56, 58
+     ],
+     "from": [ "row4"
+     ],
+     "to": []
+    },
+    {
+     "tech": "triple",
+     "out": [ 55, 66, 76
+     ],
+     "from": [ "col7", "col8", "col9"
+     ],
+     "to": [ "bed2", "bed5", "bed7"
+     ]
+    },
+    {
+     "tech": "crowd",
+     "out": [ 69, 79
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 68
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 9, 46, 48, 89
+     ],
+     "from": [ "bed5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 26
+     ],
+     "from": [ "col6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 12, 14
+     ],
+     "from": [ "row1"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 8, 88
+     ],
+     "from": [ "col8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 67
+     ],
+     "from": [ "bed7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 47
+     ],
+     "from": [ "col7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "confine",
+     "out": [ 53
+     ],
+     "from": [ "col5"
+     ],
+     "to": [ "bed4"
+     ]
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 33
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "squeeze",
+     "place": [ 45
+     ],
+     "from": [ "col5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 59
+     ],
+     "from": [ "col9"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 72
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 61
+     ],
+     "from": [ "row5"
+     ],
+     "to": []
+    },
+    {
+     "tech": "crowd",
+     "out": [ 70, 82
+     ],
+     "from": [ "bed8"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 52
+     ],
+     "from": [ "col2"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 73
+     ],
+     "from": [ "col3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 75
+     ],
+     "from": [ "row7"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 60
+     ],
+     "from": [ "row6"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 31
+     ],
+     "from": [ "row3"
+     ],
+     "to": []
+    },
+    {
+     "tech": "single",
+     "place": [ 81
+     ],
+     "from": [ "row8"
+     ],
+     "to": []
+    }
+   ],
+   "score": 131
+  }
+ ],
+ "rng": {
+  "seed": 20261222,
+  "first10": [
+   0.5740679199807346,
+   0.7174076656810939,
+   0.9179014833644032,
+   0.9893160732463002,
+   0.7090756348334253,
+   0.742198615334928,
+   0.4848143965937197,
+   0.5971064018085599,
+   0.02491788170300424,
+   0.03356420551426709
+  ]
+ },
+ "generator": {
+  "spec": {
+   "n": 7,
+   "k": 1,
+   "top": 3,
+   "pond": 2
+  },
+  "seed": 20261222,
+  "level": {
+   "n": 7,
+   "k": 1,
+   "b": "aaabbbbccabb.bdcd.bbbddddefbddddeffddddeffddeeegf",
+   "s": [],
+   "f": [],
+   "h": [],
+   "q": [
+    0,
+    10,
+    15,
+    25,
+    34,
+    37,
+    47
+   ]
+  }
+ }
+}

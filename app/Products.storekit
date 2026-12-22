@@ -1,0 +1,129 @@
+{
+  "identifier": "6A5D1F20",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "AC5F8061-7E01-5B67-87B9-09F9C9712AC5",
+      "localizations": [
+        {
+          "description": "1,000 coins",
+          "displayName": "Pouch of Coins",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "lv.spikyneighbors.app.coins.small",
+      "referenceName": "Pouch of Coins",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "E54924CC-4497-5E41-AB54-C7216560C0DE",
+      "localizations": [
+        {
+          "description": "3,000 coins",
+          "displayName": "Bag of Coins",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "lv.spikyneighbors.app.coins.medium",
+      "referenceName": "Bag of Coins",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "EE09A346-9EEA-5ECF-92AB-6A285FEFD8B0",
+      "localizations": [
+        {
+          "description": "8,000 coins",
+          "displayName": "Chest of Coins",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "lv.spikyneighbors.app.coins.large",
+      "referenceName": "Chest of Coins",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "7.99",
+      "familyShareable": false,
+      "internalID": "248AD6DD-3654-555C-971B-B8597834B340",
+      "localizations": [
+        {
+          "description": "No banners, no ads between levels",
+          "displayName": "Remove Ads Forever",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "lv.spikyneighbors.app.removeads.forever",
+      "referenceName": "Remove Ads Forever",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_IE",
+    "_storefront": "IRL"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21000001",
+      "localizations": [],
+      "name": "No-Ads Pass",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "DADA61AF-1440-5D64-BF94-3CF852BC6C35",
+          "introductoryOffer": {
+            "internalID": "4E065867-09F9-5808-94BA-FC351E2DA94C",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "No ads, daily hints and coins",
+              "displayName": "No-Ads Pass, yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "lv.spikyneighbors.app.pass.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "No-Ads Pass, yearly",
+          "subscriptionGroupID": "21000001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "C2E75FA6-84AF-54D7-A5FC-7BFF76BF0EFF",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "No ads, daily hints and coins",
+              "displayName": "No-Ads Pass, monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "lv.spikyneighbors.app.pass.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "No-Ads Pass, monthly",
+          "subscriptionGroupID": "21000001",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

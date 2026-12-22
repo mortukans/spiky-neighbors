@@ -1,0 +1,80 @@
+name: iOS CI
+
+# Every push (any branch): generate the project, run the rules tests and the kit tests,
+# build the app for the simulator. Optional: screenshots of the main screens.
+on:
+  push:
+    paths-ignore:
+      - "_handoff/**"
+      - "design-review/**"
+      - "docs/**"
+      - "*.md"
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        description: "Also run the UI screenshot pass (iPhone SE + Pro Max)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$X" ] && X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick simulator
+        id: sim
+        run: |
+          NAME=$(xcrun simctl list devices available | grep -oE "iPhone 1[6-9] Pro" | sort -u | sort -V | tail -1)
+          [ -z "$NAME" ] && NAME=$(xcrun simctl list devices available | grep -oE "iPhone [0-9]+( Pro)?" | sort -u | sort -V | tail -1)
+          echo "Using $NAME"; echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build + all unit tests
+        run: |
+          set -o pipefail; mkdir -p build
+          xcodebuild test \
+            -project SpikyNeighbors.xcodeproj -scheme SpikyNeighbors -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -resultBundlePath build/tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/xcodebuild.log | grep -E "error:|warning: .*(Game|App)/|Test Case .*(passed|failed)|Executed|BUILD|TEST" | grep -v "^$" | head -2000
+
+      - name: Compiler errors (if any)
+        if: failure()
+        run: grep -E "error:" build/xcodebuild.log | sort -u | head -200 || true
+
+      - name: Screenshots
+        if: ${{ inputs.screenshots }}
+        run: echo "UI screenshot pass is added by the QA agent (SpikyNeighborsUITests)."
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-output
+          path: |
+            app/build/xcodebuild.log
+            app/build/tests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore

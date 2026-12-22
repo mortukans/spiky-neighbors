@@ -1,0 +1,1631 @@
+{
+ "note": "Anchor is the point that sits on the ground or cell centre, as a fraction of width and height from the top left. All hedgehogs share one frame, so they can be swapped without moving. Light comes from the top left in every sprite. Sizes are the @3x masters. points = size on screen at which the picture is still sharp on a 3x phone.",
+ "sprites": [
+  {
+   "name": "ball",
+   "file": "sprites/hedgehogs/ball.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Curled hedgehog that rolls away after a mistake"
+  },
+  {
+   "name": "basket",
+   "file": "ui/basket.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Shop button"
+  },
+  {
+   "name": "calendar",
+   "file": "ui/calendar.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Daily Garden button"
+  },
+  {
+   "name": "can",
+   "file": "ui/can.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Streak"
+  },
+  {
+   "name": "coin",
+   "file": "ui/coin.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Coins, everywhere"
+  },
+  {
+   "name": "crown",
+   "file": "ui/crown.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "No-Ads Pass"
+  },
+  {
+   "name": "decor_beehive",
+   "file": "sprites/decor/decor_beehive.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Beehive"
+  },
+  {
+   "name": "decor_bench",
+   "file": "sprites/decor/decor_bench.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Blue Bench"
+  },
+  {
+   "name": "decor_birdbath",
+   "file": "sprites/decor/decor_birdbath.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Bird Bath"
+  },
+  {
+   "name": "decor_gnome",
+   "file": "sprites/decor/decor_gnome.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Garden Gnome"
+  },
+  {
+   "name": "decor_lantern",
+   "file": "sprites/decor/decor_lantern.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Stone Lantern"
+  },
+  {
+   "name": "decor_mushhouse",
+   "file": "sprites/decor/decor_mushhouse.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Mushroom House"
+  },
+  {
+   "name": "decor_swing",
+   "file": "sprites/decor/decor_swing.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Flower Swing"
+  },
+  {
+   "name": "decor_windmill",
+   "file": "sprites/decor/decor_windmill.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "My Garden decor: Windmill"
+  },
+  {
+   "name": "fog",
+   "file": "sprites/board/fog.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Fog over a hidden cell, 1.22 cell"
+  },
+  {
+   "name": "gift",
+   "file": "ui/gift.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Daily gift"
+  },
+  {
+   "name": "heart_empty",
+   "file": "ui/heart_empty.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Lost heart"
+  },
+  {
+   "name": "heart_full",
+   "file": "ui/heart_full.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Heart"
+  },
+  {
+   "name": "hint",
+   "file": "ui/hint.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Hint button"
+  },
+  {
+   "name": "hog_bramble_asleep",
+   "file": "sprites/hedgehogs/hog_bramble_asleep.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: no move for 32 s, run over"
+  },
+  {
+   "name": "hog_bramble_happy",
+   "file": "sprites/hedgehogs/hog_bramble_happy.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_bramble_hello",
+   "file": "sprites/hedgehogs/hog_bramble_hello.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: onboarding, splash, gift"
+  },
+  {
+   "name": "hog_bramble_idle",
+   "file": "sprites/hedgehogs/hog_bramble_idle.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: idle, front page, on the board"
+  },
+  {
+   "name": "hog_bramble_ouch",
+   "file": "sprites/hedgehogs/hog_bramble_ouch.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_bramble_smug",
+   "file": "sprites/hedgehogs/hog_bramble_smug.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: player taps a blocked spot, pause, sniff"
+  },
+  {
+   "name": "hog_bramble_think",
+   "file": "sprites/hedgehogs/hog_bramble_think.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: hint card, no move for 14 s"
+  },
+  {
+   "name": "hog_bramble_worried",
+   "file": "sprites/hedgehogs/hog_bramble_worried.png",
+   "w": 640,
+   "h": 640,
+   "points": [
+    213.3,
+    213.3
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Bramble: last heart, fail screen"
+  },
+  {
+   "name": "hog_buzz_happy",
+   "file": "sprites/hedgehogs/hog_buzz_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Buzz: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_buzz_idle",
+   "file": "sprites/hedgehogs/hog_buzz_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Buzz: idle, front page, on the board"
+  },
+  {
+   "name": "hog_buzz_ouch",
+   "file": "sprites/hedgehogs/hog_buzz_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Buzz: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_clue_happy",
+   "file": "sprites/hedgehogs/hog_clue_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Inspector Clue: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_clue_idle",
+   "file": "sprites/hedgehogs/hog_clue_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Inspector Clue: idle, front page, on the board"
+  },
+  {
+   "name": "hog_clue_ouch",
+   "file": "sprites/hedgehogs/hog_clue_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Inspector Clue: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_cosmo_happy",
+   "file": "sprites/hedgehogs/hog_cosmo_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Cosmo: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_cosmo_idle",
+   "file": "sprites/hedgehogs/hog_cosmo_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Cosmo: idle, front page, on the board"
+  },
+  {
+   "name": "hog_cosmo_ouch",
+   "file": "sprites/hedgehogs/hog_cosmo_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Cosmo: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_crumb_happy",
+   "file": "sprites/hedgehogs/hog_crumb_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Chef Crumb: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_crumb_idle",
+   "file": "sprites/hedgehogs/hog_crumb_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Chef Crumb: idle, front page, on the board"
+  },
+  {
+   "name": "hog_crumb_ouch",
+   "file": "sprites/hedgehogs/hog_crumb_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Chef Crumb: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_cupcake_happy",
+   "file": "sprites/hedgehogs/hog_cupcake_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sprinkles: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_cupcake_idle",
+   "file": "sprites/hedgehogs/hog_cupcake_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sprinkles: idle, front page, on the board"
+  },
+  {
+   "name": "hog_cupcake_ouch",
+   "file": "sprites/hedgehogs/hog_cupcake_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sprinkles: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_drizzle_happy",
+   "file": "sprites/hedgehogs/hog_drizzle_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Drizzle: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_drizzle_idle",
+   "file": "sprites/hedgehogs/hog_drizzle_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Drizzle: idle, front page, on the board"
+  },
+  {
+   "name": "hog_drizzle_ouch",
+   "file": "sprites/hedgehogs/hog_drizzle_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Drizzle: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_fern_happy",
+   "file": "sprites/hedgehogs/hog_fern_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Fern: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_fern_idle",
+   "file": "sprites/hedgehogs/hog_fern_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Fern: idle, front page, on the board"
+  },
+  {
+   "name": "hog_fern_ouch",
+   "file": "sprites/hedgehogs/hog_fern_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Fern: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_flurry_happy",
+   "file": "sprites/hedgehogs/hog_flurry_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Flurry: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_flurry_idle",
+   "file": "sprites/hedgehogs/hog_flurry_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Flurry: idle, front page, on the board"
+  },
+  {
+   "name": "hog_flurry_ouch",
+   "file": "sprites/hedgehogs/hog_flurry_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Flurry: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_granny_happy",
+   "file": "sprites/hedgehogs/hog_granny_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Granny Thistle: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_granny_idle",
+   "file": "sprites/hedgehogs/hog_granny_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Granny Thistle: idle, front page, on the board"
+  },
+  {
+   "name": "hog_granny_ouch",
+   "file": "sprites/hedgehogs/hog_granny_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Granny Thistle: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_luna_happy",
+   "file": "sprites/hedgehogs/hog_luna_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Luna: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_luna_idle",
+   "file": "sprites/hedgehogs/hog_luna_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Luna: idle, front page, on the board"
+  },
+  {
+   "name": "hog_luna_ouch",
+   "file": "sprites/hedgehogs/hog_luna_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Luna: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_pebble_happy",
+   "file": "sprites/hedgehogs/hog_pebble_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pebble: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_pebble_idle",
+   "file": "sprites/hedgehogs/hog_pebble_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pebble: idle, front page, on the board"
+  },
+  {
+   "name": "hog_pebble_ouch",
+   "file": "sprites/hedgehogs/hog_pebble_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pebble: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_pip_happy",
+   "file": "sprites/hedgehogs/hog_pip_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pip: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_pip_idle",
+   "file": "sprites/hedgehogs/hog_pip_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pip: idle, front page, on the board"
+  },
+  {
+   "name": "hog_pip_ouch",
+   "file": "sprites/hedgehogs/hog_pip_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Pip: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_quillam_happy",
+   "file": "sprites/hedgehogs/hog_quillam_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sir Quillam: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_quillam_idle",
+   "file": "sprites/hedgehogs/hog_quillam_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sir Quillam: idle, front page, on the board"
+  },
+  {
+   "name": "hog_quillam_ouch",
+   "file": "sprites/hedgehogs/hog_quillam_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Sir Quillam: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_skipper_happy",
+   "file": "sprites/hedgehogs/hog_skipper_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Skipper: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_skipper_idle",
+   "file": "sprites/hedgehogs/hog_skipper_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Skipper: idle, front page, on the board"
+  },
+  {
+   "name": "hog_skipper_ouch",
+   "file": "sprites/hedgehogs/hog_skipper_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Skipper: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_snooze_happy",
+   "file": "sprites/hedgehogs/hog_snooze_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Snooze: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_snooze_idle",
+   "file": "sprites/hedgehogs/hog_snooze_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Snooze: idle, front page, on the board"
+  },
+  {
+   "name": "hog_snooze_ouch",
+   "file": "sprites/hedgehogs/hog_snooze_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Snooze: wrong spot, puffed up"
+  },
+  {
+   "name": "hog_woolly_happy",
+   "file": "sprites/hedgehogs/hog_woolly_happy.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Woolly: celebrate, just moved in, and the blink frame (120 ms)"
+  },
+  {
+   "name": "hog_woolly_idle",
+   "file": "sprites/hedgehogs/hog_woolly_idle.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Woolly: idle, front page, on the board"
+  },
+  {
+   "name": "hog_woolly_ouch",
+   "file": "sprites/hedgehogs/hog_woolly_ouch.png",
+   "w": 384,
+   "h": 384,
+   "points": [
+    128.0,
+    128.0
+   ],
+   "anchor": [
+    0.5,
+    0.885
+   ],
+   "use": "Woolly: wrong spot, puffed up"
+  },
+  {
+   "name": "lock",
+   "file": "ui/lock.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Locked neighbor or chapter"
+  },
+  {
+   "name": "logo",
+   "file": "ui/logo.png",
+   "w": 1500,
+   "h": 782,
+   "points": [
+    500.0,
+    260.7
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Working logo for the prototype. The brand package replaces it"
+  },
+  {
+   "name": "map_grandma",
+   "file": "backgrounds/map_grandma.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "map_moonlight",
+   "file": "backgrounds/map_moonlight.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "map_pumpkin",
+   "file": "backgrounds/map_pumpkin.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "map_rooftop",
+   "file": "backgrounds/map_rooftop.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "map_winter",
+   "file": "backgrounds/map_winter.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "map_zen",
+   "file": "backgrounds/map_zen.png",
+   "w": 440,
+   "h": 880,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Garden Path ground for one chapter, repeats seamlessly from top to bottom, 1 x screen width"
+  },
+  {
+   "name": "noads",
+   "file": "ui/noads.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Remove ads sign"
+  },
+  {
+   "name": "nozzle",
+   "file": "sprites/board/nozzle.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "End of the hose"
+  },
+  {
+   "name": "pass_hero",
+   "file": "ui/pass_hero.png",
+   "w": 1170,
+   "h": 840,
+   "points": [
+    390.0,
+    280.0
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Top picture of the No-Ads Pass screen"
+  },
+  {
+   "name": "pebble",
+   "file": "sprites/board/pebble.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Player mark. Full size for own pebbles (.56 cell), small (.36 cell) for auto pebbles"
+  },
+  {
+   "name": "plant_blueberry",
+   "file": "sprites/plants/plant_blueberry.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Blueberry bed plant, one per free cell"
+  },
+  {
+   "name": "plant_lavender",
+   "file": "sprites/plants/plant_lavender.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Lavender bed plant, one per free cell"
+  },
+  {
+   "name": "plant_lettuce",
+   "file": "sprites/plants/plant_lettuce.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Lettuce bed plant, one per free cell"
+  },
+  {
+   "name": "plant_moss",
+   "file": "sprites/plants/plant_moss.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Moss bed plant, one per free cell"
+  },
+  {
+   "name": "plant_mushroom",
+   "file": "sprites/plants/plant_mushroom.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Mushroom bed plant, one per free cell"
+  },
+  {
+   "name": "plant_pumpkin",
+   "file": "sprites/plants/plant_pumpkin.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Pumpkin bed plant, one per free cell"
+  },
+  {
+   "name": "plant_strawberry",
+   "file": "sprites/plants/plant_strawberry.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Strawberry bed plant, one per free cell"
+  },
+  {
+   "name": "plant_sunflower",
+   "file": "sprites/plants/plant_sunflower.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Sunflower bed plant, one per free cell"
+  },
+  {
+   "name": "plant_tomato",
+   "file": "sprites/plants/plant_tomato.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Tomato bed plant, one per free cell"
+  },
+  {
+   "name": "plant_tulip",
+   "file": "sprites/plants/plant_tulip.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.9
+   ],
+   "use": "Tulip bed plant, one per free cell"
+  },
+  {
+   "name": "pond",
+   "file": "sprites/board/pond.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Pond cell, fills the cell"
+  },
+  {
+   "name": "scene_garden",
+   "file": "backgrounds/scene_garden.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. My Garden, onboarding, paywall"
+  },
+  {
+   "name": "scene_grandma",
+   "file": "backgrounds/scene_grandma.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "scene_moonlight",
+   "file": "backgrounds/scene_moonlight.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "scene_pumpkin",
+   "file": "backgrounds/scene_pumpkin.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "scene_rooftop",
+   "file": "backgrounds/scene_rooftop.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "scene_winter",
+   "file": "backgrounds/scene_winter.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "scene_zen",
+   "file": "backgrounds/scene_zen.png",
+   "w": 680,
+   "h": 1700,
+   "points": null,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Background, fill the screen, crop left and right first. Chapter world"
+  },
+  {
+   "name": "seed",
+   "file": "ui/seed.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Seeds, My Garden button"
+  },
+  {
+   "name": "signpost",
+   "file": "ui/signpost.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Quick Game button"
+  },
+  {
+   "name": "sniff",
+   "file": "ui/sniff.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Sniff booster: Bramble's nose"
+  },
+  {
+   "name": "star_empty",
+   "file": "ui/star_empty.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Star not earned"
+  },
+  {
+   "name": "star_won",
+   "file": "ui/star_won.png",
+   "w": 358,
+   "h": 358,
+   "points": [
+    119.3,
+    119.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Star earned"
+  },
+  {
+   "name": "tap",
+   "file": "sprites/board/tap.png",
+   "w": 256,
+   "h": 256,
+   "points": [
+    85.3,
+    85.3
+   ],
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "use": "Start of the hose"
+  }
+ ]
+}
