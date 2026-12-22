@@ -48,7 +48,28 @@ final class BoardArt {
     /// Loads the pictures into memory off the main thread. Call before the scene is shown.
     func preload(for model: BoardModel) async {
         let textures = BoardArt.names(for: model).map { texture($0) } + [shadow, fog, dot, leaf]
-        await SKTexture.preload(textures)
+        // SKTexture.preload can take very long, or never call back, on a slow device or a simulator without a GPU.
+        // The board never waits more than 1.5 s for it: a texture that is not ready yet loads when it is first drawn.
+        let once = ResumeOnce()
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            SKTexture.preload(textures) {
+                DispatchQueue.main.async { once.run { done.resume() } }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                once.run { done.resume() }
+            }
+        }
+    }
+}
+
+/// Runs its block the first time only. Used on the main queue.
+private final class ResumeOnce: @unchecked Sendable {
+    private var hasRun = false
+
+    func run(_ block: () -> Void) {
+        guard !hasRun else { return }
+        hasRun = true
+        block()
     }
 }
 
