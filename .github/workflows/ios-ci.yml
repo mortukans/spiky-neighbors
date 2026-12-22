@@ -1,9 +1,12 @@
 name: iOS CI
 
-# Every push (any branch): generate the project, run the rules tests and the kit tests,
+# Generate the project, run the rules tests and the kit tests,
 # build the app for the simulator. Optional: screenshots of the main screens.
+# Builds are scarce (shared GitHub macOS runners): run automatically only for main,
+# everything else is started by hand (Actions → iOS CI → Run workflow, or `gh workflow run ios-ci.yml --ref <branch>`).
 on:
   push:
+    branches: [main]
     paths-ignore:
       - "_handoff/**"
       - "design-review/**"
