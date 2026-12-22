@@ -205,7 +205,7 @@ struct ShopScreen: View {
         isBusy = true
         defer { isBusy = false }
         note = nil
-        let outcome = await app.services.watchRewarded(.freeCoins)
+        let outcome = await app.services.watchRewarded(.booster)
         if let text = metaRewardNote(outcome, text: app.text) {
             note = text
             return
