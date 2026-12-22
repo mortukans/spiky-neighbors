@@ -82,7 +82,7 @@ struct MyGardenScreen: View {
                     MetaBubble(text: line)
                         .frame(maxWidth: min(240, size.width * 0.6))
                         .position(
-                            x: min(max(size.width * spot.x, 120), size.width - 120),
+                            x: min(max(size.width * CGFloat(spot.x), 120), size.width - 120),
                             y: max(30, size.height * lawnY(spot.y) - size.width * 0.24)
                         )
                         .transition(.opacity)
