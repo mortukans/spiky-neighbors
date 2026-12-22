@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: macos-15-intel   # arm64 (macos-26) runners are not being acquired; Intel has capacity
     timeout-minutes: 90
     defaults:
       run:
