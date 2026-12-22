@@ -81,6 +81,41 @@ jobs:
             echo "error: the app is not running 15 s after launch"; ls ~/Library/Logs/DiagnosticReports | grep -i spiky || true; exit 1
           fi
 
+      - name: Play screen screenshots (-preview -play <level>)
+        run: |
+          mkdir -p build/play
+          shoot() {
+            DEV="$1"; N="$2"; shift 2
+            xcrun simctl terminate "$DEV" lv.spikyneighbors.app 2>/dev/null || true
+            xcrun simctl launch "$DEV" lv.spikyneighbors.app -preview -play "$N" "$@" > /dev/null
+            sleep 9
+            xcrun simctl io "$DEV" screenshot "build/play/$(echo "$DEV" | tr -dc 'A-Za-z0-9')_play_${N}$(echo "$@" | tr -dc 'a-z0-9').png" > /dev/null
+            if ! xcrun simctl spawn "$DEV" launchctl list | grep -q "lv.spikyneighbors.app"; then
+              echo "error: the app stopped on the play screen of level $N $*"; exit 1
+            fi
+          }
+          MAIN="${{ steps.sim.outputs.name }}"
+          shoot "$MAIN" 1
+          shoot "$MAIN" 12 -autoplay 3
+          shoot "$MAIN" 44 -autoplay 3
+          shoot "$MAIN" 67 -autoplay 2
+          shoot "$MAIN" 88 -autoplay 3 -openhint
+          shoot "$MAIN" 130 -autoplay 2
+          shoot "$MAIN" 220 -autoplay 4
+          shoot "$MAIN" 268 -autoplay 3
+          shoot "$MAIN" 300 -autoplay 5
+          SE=$(xcrun simctl list devices available | grep -oE "iPhone SE \([0-9a-z ]+\)" | head -1)
+          if [ -n "$SE" ]; then
+            xcrun simctl boot "$SE" 2>/dev/null || true
+            xcrun simctl bootstatus "$SE" -b > /dev/null
+            xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
+            shoot "$SE" 12 -autoplay 3
+            shoot "$SE" 300 -autoplay 3 -openhint
+            xcrun simctl shutdown "$SE" || true
+          else
+            echo "No iPhone SE simulator, compact layout not shot"
+          fi
+
       - name: Release build (compile check, as TestFlight builds it)
         run: |
           set -o pipefail
@@ -105,6 +140,7 @@ jobs:
             app/build/xcodebuild.log
             app/build/release.log
             app/build/launch.png
+            app/build/play/
             app/build/tests.xcresult
           retention-days: 7
           if-no-files-found: ignore

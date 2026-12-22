@@ -58,6 +58,10 @@ final class AppModel: ObservableObject {
     /// Swaps the top screen, for Next, Try again and the next Quick Game garden. Back then skips the old one.
     func replace(with route: AppRoute) {
         guard !route.isOverlay else { return go(route) }
+        if case .play(let again) = route, case .play(let open) = current, again.isSameBoard(as: open) {
+            // Start again / Try again: the same board starts fresh instead of resuming.
+            saveOpenBoard(nil)
+        }
         overlay = nil
         prepare(route)
         if stack.isEmpty {
@@ -165,6 +169,52 @@ final class AppModel: ObservableObject {
         start.sniffs = rules.startSniffs
         services.save.setValue(start, key: SpikyProgress.key)
         services.economy.addBooster(Economy.hintKey, count: rules.startHints)
+    }
+
+    // MARK: Open board (SpikyBoardView saves it after every move and restores it when the same board opens again)
+
+    /// Where the saved open board belongs, for a "Continue" button on Home. Nil when no board was left open.
+    var openBoardTarget: PlayTarget? {
+        guard let saved = progress.openBoard else { return nil }
+        return AppModel.target(of: saved)
+    }
+
+    /// Opens the board the player left, with the same pebbles, hearts and hedgehogs. False when there is none.
+    /// Opening `.play` with the same target does the same; this only finds the target.
+    @discardableResult
+    func resumeOpenBoard() -> Bool {
+        guard let target = openBoardTarget else { return false }
+        go(.play(target))
+        return true
+    }
+
+    /// The saved state for the board of `target`, if the player left exactly that board.
+    func savedBoard(for target: PlayTarget) -> SavedBoard? {
+        guard let saved = progress.openBoard, saved.belongs(to: target) else { return nil }
+        return saved
+    }
+
+    /// Nil when the board was won or lost.
+    func saveOpenBoard(_ board: SavedBoard?) {
+        guard progress.openBoard != board else { return }
+        updateProgress { $0.openBoard = board }
+    }
+
+    static func target(of saved: SavedBoard) -> PlayTarget? {
+        switch saved.kind {
+        case .journey:
+            return .journey(level: saved.number)
+        case .daily:
+            return .daily(seed: UInt32(truncatingIfNeeded: saved.number))
+        case .quick:
+            var run = QuickRun()
+            run.size = saved.board.n
+            run.twoPerRow = saved.board.k == 2
+            run.garden = saved.garden
+            run.hearts = saved.hearts
+            run.seed = UInt32(truncatingIfNeeded: saved.number)
+            return .quick(run)
+        }
     }
 
     // MARK: Rewards

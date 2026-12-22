@@ -122,7 +122,7 @@ enum BoardPainter {
     }
 
     /// One bed is the union of its cells. Only outer corners are round and only outer edges keep a gap.
-    private static func bedPath(
+    static func bedPath(
         _ id: Int,
         level: SpikyLevel,
         fogged: [Bool],
@@ -195,13 +195,27 @@ enum BoardPainter {
             for index in 0..<level.cellCount where shown(level, fogged, index) == id {
                 let isLight = (index % n + index / n) % 2 == 1
                 let tint = isLight ? UIColor.white.withAlphaComponent(0.17) : UIColor(red: 0.31, green: 0.12, blue: 0.08, alpha: 0.045)
-                cg.setFillColor(tint.cgColor)
-                cg.fill(CGRect(
+                let square = CGRect(
                     x: geometry.margin + CGFloat(index % n) * cell,
                     y: geometry.margin + CGFloat(index / n) * cell - 4,
                     width: cell,
                     height: cell + 4
-                ))
+                )
+                cg.setFillColor(tint.cgColor)
+                cg.fill(square)
+                // A soft rounded tile in every cell, a little darker at the bottom: the "pillow" of 06_SCREENS.
+                let tile = CGRect(
+                    x: square.minX + cell * 0.07,
+                    y: square.minY + 4 + cell * 0.07,
+                    width: cell * 0.86,
+                    height: cell * 0.86
+                )
+                cg.setFillColor(UIColor(red: 0.31, green: 0.12, blue: 0.08, alpha: isLight ? 0.05 : 0.07).cgColor)
+                cg.addPath(UIBezierPath(roundedRect: tile.offsetBy(dx: 0, dy: cell * 0.03), cornerRadius: cell * 0.24).cgPath)
+                cg.fillPath()
+                cg.setFillColor(UIColor.white.withAlphaComponent(isLight ? 0.1 : 0.07).cgColor)
+                cg.addPath(UIBezierPath(roundedRect: tile, cornerRadius: cell * 0.24).cgPath)
+                cg.fillPath()
             }
             // Fine earth grain. A fixed seed keeps the picture the same every time.
             var random = SeededRandom(seed: UInt32(id + 20))
@@ -367,5 +381,153 @@ enum BoardPainter {
             x: point.x + sign(point.x - other.x) * cell * 0.22,
             y: point.y + sign(point.y - other.y) * cell * 0.12
         )
+    }
+}
+
+// MARK: Pictures for the scene (no SKShapeNode per cell, see 01-DEVELOPER-AGENT.md section 6)
+
+extension BoardPainter {
+
+    /// Picture coordinates of a cell (y down, origin at the top left of a side x side picture).
+    static func rect(_ index: Int, geometry: BoardGeometry) -> CGRect {
+        let cell = geometry.cell
+        return CGRect(
+            x: geometry.margin + CGFloat(index % geometry.n) * cell,
+            y: geometry.margin + CGFloat(index / geometry.n) * cell,
+            width: cell,
+            height: cell
+        )
+    }
+
+    /// The dimmed board of an open hint: everything that is not part of the reason or the result goes dark.
+    static func hintShade(level: SpikyLevel, lit: Set<Int>, geometry: BoardGeometry) -> SKTexture {
+        let side = geometry.side
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            cg.setFillColor(UIColor(red: 0.15, green: 0.05, blue: 0.16, alpha: 0.52).cgColor)
+            for index in 0..<level.cellCount where !lit.contains(index) {
+                cg.fill(rect(index, geometry: geometry).insetBy(dx: -0.4, dy: -0.4))
+            }
+        }
+        return SKTexture(image: image)
+    }
+
+    /// The frames of an open hint. White frames: the cells that give the reason. Result cells: a green frame with a
+    /// tick (somebody moves in) or a red frame with a cross (pebbles). The shape says the same as the colour.
+    static func hintFrames(outlined: [Int], targets: [Int], isGood: Bool, geometry: BoardGeometry) -> SKTexture {
+        let side = geometry.side
+        let cell = geometry.cell
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            cg.setLineJoin(.round)
+            cg.setLineCap(.round)
+            for index in outlined where !targets.contains(index) {
+                let box = rect(index, geometry: geometry).insetBy(dx: 2.5, dy: 2.5)
+                cg.setStrokeColor(UIColor.white.cgColor)
+                cg.setLineWidth(3)
+                cg.addPath(UIBezierPath(roundedRect: box, cornerRadius: cell * 0.22).cgPath)
+                cg.strokePath()
+            }
+            let color = isGood ? UIColor(hex: 0x2FA63A) : UIColor(hex: 0xE2384F)
+            for index in targets {
+                let box = rect(index, geometry: geometry).insetBy(dx: 3, dy: 3)
+                let frame = UIBezierPath(roundedRect: box, cornerRadius: cell * 0.22)
+                cg.setFillColor(color.withAlphaComponent(0.3).cgColor)
+                cg.addPath(frame.cgPath)
+                cg.fillPath()
+                cg.setStrokeColor(UIColor.white.cgColor)
+                cg.setLineWidth(7)
+                cg.addPath(frame.cgPath)
+                cg.strokePath()
+                cg.setStrokeColor(color.cgColor)
+                cg.setLineWidth(4)
+                cg.addPath(frame.cgPath)
+                cg.strokePath()
+
+                let mid = CGPoint(x: box.midX, y: box.midY)
+                let arm = cell * 0.17
+                let mark = CGMutablePath()
+                if isGood {
+                    mark.move(to: CGPoint(x: mid.x - arm, y: mid.y + arm * 0.05))
+                    mark.addLine(to: CGPoint(x: mid.x - arm * 0.25, y: mid.y + arm * 0.8))
+                    mark.addLine(to: CGPoint(x: mid.x + arm * 1.05, y: mid.y - arm * 0.75))
+                } else {
+                    mark.move(to: CGPoint(x: mid.x - arm, y: mid.y - arm))
+                    mark.addLine(to: CGPoint(x: mid.x + arm, y: mid.y + arm))
+                    mark.move(to: CGPoint(x: mid.x + arm, y: mid.y - arm))
+                    mark.addLine(to: CGPoint(x: mid.x - arm, y: mid.y + arm))
+                }
+                let width = max(3, cell * 0.09)
+                cg.setStrokeColor(color.mixed(with: .black, 0.35).cgColor)
+                cg.setLineWidth(width + 3)
+                cg.addPath(mark)
+                cg.strokePath()
+                cg.setStrokeColor(UIColor.white.cgColor)
+                cg.setLineWidth(width)
+                cg.addPath(mark)
+                cg.strokePath()
+            }
+        }
+        return SKTexture(image: image)
+    }
+
+    /// Soft light over one finished bed.
+    static func bedGlow(level: SpikyLevel, bed: Int, fogged: [Bool], geometry: BoardGeometry) -> SKTexture {
+        let side = geometry.side
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            cg.setFillColor(UIColor(red: 1, green: 0.98, blue: 0.84, alpha: 1).cgColor)
+            cg.addPath(bedPath(bed, level: level, fogged: fogged, geometry: geometry, shift: 0))
+            cg.fillPath()
+        }
+        return SKTexture(image: image)
+    }
+
+    /// The soft shadow under every hedgehog. One picture for all of them.
+    static func shadow() -> SKTexture {
+        let size = CGSize(width: 64, height: 22)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            let colors = [
+                UIColor(red: 0.24, green: 0.07, blue: 0.1, alpha: 0.42).cgColor,
+                UIColor(red: 0.24, green: 0.07, blue: 0.1, alpha: 0).cgColor
+            ] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.35, 1]) else { return }
+            cg.translateBy(x: size.width / 2, y: size.height / 2)
+            cg.scaleBy(x: 1, y: size.height / size.width)
+            cg.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: size.width / 2, options: [])
+        }
+        return SKTexture(image: image)
+    }
+
+    /// The fog cloud with its question mark, drawn once and shared by every fogged cell.
+    static func fogCloud(fontName: String) -> SKTexture {
+        let size = CGSize(width: 96, height: 96)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            UIImage(named: "fog")?.draw(in: CGRect(origin: .zero, size: size))
+            let font = UIFont(name: fontName, size: 30) ?? UIFont.systemFont(ofSize: 30, weight: .black)
+            let text = NSAttributedString(string: "?", attributes: [.font: font, .foregroundColor: UIColor(hex: 0x6A78A8)])
+            let box = text.size()
+            text.draw(at: CGPoint(x: (size.width - box.width) / 2, y: size.height * 0.56 - box.height / 2))
+        }
+        return SKTexture(image: image)
+    }
+
+    /// Particles: a round dot and a leaf, white so they can be tinted.
+    static func particle(isLeaf: Bool) -> SKTexture {
+        let size = CGSize(width: 32, height: isLeaf ? 20 : 32)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor.white.setFill()
+            if isLeaf {
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 0, y: 10))
+                path.addQuadCurve(to: CGPoint(x: 32, y: 10), controlPoint: CGPoint(x: 16, y: -8))
+                path.addQuadCurve(to: CGPoint(x: 0, y: 10), controlPoint: CGPoint(x: 16, y: 28))
+                path.fill()
+            } else {
+                UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).fill()
+            }
+        }
+        return SKTexture(image: image)
     }
 }
