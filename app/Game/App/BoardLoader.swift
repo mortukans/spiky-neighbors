@@ -21,8 +21,9 @@ enum BoardLoader {
 
     /// `seed` is yyyymmdd in local time (DayClock.seed). The board is the same on every phone.
     static func daily(date: Date, seed: UInt32) async -> Loaded? {
-        let weekday = DayClock.calendar.component(.weekday, from: date)
-        let day = DayClock.calendar.component(.day, from: date)
+        // From the seed, not the clock: a garden opened just before midnight stays that day's garden.
+        let weekday = DailyCalendar.weekday(seed: seed) ?? DayClock.calendar.component(.weekday, from: date)
+        let day = DailyCalendar.weekday(seed: seed) == nil ? DayClock.calendar.component(.day, from: date) : Int(seed % 100)
         let chapters = Chapter.allCases
         return await generate(BoardPlan.daily(weekday: weekday), seed: seed, chapter: chapters[day % chapters.count])
     }
@@ -30,7 +31,11 @@ enum BoardLoader {
     /// Start making garden 2 while garden 1 is being played, so nobody waits.
     static func quick(spec: BoardSpec, garden: Int, seed: UInt32) async -> Loaded? {
         let chapters = Chapter.allCases
-        return await generate(spec, seed: seed, chapter: chapters[garden % chapters.count])
+        // QuickBoardCache (Game/Meta) hands out the garden made ahead and starts the next one in the background.
+        let made = await QuickBoardCache.shared.board(spec, seed: seed)
+        await QuickBoardCache.shared.prefetch(spec, seed: seed &+ 1)
+        guard let level = made else { return nil }
+        return Loaded(level: level, record: nil, chapter: chapters[garden % chapters.count], plantSeed: seed)
     }
 
     private static func generate(_ spec: BoardSpec, seed: UInt32, chapter: Chapter) async -> Loaded? {
