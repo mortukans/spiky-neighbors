@@ -409,7 +409,7 @@ final class RunningGame: ObservableObject {
 }
 
 private struct CardHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
+    static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
     }
@@ -491,7 +491,9 @@ private struct RunningGameView: View {
             }
             .animation(isCalm ? .easeOut(duration: 0.2) : .spring(response: 0.34, dampingFraction: 0.78), value: model.openHint)
             .onPreferenceChange(CardHeightKey.self) { height in
-                if height > 0 { cardHeight = height }
+                Task { @MainActor in
+                    if height > 0, abs(height - cardHeight) > 0.5 { cardHeight = height }
+                }
             }
         }
         .foregroundStyle(theme.playColor("ink"))
