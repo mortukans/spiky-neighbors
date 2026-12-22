@@ -3,15 +3,62 @@ import SwiftUI
 /// 15 Paused. Keep playing, How to play, Start again, Home, three switches. Never an ad when it opens.
 struct PauseScreen: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var save: SaveStore
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        ScreenStub(app.text("pause.title"), isOverlay: true) {
-            Button(app.text("pause.resume")) { app.dismissOverlay() }
-            Button(app.text("pause.rules")) { app.go(.howToPlay) }
-            Button(app.text("pause.restart")) {
-                if case .play(let target) = app.current { app.replace(with: .play(target)) }
+        SpikyOverlayContainer {
+            SpikyPanel(title: app.text("pause.title"), topper: "hog_bramble_smug", topperHeight: 110) {
+                VStack(spacing: 8) {
+                    Button {
+                        app.dismissOverlay()
+                    } label: {
+                        SpikyButtonLabel(title: app.text("pause.resume"), systemImage: "play.fill")
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: .green, height: 60, fontSize: 26))
+                    Button {
+                        app.go(.howToPlay)
+                    } label: {
+                        SpikyButtonLabel(title: app.text("pause.rules"), systemImage: "questionmark")
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: 52, fontSize: 21))
+                    Button(action: restart) {
+                        SpikyButtonLabel(title: app.text("pause.restart"), systemImage: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: .sky, height: 52, fontSize: 21))
+                    Button {
+                        app.goHome()
+                    } label: {
+                        SpikyButtonLabel(title: app.text("pause.home"), systemImage: "house.fill")
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: .wood, height: 52, fontSize: 21))
+                }
+                VStack(spacing: 2) {
+                    Toggle(app.text("settings.sound"), isOn: setting(\.soundOn)).toggleStyle(SpikyToggleStyle())
+                    Toggle(app.text("settings.music"), isOn: setting(\.musicOn)).toggleStyle(SpikyToggleStyle())
+                    Toggle(app.text("settings.haptics"), isOn: setting(\.hapticsOn)).toggleStyle(SpikyToggleStyle())
+                }
+                .padding(.horizontal, 6)
             }
-            Button(app.text("pause.home")) { app.goHome() }
+        }
+    }
+
+    private func setting(_ path: WritableKeyPath<GameSettings, Bool>) -> Binding<Bool> {
+        return Binding(
+            get: { save.data.settings[keyPath: path] },
+            set: { isOn in save.update { $0.settings[keyPath: path] = isOn } }
+        )
+    }
+
+    /// Same board from the start. Quick Game: see SN-DEV-007 (hearts of that moment are not known here yet).
+    private func restart() {
+        if case .play(let target) = app.current {
+            app.services.analytics.log(.custom(name: "level_quit", params: [
+                "id": String(target.level), "seconds": String(app.session?.secondsPlayed ?? 0)
+            ]))
+            app.replace(with: .play(target))
+        } else {
+            app.dismissOverlay()
         }
     }
 }

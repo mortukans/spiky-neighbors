@@ -1,23 +1,224 @@
 import SwiftUI
+import UIKit
 
 /// 16 Win. Title, stars, three hedgehogs of this board, Coins, seeds, progress to the next neighbor,
 /// Next, Double Coins (reward ad), Home. The interstitial already ran before this opens (AppModel.finishWin).
+/// Three beats: stars, characters, reward. Coins and seeds are the ones `AppModel.recordWin` paid (SpikyRewards).
 struct WinScreen: View {
     @EnvironmentObject private var app: AppModel
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let result: WinResult
+
+    @State private var title = ""
+    @State private var shownCoins = 0
+    @State private var hogsIn = false
+    @State private var barValue = 0.0
+    @State private var doubled = false
+    @State private var isBusy = false
+    @State private var note: String?
 
     init(result: WinResult) {
         self.result = result
     }
 
     var body: some View {
-        ScreenStub(app.text("win.title"), isOverlay: true) {
-            Text("\(result.stars) / 3")
-            Text("\(result.coins) " + app.text("win.coins"))
-            if let next = nextRoute {
-                Button(app.text("win.next")) { app.replace(with: next) }
+        ZStack {
+            Rays(spins: !reduceMotion)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            SpikyOverlayContainer {
+                VStack(spacing: 10) {
+                    Text(title)
+                        .font(theme.font(.display, size: theme.typeSize("h1") + 4))
+                        .foregroundStyle(theme.paint("white"))
+                        .shadow(color: theme.paint("woodDark"), radius: 0, x: 0, y: 3)
+                        .shadow(color: theme.paint("ink").opacity(0.5), radius: 4)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                    StarRow(stars: result.stars, size: 78, spacing: 4, animated: true, arched: true)
+                    hogs
+                    panel
+                }
+                .frame(maxWidth: 420)
             }
-            Button(app.text("pause.home")) { app.goHome() }
+        }
+        .onAppear(perform: begin)
+    }
+
+    // MARK: Parts
+
+    private var hogs: some View {
+        HStack(alignment: .bottom, spacing: -14) {
+            ForEach(Array(cast.enumerated()), id: \.offset) { index, neighbor in
+                Image(neighbor.assetName(.happy))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: index == 1 ? 118 : 100, height: index == 1 ? 118 : 100)
+                    .offset(y: hogsIn || reduceMotion ? 0 : 40)
+                    .opacity(hogsIn ? 1 : 0)
+                    .animation(
+                        reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.55).delay(Double(index) * 0.08),
+                        value: hogsIn
+                    )
+            }
+        }
+        .padding(.bottom, -22)
+        .accessibilityHidden(true)
+    }
+
+    private var panel: some View {
+        SpikyPanel(title: nil) {
+            HStack(spacing: 28) {
+                reward(asset: "coin", amount: shownCoins, label: app.text("win.coins"))
+                reward(asset: "seed", amount: result.seeds, label: app.text("win.seeds"))
+            }
+            neighborProgress
+            if let line = extraLine {
+                Text(line)
+                    .font(theme.font(.display, size: theme.typeSize("h3")))
+                    .foregroundStyle(theme.paint("greenDeep"))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            buttons
+            if let note = note {
+                Text(note)
+                    .font(theme.font(.body, size: theme.typeSize("small") + 1))
+                    .foregroundStyle(theme.paint("inkSoft"))
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if result.stars == 3 {
+                Text(app.text("win.perfect"))
+                    .font(theme.font(.display, size: theme.typeSize("h3") - 2))
+                    .foregroundStyle(theme.paint("white"))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.paint("coralLip")))
+                    .rotationEffect(.degrees(4))
+                    .offset(x: -6, y: -16)
+            }
+        }
+    }
+
+    private func reward(asset: String, amount: Int, label: String) -> some View {
+        HStack(spacing: 8) {
+            Image(asset).resizable().scaledToFit().frame(width: 40, height: 40)
+            Text("+\(amount.spikyFormatted)")
+                .font(theme.font(.display, size: theme.typeSize("h1")))
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("+\(amount) \(label)")
+    }
+
+    @ViewBuilder
+    private var neighborProgress: some View {
+        if let step = neighborStep {
+            HStack(spacing: 12) {
+                Group {
+                    if step.movedIn {
+                        Image(step.neighbor.assetName(.happy)).resizable().scaledToFit()
+                    } else {
+                        Image(step.neighbor.assetName(.idle))
+                            .resizable()
+                            .renderingMode(.template)
+                            .scaledToFit()
+                            .foregroundStyle(theme.paint("inkSoft").opacity(0.55))
+                    }
+                }
+                .frame(width: 58, height: 58)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(step.movedIn
+                         ? app.text("win.moved", ["name": app.text(step.neighbor.nameKey)])
+                         : app.text("win.neighbor"))
+                        .font(theme.font(.display, size: theme.typeSize("h3")))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    SpikyProgressBar(value: barValue, tone: .green, height: 16)
+                }
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: theme.corner("card"), style: .continuous).fill(theme.paint("white")))
+            .overlay(RoundedRectangle(cornerRadius: theme.corner("card"), style: .continuous).stroke(theme.paint("paper2"), lineWidth: 3))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 8) {
+            Button(action: goOn) {
+                SpikyButtonLabel(title: mainTitle)
+            }
+            .buttonStyle(SpikyButtonStyle(tone: .green, height: 64, fontSize: 30))
+            HStack(spacing: 10) {
+                if result.coins > 0 {
+                    Button {
+                        Task { await doubleCoins() }
+                    } label: {
+                        SpikyButtonLabel(title: app.text("win.double") + "  +\(result.coins.spikyFormatted)", isAd: true)
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: 54, fontSize: 19))
+                    .disabled(doubled || isBusy)
+                }
+                if case .journey = result.target {
+                    SpikyIconButton(systemImage: "arrow.counterclockwise", label: app.text("win.replay"), tone: .sky, size: 54) {
+                        app.replace(with: .play(result.target))
+                    }
+                }
+                SpikyIconButton(systemImage: "house.fill", label: app.text("pause.home"), tone: .wood, size: 54) {
+                    app.goHome()
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    // MARK: Facts
+
+    private var cast: [Neighbor] {
+        let progress = app.progress
+        var people = [progress.favourite]
+        for neighbor in Neighbor.movedIn(seeds: progress.seeds, hasPass: app.services.store.isPass)
+        where !people.contains(neighbor) && neighbor != .snooze {
+            people.append(neighbor)
+        }
+        for filler in [Neighbor.granny, .fern, .bramble] where !people.contains(filler) {
+            people.append(filler)
+        }
+        // Favourite in the middle.
+        return [people[1], people[0], people[2]]
+    }
+
+    /// Progress towards the next neighbor, measured before and after this win's seeds.
+    private var neighborStep: (neighbor: Neighbor, from: Double, to: Double, movedIn: Bool)? {
+        let now = app.progress.seeds
+        let before = max(0, now - result.seeds)
+        guard let next = Neighbor.next(seeds: before), let needed = next.seedsNeeded else { return nil }
+        let previous = Neighbor.allCases.compactMap { $0.seedsNeeded }.filter { $0 <= before }.max() ?? 0
+        let span = Double(max(1, needed - previous))
+        return (next, Double(before - previous) / span, min(1, Double(now - previous) / span), now >= needed)
+    }
+
+    private var extraLine: String? {
+        guard case .journey(let level) = result.target else { return nil }
+        if level >= app.levels.count { return app.text("win.last") }
+        if level % Chapter.levelsPerChapter == 0 {
+            return app.text("win.chapter", ["chapter": app.text("chapter.\(level / Chapter.levelsPerChapter + 1)")])
+        }
+        return nil
+    }
+
+    private var mainTitle: String {
+        switch result.target {
+        case .daily: return app.text("common.done")
+        case .journey: return nextRoute == nil ? app.text("pause.home") : app.text("win.next")
+        case .quick: return app.text("win.next")
         }
     }
 
@@ -33,5 +234,133 @@ struct WinScreen: View {
             run.garden += 1
             return .play(.quick(run))
         }
+    }
+
+    // MARK: Actions
+
+    private func begin() {
+        guard title.isEmpty else { return }
+        title = app.text("win.title")
+        hogsIn = true
+        let gap = theme.seconds("starGap")
+        let sounds: [SoundName] = [.star1, .star2, .star3]
+        for index in 0..<min(3, result.stars) {
+            later(Double(index + 1) * gap + 0.06) {
+                app.services.audio.play(sounds[index])
+                app.services.haptics.tap()
+            }
+        }
+        if let step = neighborStep {
+            barValue = step.from
+            later(0.9) {
+                withAnimation(.easeOut(duration: 0.6)) { barValue = step.to }
+                if step.movedIn {
+                    later(0.7) {
+                        app.services.audio.play(.unlock)
+                        app.services.haptics.success()
+                    }
+                }
+            }
+        }
+        countCoins(from: 0, to: result.coins, delay: 0.5)
+        UIAccessibility.post(notification: .announcement, argument: "\(title) \(result.stars) / 3")
+    }
+
+    private func countCoins(from start: Int, to end: Int, delay: Double) {
+        guard end > start else { shownCoins = end; return }
+        if reduceMotion {
+            shownCoins = end
+            return
+        }
+        let steps = min(20, end - start)
+        for index in 1...steps {
+            later(delay + Double(index) * 0.035) {
+                withAnimation(.easeOut(duration: 0.05)) {
+                    shownCoins = start + (end - start) * index / steps
+                }
+                if index == steps { app.services.audio.play(.coin, volume: 0.7) }
+            }
+        }
+    }
+
+    private func goOn() {
+        SpikyFeedback.tap(app.services)
+        switch result.target {
+        case .daily:
+            app.goHome()
+            app.go(.daily)
+        default:
+            if let next = nextRoute {
+                app.replace(with: next)
+            } else {
+                app.goHome()
+            }
+        }
+    }
+
+    /// Reward ad, only through GameServices. Pays this win's Coins once more, once per win.
+    private func doubleCoins() async {
+        guard !isBusy, !doubled else { return }
+        isBusy = true
+        defer { isBusy = false }
+        note = nil
+        switch await app.services.watchRewarded(.doubleCoins) {
+        case .earned:
+            doubled = true
+            app.services.economy.addCoins(result.coins, source: "double_coins")
+            countCoins(from: result.coins, to: result.coins * 2, delay: 0.1)
+        case .closedEarly:
+            note = app.text("ad.early")
+        case .notAvailable:
+            note = app.text("ad.none")
+        }
+    }
+
+    private func later(_ seconds: Double, _ action: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            action()
+        }
+    }
+}
+
+/// Soft honey rays behind the win panel. Turns slowly unless Reduce Motion is on.
+private struct Rays: View {
+    let spins: Bool
+
+    @Environment(\.theme) private var theme
+    @State private var angle = 0.0
+
+    var body: some View {
+        GeometryReader { space in
+            let side = max(space.size.width, space.size.height) * 1.6
+            ZStack {
+                ForEach(0..<12, id: \.self) { index in
+                    Ray()
+                        .fill(theme.paint("honeyHi").opacity(0.16))
+                        .frame(width: side, height: side)
+                        .rotationEffect(.degrees(Double(index) * 30))
+                }
+            }
+            .rotationEffect(.degrees(angle))
+            .position(x: space.size.width / 2, y: space.size.height * 0.3)
+        }
+        .accessibilityHidden(true)
+        .onAppear {
+            guard spins else { return }
+            withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { angle = 360 }
+        }
+    }
+}
+
+private struct Ray: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        path.move(to: center)
+        path.addLine(to: CGPoint(x: rect.midX - rect.width * 0.06, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX + rect.width * 0.06, y: rect.minY))
+        path.closeSubpath()
+        return path
     }
 }

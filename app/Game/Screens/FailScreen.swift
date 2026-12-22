@@ -1,22 +1,72 @@
 import SwiftUI
+import UIKit
 
 /// 17 Fail. Worried Bramble, empty hearts, how many are still without a home.
 /// 1 more heart (reward ad) goes back to the board with no other ad. Try again and Home run the interstitial first.
+/// Friendly, never a punishment: the extra heart is the biggest button, Try again is easy to find.
 struct FailScreen: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var economy: Economy
+    @Environment(\.theme) private var theme
     @State private var note: String?
     @State private var isBusy = false
 
     var body: some View {
-        ScreenStub(app.text("fail.title"), isOverlay: true) {
-            Button(app.text("fail.revive")) { Task { await revive() } }
-            Button(app.text("fail.retry")) { Task { await leave(again: true) } }
-            Button(app.text("fail.home")) { Task { await leave(again: false) } }
-            if let note = note {
-                Text(note)
+        SpikyOverlayContainer {
+            SpikyPanel(title: app.text("fail.title"), topper: "hog_bramble_worried", topperHeight: 130) {
+                HStack(spacing: 14) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Image("heart_empty").resizable().scaledToFit().frame(width: 50, height: 50)
+                    }
+                }
+                .accessibilityHidden(true)
+                if let left = hedgehogsLeft {
+                    Text(app.text("fail.text", ["n": String(left)]))
+                        .font(theme.font(.bodyBold, size: theme.typeSize("body") + 3))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                VStack(spacing: 8) {
+                    if canRevive {
+                        Button {
+                            Task { await revive() }
+                        } label: {
+                            SpikyButtonLabel(title: app.text("fail.revive"), asset: "heart_full", isAd: true)
+                        }
+                        .buttonStyle(SpikyButtonStyle(tone: .green, height: 66, fontSize: 28))
+                        Button(action: reviveWithCoins) {
+                            SpikyButtonLabel(title: app.text("fail.coins", ["n": app.rules.reviveCoins.spikyFormatted]), asset: "coin")
+                        }
+                        .buttonStyle(SpikyButtonStyle(tone: .honey, height: 54, fontSize: 22))
+                    }
+                    Button {
+                        Task { await leave(again: true) }
+                    } label: {
+                        SpikyButtonLabel(title: isQuick ? app.text("common.done") : app.text("fail.retry"), systemImage: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(SpikyButtonStyle(tone: canRevive ? .sky : .green, height: 56, fontSize: 24))
+                    if !isQuick {
+                        Button {
+                            Task { await leave(again: false) }
+                        } label: {
+                            SpikyButtonLabel(title: app.text("fail.home"), systemImage: "house.fill")
+                        }
+                        .buttonStyle(SpikyButtonStyle(tone: .wood, height: 50, fontSize: 20))
+                    }
+                }
+                if let note = note {
+                    Text(note)
+                        .font(theme.font(.body, size: theme.typeSize("small") + 1))
+                        .foregroundStyle(theme.paint("inkSoft"))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .disabled(isBusy)
+        .onAppear {
+            UIAccessibility.post(notification: .announcement, argument: app.text("fail.title"))
+        }
     }
 
     private var target: PlayTarget? {
@@ -24,22 +74,71 @@ struct FailScreen: View {
         return nil
     }
 
+    private var isQuick: Bool {
+        if case .quick = target { return true }
+        return false
+    }
+
+    /// One extra heart per board (GAME-DESIGN section 2, MONETIZATION section 3).
+    private var canRevive: Bool {
+        guard let session = app.session, session.revives == 0 else { return false }
+        if case .quick(let run) = target {
+            return run.keepGoingUsed < app.services.config.values.ads.endlessContinuesPerRun
+        }
+        return true
+    }
+
+    /// Every row has k hedgehogs, so a board holds n x k. The session's fail score is the number placed.
+    private var hedgehogsLeft: Int? {
+        guard let target = target, case .some(.failed(let placed)) = app.session?.report else { return nil }
+        let total: Int
+        switch target {
+        case .journey(let level):
+            guard let board = app.record(level: level)?.level else { return nil }
+            total = board.solution.count
+        case .daily:
+            let spec = BoardPlan.daily(weekday: Calendar.current.component(.weekday, from: Date()))
+            total = spec.n * spec.k
+        case .quick(let run):
+            total = run.spec.n * run.spec.k
+        }
+        return max(1, total - placed)
+    }
+
     private func revive() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
-        switch await app.services.watchRewarded(.revive) {
+        note = nil
+        let placement: RewardedPlacement = isQuick ? .endlessContinue : .revive
+        switch await app.services.watchRewarded(placement) {
         case .earned:
-            if let session = app.session {
-                app.services.analytics.log(.levelRevived(mode: session.mode.rawValue, level: session.level))
-                session.revive()
-            }
-            app.dismissOverlay()
+            giveHeart(by: "ad")
         case .closedEarly:
-            note = "The ad was closed early, so there is no reward."
+            note = app.text("ad.early")
         case .notAvailable:
-            note = "No ad is available right now."
+            note = app.text("ad.none")
         }
+    }
+
+    private func reviveWithCoins() {
+        guard !isBusy else { return }
+        guard economy.spendCoins(app.rules.reviveCoins, item: "revive") else {
+            note = app.text("shop.notenough")
+            return
+        }
+        giveHeart(by: "coins")
+    }
+
+    /// Straight back to the board, no other ad.
+    private func giveHeart(by source: String) {
+        if let session = app.session {
+            app.services.analytics.log(.levelRevived(mode: session.mode.rawValue, level: session.level))
+            app.services.analytics.log(.custom(name: "revive", params: ["id": String(session.level), "by": source]))
+            session.revive()
+        }
+        app.services.haptics.success()
+        app.dismissOverlay()
     }
 
     private func leave(again: Bool) async {
