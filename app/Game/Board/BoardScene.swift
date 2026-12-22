@@ -56,10 +56,12 @@ final class BoardScene: SKScene {
     /// Font of the combo words.
     var displayFontName = "AvenirNext-Heavy"
 
-    init(model: BoardModel, world: WorldColors, art: BoardArt) {
+    /// - Parameter art: textures made and preloaded before the board opens (SpikyBoardView does this). Without it the
+    ///   scene makes its own and loads pictures on first use (fine for the small onboarding board).
+    init(model: BoardModel, world: WorldColors, art: BoardArt? = nil) {
         self.model = model
         self.world = world
-        self.art = art
+        self.art = art ?? BoardArt(displayFontName: FontRegistry.postScriptName(file: "grandstander-900") ?? "AvenirNext-Heavy")
         super.init(size: CGSize(width: 360, height: 366))
         scaleMode = .resizeFill
         anchorPoint = CGPoint(x: 0.5, y: 0.5)

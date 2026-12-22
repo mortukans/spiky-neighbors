@@ -21,7 +21,7 @@ struct OutOfHintsScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            WoodSign(text: app.text(helper == .hint ? "refill.hint.title" : "refill.sniff.title"))
+            PlayWoodSign(text: app.text(helper == .hint ? "refill.hint.title" : "refill.sniff.title"))
                 .padding(.horizontal, 30)
                 .zIndex(1)
                 .accessibilityAddTraits(.isHeader)

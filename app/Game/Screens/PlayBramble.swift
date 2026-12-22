@@ -122,12 +122,12 @@ struct BramblePeek: View {
     private var bubble: some View {
         if let line = coach.line {
             if metrics.isCompact {
-                SpeechBubble(text: line, pointsLeft: true, size: 13.5)
+                PlaySpeechBubble(text: line, pointsLeft: true, size: 13.5)
                     .frame(width: 150, alignment: .leading)
                     .offset(x: width + 2, y: -6)
                     .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
             } else {
-                SpeechBubble(text: line, size: 15)
+                PlaySpeechBubble(text: line, size: 15)
                     .frame(width: 204)
                     .alignmentGuide(.top) { $0[.bottom] }
                     .offset(y: 26)

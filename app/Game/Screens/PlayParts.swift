@@ -183,7 +183,7 @@ struct OutlinedTitle: View {
 }
 
 /// Bramble's words. The tail points down at Bramble, or left on short phones where the bubble sits beside him.
-struct SpeechBubble: View {
+struct PlaySpeechBubble: View {
     @Environment(\.theme) private var theme
     let text: String
     var pointsLeft = false
@@ -237,7 +237,7 @@ extension View {
 }
 
 /// The wooden sign over a panel ("Out of hints").
-struct WoodSign: View {
+struct PlayWoodSign: View {
     @Environment(\.theme) private var theme
     let text: String
 
