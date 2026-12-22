@@ -32,6 +32,8 @@ final class BoardModel: ObservableObject {
     /// The hint that is open now. The board does not take moves while it is set.
     @Published private(set) var openHint: SpikySolver.Step?
     @Published var autoPebbles: Bool
+    /// Onboarding only (LOOP agent): when set, touches on other cells do nothing. Moves played from code are not limited.
+    var allowedCells: Set<Int>?
 
     /// Right hedgehogs in a row, for the combo words and sounds.
     private(set) var combo = 0
@@ -88,7 +90,7 @@ final class BoardModel: ObservableObject {
 
     /// First touch on a cell. Returns true when the touch may go on as a drag, and whether the drag removes pebbles.
     func touchDown(_ cell: Int, isSecondTap: Bool) -> (canDrag: Bool, removes: Bool) {
-        guard isOpen else { return (false, false) }
+        guard isOpen, allowedCells?.contains(cell) ?? true else { return (false, false) }
         if state.cells[cell] == .hedgehog {
             onOutcome?(.petted(neighbor(at: cell)))
             return (false, false)
@@ -108,7 +110,7 @@ final class BoardModel: ObservableObject {
 
     /// The finger moved on to another cell during a drag. One drag is one undo step.
     func dragOver(_ cell: Int, removes: Bool) {
-        guard isOpen else { return }
+        guard isOpen, allowedCells?.contains(cell) ?? true else { return }
         if autoPebbles && blocked[cell] { return }
         if removes, state.cells[cell] == .pebble { play(.unmark(cell), isPartOfDrag: true) }
         if !removes, state.cells[cell] == .empty { play(.mark(cell), isPartOfDrag: true) }
