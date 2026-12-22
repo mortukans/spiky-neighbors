@@ -132,6 +132,7 @@ targets:
     platform: iOS
     sources:
       - path: Game/Rules
+      - path: Game/Meta                     # meta logic (calendar, Quick Game rules, garden): Rules + Core only
       - path: GameKitLite/Sources/Core
       - path: GameTests
         excludes: ["*.json"]

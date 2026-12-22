@@ -15,6 +15,8 @@ enum RewardedPlacement: String {
     case doubleCoins = "double_coins"
     case dailyGiftDouble = "daily_gift_x2"
     case skinTryOut = "skin_try_out"
+    /// The "Free Coins" card in the shop.
+    case freeCoins = "free_coins"
 }
 
 enum RewardedOutcome {
