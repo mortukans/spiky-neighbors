@@ -32,7 +32,9 @@ targets:
     platform: iOS
     sources:
       - path: Game
+        excludes: ["**/*.md"]
       - path: GameKitLite/Sources
+        excludes: ["**/*.md"]
       - path: Resources
         buildPhase: resources
     dependencies:
