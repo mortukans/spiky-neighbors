@@ -48,6 +48,9 @@ struct SplashScreen: View {
             }
             try? await Task.sleep(nanoseconds: 1_700_000_000)
             guard app.current == .splash else { return }
+            #if DEBUG
+            if SplashScreen.openShot(app) { return }
+            #endif
             app.reset(to: app.tutorialDone ? .home : .onboarding)
         }
     }
@@ -83,3 +86,50 @@ struct SplashScreen: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#if DEBUG
+extension SplashScreen {
+    /// Debug builds only, for screenshots on CI: `-preview -shot home|path|win|fail|pause|rules|twist|onboarding`.
+    /// Uses the throw-away save of `-preview` and gives it some progress first.
+    @MainActor
+    static func openShot(_ app: AppModel) -> Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-shot"), index + 1 < arguments.count,
+              arguments.contains("-preview") else { return false }
+        let shot = arguments[index + 1]
+        if shot == "onboarding" {
+            app.reset(to: .onboarding)
+            return true
+        }
+        app.finishTutorial()
+        app.services.save.update { data in
+            data.highestLevelFinished = 36
+            for level in 1...36 { data.stars[level] = level % 5 == 0 ? 2 : 3 }
+        }
+        app.updateProgress { $0.seeds = 60 }
+        app.services.economy.addCoins(1_240, source: "shot")
+        app.reset(to: .home)
+        switch shot {
+        case "path":
+            app.go(.gardenPath(chapter: 1))
+        case "win":
+            app.go(.play(.journey(level: 12)))
+            app.go(.win(WinResult(target: .journey(level: 12), stars: 3, coins: 25, seeds: 11)))
+        case "fail":
+            app.go(.play(.journey(level: 37)))
+            app.go(.fail)
+        case "pause":
+            app.go(.play(.journey(level: 37)))
+            app.go(.pause)
+        case "rules":
+            app.go(.howToPlay)
+        case "twist":
+            app.go(.play(.journey(level: 151)))
+            app.go(.twist(TwistIntro(key: "hose", level: 151)))
+        default:
+            break
+        }
+        return true
+    }
+}
+#endif

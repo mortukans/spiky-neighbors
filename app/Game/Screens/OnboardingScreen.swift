@@ -209,8 +209,6 @@ final class OnboardingFlow: ObservableObject {
 
     private func react(to outcome: BoardModel.Outcome) {
         switch outcome {
-        case .nothing:
-            break
         case .refused:
             services.audio.play(.markX, volume: 0.5)
         case .petted:
@@ -245,6 +243,9 @@ final class OnboardingFlow: ObservableObject {
                 }
             }
             advance(placed: placed, won: won)
+        default:
+            // .nothing, and whatever the board adds later (undo ...).
+            break
         }
     }
 
