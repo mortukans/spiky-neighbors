@@ -8,13 +8,13 @@
       "internalID": "AC5F8061-7E01-5B67-87B9-09F9C9712AC5",
       "localizations": [
         {
-          "description": "1,000 coins",
-          "displayName": "Pouch of Coins",
+          "description": "600 Coins for hints and decor",
+          "displayName": "Pocketful of Coins",
           "locale": "en_US"
         }
       ],
       "productID": "lv.spikyneighbors.app.coins.small",
-      "referenceName": "Pouch of Coins",
+      "referenceName": "Pocketful of Coins",
       "type": "Consumable"
     },
     {
@@ -23,13 +23,13 @@
       "internalID": "E54924CC-4497-5E41-AB54-C7216560C0DE",
       "localizations": [
         {
-          "description": "3,000 coins",
-          "displayName": "Bag of Coins",
+          "description": "1,800 Coins for hints and decor",
+          "displayName": "Basketful of Coins",
           "locale": "en_US"
         }
       ],
       "productID": "lv.spikyneighbors.app.coins.medium",
-      "referenceName": "Bag of Coins",
+      "referenceName": "Basketful of Coins",
       "type": "Consumable"
     },
     {
@@ -38,13 +38,13 @@
       "internalID": "EE09A346-9EEA-5ECF-92AB-6A285FEFD8B0",
       "localizations": [
         {
-          "description": "8,000 coins",
-          "displayName": "Chest of Coins",
+          "description": "4,500 Coins for hints and decor",
+          "displayName": "Barrowful of Coins",
           "locale": "en_US"
         }
       ],
       "productID": "lv.spikyneighbors.app.coins.large",
-      "referenceName": "Chest of Coins",
+      "referenceName": "Barrowful of Coins",
       "type": "Consumable"
     },
     {
@@ -54,12 +54,12 @@
       "localizations": [
         {
           "description": "No banners, no ads between levels",
-          "displayName": "Remove Ads Forever",
+          "displayName": "Remove Ads forever",
           "locale": "en_US"
         }
       ],
       "productID": "lv.spikyneighbors.app.removeads.forever",
-      "referenceName": "Remove Ads Forever",
+      "referenceName": "Remove Ads forever",
       "type": "NonConsumable"
     }
   ],
@@ -87,7 +87,7 @@
           },
           "localizations": [
             {
-              "description": "No ads, daily hints and coins",
+              "description": "No forced ads, daily hints and Coins",
               "displayName": "No-Ads Pass, yearly",
               "locale": "en_US"
             }
@@ -108,7 +108,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "No ads, daily hints and coins",
+              "description": "No forced ads, daily hints and Coins",
               "displayName": "No-Ads Pass, monthly",
               "locale": "en_US"
             }

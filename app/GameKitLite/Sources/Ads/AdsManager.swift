@@ -6,24 +6,7 @@ enum FullScreenAdKind: String, CaseIterable {
     case appOpen = "app_open"
 }
 
-/// Every place a rewarded ad may be offered. The button must always say what the player gets.
-enum RewardedPlacement: String {
-    case revive
-    case endlessContinue = "endless_continue"
-    case hint
-    case booster
-    case doubleCoins = "double_coins"
-    case dailyGiftDouble = "daily_gift_x2"
-    case skinTryOut = "skin_try_out"
-}
-
-enum RewardedOutcome {
-    case earned
-    /// Closed before the reward was due: give nothing.
-    case closedEarly
-    /// No ad could be shown: say "No ad available right now" and give nothing.
-    case notAvailable
-}
+// RewardedPlacement and RewardedOutcome live in Core/MoneyRules.swift, so the tests can use them.
 
 /// What the game needs from an ad SDK. AdMobAdsManager is the real one, MockAdsManager is for previews and tests.
 /// These methods only show ads. Whether an ad is allowed is decided by AdPacer, through AdDirector.
@@ -40,6 +23,8 @@ protocol AdsManaging: AnyObject {
     func setForcedAdsAllowed(_ allowed: Bool)
 
     func isReady(_ kind: FullScreenAdKind) -> Bool
+    /// True when the last try to load this kind failed (no network, no fill). Nobody waits for it then.
+    func lastLoadFailed(_ kind: FullScreenAdKind) -> Bool
     /// Returns after the ad is closed. False means nothing was shown.
     func showInterstitial() async -> Bool
     func showAppOpen() async -> Bool

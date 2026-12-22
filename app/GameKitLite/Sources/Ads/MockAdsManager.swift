@@ -23,6 +23,10 @@ final class MockAdsManager: AdsManaging {
         return isAdAvailable
     }
 
+    func lastLoadFailed(_ kind: FullScreenAdKind) -> Bool {
+        return !isAdAvailable
+    }
+
     func showInterstitial() async -> Bool {
         return await pretend(.interstitial)
     }

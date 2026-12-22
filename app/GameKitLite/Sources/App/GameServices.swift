@@ -65,9 +65,9 @@ final class GameServices: ObservableObject {
         ads.onFullScreenChange = { [weak director] isShowing in
             director?.setShowingAd(isShowing)
             if isShowing {
-                audio.suspend()
+                audio.fadeOutForAd()
             } else {
-                audio.resume()
+                audio.fadeInAfterAd()
             }
         }
 
@@ -110,6 +110,13 @@ final class GameServices: ObservableObject {
         store.start()
         await config.refresh()
         await consent.refreshOnLaunch()
+        await store.refreshEntitlements()
+        payPassGiftIfDue()
+    }
+
+    /// The pass holder's 50 Coins, once a day, when the app opens or comes back. Economy.unseenPassGift tells Home.
+    func payPassGiftIfDue() {
+        _ = economy.claimPassGift(isPass: store.isPass)
     }
 
     func scenePhaseChanged(to phase: ScenePhase) {
@@ -121,6 +128,7 @@ final class GameServices: ObservableObject {
             Task {
                 await director.appDidBecomeActive()
                 await store.refreshEntitlements()
+                if isStarted { payPassGiftIfDue() }
             }
         case .background:
             director.appDidEnterBackground()
@@ -137,12 +145,17 @@ final class GameServices: ObservableObject {
     /// The consent questions come once the player has finished `consentAfterLevel`, before the first ad is possible.
     func askConsentIfDue(currentLevel: Int?) async {
         guard director.progressLevel(currentLevel: currentLevel) >= config.values.consentAfterLevel else { return }
-        await consent.runFlowIfNeeded()
+        await consent.runFlowIfDue()
     }
 
     /// Use this for every rewarded button. It asks for consent first if that has not happened yet.
     func watchRewarded(_ placement: RewardedPlacement) async -> RewardedOutcome {
+        let wasStarted = consent.isFinished
         await consent.runFlowIfNeeded()
+        if !wasStarted, consent.isFinished {
+            // The SDK has only just started (QA C-04: form first, then the ad): give the first ad a moment to load.
+            await director.waitForRewarded(seconds: 8)
+        }
         return await director.watchRewarded(placement)
     }
 }

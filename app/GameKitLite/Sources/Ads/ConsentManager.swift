@@ -15,8 +15,12 @@ final class ConsentManager: ObservableObject {
     private let analytics: AnalyticsLogging
     private let startAds: () -> Void
     private var isRunning = false
-    private var isFinished = false
+    /// True once the questions are answered (or were answered on an earlier launch) and the ad SDK has started.
+    private(set) var isFinished = false
     private var didUpdateInfo = false
+    /// When the last automatic try ended without an answer (no network). The automatic try then waits a while,
+    /// so flight mode does not slow down every level end.
+    private var lastFailedTry: Date?
     private let finishedKey = "consent_flow_finished"
 
     /// - Parameter isEnabled: false in previews and UI tests, where no window may appear.
@@ -41,7 +45,15 @@ final class ConsentManager: ObservableObject {
         }
     }
 
+    /// The automatic call at the end of a level. Like runFlowIfNeeded, but after a try without network it waits
+    /// five minutes before it tries again, so no level end waits for a network that is not there.
+    func runFlowIfDue() async {
+        if let failed = lastFailedTry, Date().timeIntervalSince(failed) < 300 { return }
+        await runFlowIfNeeded()
+    }
+
     /// Shows what still has to be asked, then starts the ads. Safe to call many times; does nothing once finished.
+    /// A rewarded button calls this directly: the player asked for an ad, so it always tries.
     func runFlowIfNeeded() async {
         guard !isRunning, !isFinished else { return }
         isRunning = true
@@ -63,7 +75,10 @@ final class ConsentManager: ObservableObject {
             await askTrackingIfUseful()
             isFinished = true
             UserDefaults.standard.set(true, forKey: finishedKey)
+            lastFailedTry = nil
             startAds()
+        } else {
+            lastFailedTry = Date()
         }
         analytics.log(.consentFinished(
             canRequestAds: ConsentInformation.shared.canRequestAds,
@@ -94,12 +109,20 @@ final class ConsentManager: ObservableObject {
         // debug.testDeviceIdentifiers = ["YOUR-DEVICE-ID"]
         // parameters.debugSettings = debug
         #endif
+        // Offline the SDK usually answers at once with an error; the 3 s limit covers a network that hangs.
+        let gate = AnswerGate()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { _ in
-                continuation.resume()
+            ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { error in
+                DispatchQueue.main.async {
+                    if error == nil { gate.answered = true }
+                    if gate.open() { continuation.resume() }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                if gate.open() { continuation.resume() }
             }
         }
-        didUpdateInfo = true
+        didUpdateInfo = gate.answered
         refreshPrivacyRow()
     }
 
@@ -133,5 +156,17 @@ final class ConsentManager: ObservableObject {
         case .notDetermined: return "not_determined"
         @unknown default: return "unknown"
         }
+    }
+}
+
+/// Resumes a continuation once, whichever of the SDK answer and the time limit comes first. Used on the main queue only.
+private final class AnswerGate {
+    var answered = false
+    private var isOpen = false
+
+    func open() -> Bool {
+        guard !isOpen else { return false }
+        isOpen = true
+        return true
     }
 }

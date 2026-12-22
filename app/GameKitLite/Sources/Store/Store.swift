@@ -2,31 +2,7 @@ import Combine
 import Foundation
 import StoreKit
 
-/// The products of every game. The full ID is "<ProductPrefix>.<rawValue>", for example "com.studio.slurp.pass.yearly".
-/// Use the same IDs in App Store Connect and in Products.storekit.
-enum ProductKind: String, CaseIterable {
-    case passMonthly = "pass.monthly"
-    case passYearly = "pass.yearly"
-    case removeAds = "removeads.forever"
-    case coinsSmall = "coins.small"
-    case coinsMedium = "coins.medium"
-    case coinsLarge = "coins.large"
-
-    var isCoinPack: Bool {
-        switch self {
-        case .coinsSmall, .coinsMedium, .coinsLarge: return true
-        case .passMonthly, .passYearly, .removeAds: return false
-        }
-    }
-}
-
-enum PurchaseOutcome: Equatable {
-    case success
-    /// Waiting for a parent's approval or a bank check. It arrives later through Transaction.updates.
-    case pending
-    case cancelled
-    case failed
-}
+// ProductKind and PurchaseOutcome live in Core/MoneyRules.swift, so the tests can use them.
 
 /// StoreKit 2: products, purchases, entitlements and restore. No server needed.
 @MainActor
@@ -58,6 +34,30 @@ final class Store: ObservableObject {
     }
 
     var isAdFree: Bool { return isPass || hasRemoveAds }
+
+    var entitlements: Entitlements {
+        return Entitlements(isPass: isPass, hasRemoveAds: hasRemoveAds)
+    }
+
+    /// Days of the yearly plan's free trial as App Store Connect has it, or nil. Show it only with `isTrialAvailable`.
+    var trialDays: Int? {
+        guard let offer = products[.passYearly]?.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial else { return nil }
+        let unit: Int
+        switch offer.period.unit {
+        case .day: unit = 0
+        case .week: unit = 1
+        case .month: unit = 2
+        case .year: unit = 3
+        @unknown default: unit = 0
+        }
+        return MoneyRules.days(value: offer.period.value, unit: unit)
+    }
+
+    /// The price as the App Store shows it in the player's country, or nil while the products are not loaded.
+    func displayPrice(_ kind: ProductKind) -> String? {
+        return products[kind]?.displayPrice
+    }
 
     /// Call once at launch, after `onCoinPurchase` is set.
     func start() {
