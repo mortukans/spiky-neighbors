@@ -167,6 +167,57 @@ final class AppModel: ObservableObject {
         services.economy.addBooster(Economy.hintKey, count: rules.startHints)
     }
 
+    // MARK: Open board (SpikyBoardView saves it after every move, Home resumes it)
+
+    /// Set by `resumeOpenBoard()`. The next board that opens for the same target starts from it.
+    private var boardToResume: SavedBoard?
+
+    /// Where the saved open board belongs, for a "Continue" button on Home. Nil when no board was left open.
+    var openBoardTarget: PlayTarget? {
+        guard let saved = progress.openBoard else { return nil }
+        return AppModel.target(of: saved)
+    }
+
+    /// Opens the board the player left, with the same pebbles, hearts and hedgehogs. False when there is none.
+    @discardableResult
+    func resumeOpenBoard() -> Bool {
+        guard let saved = progress.openBoard, let target = AppModel.target(of: saved) else { return false }
+        boardToResume = saved
+        go(.play(target))
+        return true
+    }
+
+    /// The board view asks once when it loads. Only a board opened through `resumeOpenBoard()` gets the saved state;
+    /// Try again and Start again open the same target fresh.
+    func takeBoardToResume(for target: PlayTarget) -> SavedBoard? {
+        defer { boardToResume = nil }
+        guard let saved = boardToResume, AppModel.target(of: saved) == target else { return nil }
+        return saved
+    }
+
+    /// Nil when the board was won or lost.
+    func saveOpenBoard(_ board: SavedBoard?) {
+        guard progress.openBoard != board else { return }
+        updateProgress { $0.openBoard = board }
+    }
+
+    static func target(of saved: SavedBoard) -> PlayTarget? {
+        switch saved.kind {
+        case .journey:
+            return .journey(level: saved.number)
+        case .daily:
+            return .daily(seed: UInt32(truncatingIfNeeded: saved.number))
+        case .quick:
+            var run = QuickRun()
+            run.size = saved.board.n
+            run.twoPerRow = saved.board.k == 2
+            run.garden = saved.garden
+            run.hearts = saved.hearts
+            run.seed = UInt32(truncatingIfNeeded: saved.number)
+            return .quick(run)
+        }
+    }
+
     // MARK: Rewards
 
     /// Saves a won board and pays Coins and seeds with SpikyRewards (not Economy.recordJourneyWin, which pays its own

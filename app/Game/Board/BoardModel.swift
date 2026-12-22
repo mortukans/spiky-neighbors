@@ -13,6 +13,8 @@ final class BoardModel: ObservableObject {
         case moved([SpikyEvent])
         case refused(SpikyEngine.RefusalReason)
         case petted(Neighbor)
+        /// Undo took pebbles back.
+        case undone
         case nothing
     }
 
@@ -32,6 +34,8 @@ final class BoardModel: ObservableObject {
     /// The hint that is open now. The board does not take moves while it is set.
     @Published private(set) var openHint: SpikySolver.Step?
     @Published var autoPebbles: Bool
+    /// Bramble's nose is running over the board (sniff). The board takes no moves meanwhile.
+    @Published private(set) var isSniffing = false
 
     /// Right hedgehogs in a row, for the combo words and sounds.
     private(set) var combo = 0
@@ -53,7 +57,9 @@ final class BoardModel: ObservableObject {
         isPractice: Bool,
         hearts: Int = 3,
         autoPebbles: Bool,
-        resumeFrom saved: BoardState? = nil
+        resumeFrom saved: BoardState? = nil,
+        hintsUsed: Int = 0,
+        sniffsUsed: Int = 0
     ) {
         let tables = BoardTables(level)
         let start = saved ?? SpikyEngine.createState(level, hearts: hearts)
@@ -68,6 +74,8 @@ final class BoardModel: ObservableObject {
         self.state = start
         self.blocked = SpikyEngine.blocked(level, tables, cells: start.cells)
         self.fogged = SpikyEngine.fogged(level, tables, cells: start.cells)
+        self.hintsUsed = hintsUsed
+        self.sniffsUsed = sniffsUsed
     }
 
     /// Which neighbor lives on this home. Snooze always plays the sleeper.
@@ -82,7 +90,7 @@ final class BoardModel: ObservableObject {
         return level.solution.count - state.cells.filter { $0 == .hedgehog }.count
     }
 
-    var isOpen: Bool { return state.status == .playing && openHint == nil }
+    var isOpen: Bool { return state.status == .playing && openHint == nil && !isSniffing }
 
     // MARK: Touches
 
@@ -164,7 +172,9 @@ final class BoardModel: ObservableObject {
         }
         state = last
         canUndo = !history.isEmpty
+        blocked = SpikyEngine.blocked(level, tables, cells: state.cells)
         onEvents?(events)
+        onOutcome?(.undone)
     }
 
     func revive() {
@@ -200,7 +210,23 @@ final class BoardModel: ObservableObject {
         return SpikySolver.sniff(level, tables, state: state)
     }
 
-    func countSniff() {
+    /// Locks the board while the nose runs over it. Call `endSniff` when the animation is done.
+    func beginSniff() {
+        guard isOpen else { return }
         sniffsUsed += 1
+        isSniffing = true
+    }
+
+    /// The nose found the spot: the hedgehog moves in. A sniff is never a mistake (it comes from the solution).
+    func endSniff(at cell: Int) {
+        guard isSniffing else { return }
+        isSniffing = false
+        play(.place(cell))
+    }
+
+    /// The settings switch "Auto pebbles" changed while the board is open.
+    func setAutoPebbles(_ isOn: Bool) {
+        guard autoPebbles != isOn else { return }
+        autoPebbles = isOn
     }
 }
