@@ -121,6 +121,14 @@ final class AdMobAdsManager: AdsManaging {
         }
     }
 
+    func lastLoadFailed(_ kind: FullScreenAdKind) -> Bool {
+        switch kind {
+        case .interstitial: return interstitials?.lastLoadFailed ?? true
+        case .rewarded: return rewardeds?.lastLoadFailed ?? true
+        case .appOpen: return appOpens?.lastLoadFailed ?? true
+        }
+    }
+
     func showInterstitial() async -> Bool {
         guard !isShowingFullScreenAd else { return false }
         guard let ad = interstitials?.take() else {
@@ -186,6 +194,8 @@ final class AdMobAdsManager: AdsManaging {
         didAppear = false
         isShowingFullScreenAd = true
         onFullScreenChange?(true)
+        // The music fades out (AudioManager.fadeOutForAd) before the ad's own sound starts.
+        try? await Task.sleep(nanoseconds: 250_000_000)
 
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             pending = continuation
@@ -239,7 +249,9 @@ final class AdMobAdsManager: AdsManaging {
         guard isStarted, forcedAdsAllowed, width > 0, let unitID = config.bannerUnitID else {
             return AnyView(Color.clear)
         }
-        return AnyView(BannerHost(banner: banner(width: width, unitID: unitID)))
+        return AnyView(BannerHost(banner: banner(width: width, unitID: unitID), isAllowed: { [weak self] in
+            self?.forcedAdsAllowed ?? false
+        }))
     }
 
     /// One banner is reused on every play screen, so a new level does not mean a new request.
@@ -299,6 +311,8 @@ private final class BannerRelay: NSObject, BannerViewDelegate {
 /// and SwiftUI may build the new screen before it removes the old one.
 private struct BannerHost: UIViewRepresentable {
     let banner: BannerView
+    /// False right after a purchase of the pass or Remove Ads: the banner must not come back.
+    let isAllowed: () -> Bool
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
@@ -309,12 +323,17 @@ private struct BannerHost: UIViewRepresentable {
 
     /// Only takes a banner nobody else is showing. Otherwise the old screen could take it back while it fades out.
     func updateUIView(_ container: UIView, context: Context) {
+        guard isAllowed() else {
+            container.subviews.forEach { $0.removeFromSuperview() }
+            return
+        }
         if banner.superview == nil {
             adopt(into: container)
         }
     }
 
     private func adopt(into container: UIView) {
+        guard isAllowed() else { return }
         container.subviews.forEach { $0.removeFromSuperview() }
         banner.removeFromSuperview()
         banner.translatesAutoresizingMaskIntoConstraints = false

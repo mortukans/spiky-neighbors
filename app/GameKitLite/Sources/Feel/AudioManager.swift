@@ -108,8 +108,45 @@ final class AudioManager {
 
     func resume() {
         isSuspended = false
+        fadeTask?.cancel()
+        fadeTask = nil
         activateSession()
+        music?.volume = musicVolume
         updateMusic()
+    }
+
+    // MARK: Ads (01-DEVELOPER-AGENT.md section 7: fade out before an ad, back in over 600 ms)
+
+    private var fadeTask: Task<Void, Never>?
+
+    /// Just before a full-screen ad: sounds stop, the music fades out and pauses.
+    func fadeOutForAd(seconds: Double = 0.25) {
+        isSuspended = true
+        pools.values.forEach { pool in pool.forEach { $0.stop() } }
+        fadeTask?.cancel()
+        guard let music = music, music.isPlaying else { return }
+        music.setVolume(0, fadeDuration: seconds)
+        fadeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard let self = self, !Task.isCancelled, self.isSuspended else { return }
+            self.music?.pause()
+        }
+    }
+
+    /// After the ad: the music starts again from silence and fades in.
+    func fadeInAfterAd(seconds: Double = 0.6) {
+        isSuspended = false
+        fadeTask?.cancel()
+        fadeTask = nil
+        activateSession()
+        guard let music = music else { return }
+        music.volume = 0
+        updateMusic()
+        if music.isPlaying {
+            music.setVolume(musicVolume, fadeDuration: seconds)
+        } else {
+            music.volume = musicVolume
+        }
     }
 
     // MARK: Private

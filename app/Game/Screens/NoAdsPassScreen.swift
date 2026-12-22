@@ -1,23 +1,397 @@
+import StoreKit
 import SwiftUI
 
-/// 27 No-Ads Pass. Four benefits, yearly and monthly, trial tag, price, terms, Remove Ads forever, Restore, close.
-/// GameKitLite's PaywallView has the StoreKit part; its close button uses `dismiss`, so call `app.back()` instead
-/// when it is shown as this screen.
+/// 27 No-Ads Pass. GameKitLite's PaywallView restyled after 06_SCREENS/27_no_ads_pass.png: hero, four benefits,
+/// yearly and monthly cards, trial tag, buy button, terms, Remove Ads forever, Restore, Terms, Privacy, close.
+///
+/// Every price and period comes from StoreKit; the trial is mentioned only when Apple says this account can take it.
+/// The close button is there from the first frame. Fits 375x667 (compact sizes under 740 pt, then it scrolls).
 struct NoAdsPassScreen: View {
     @EnvironmentObject private var app: AppModel
-    /// Where it was opened, for analytics: "home", "shop", "win" and so on.
+    @EnvironmentObject private var store: Store
+    @Environment(\.theme) private var theme
+    /// Where it was opened, for analytics: "home", "shop", "win", "after_ad", "garden" and so on.
     let from: String
+
+    private enum Plan: Hashable {
+        case yearly, monthly
+
+        var kind: ProductKind { return self == .yearly ? .passYearly : .passMonthly }
+    }
+
+    @State private var plan: Plan = .yearly
+    @State private var message: String?
+    @State private var closesAfterMessage = false
+    @State private var isBusy = false
 
     init(from: String) {
         self.from = from
     }
 
     var body: some View {
-        ScreenStub(app.text("shop.pass.title")) {
-            Button(app.text("common.close")) { app.back() }
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 740
+            ZStack(alignment: .topTrailing) {
+                theme.color(.background).ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: compact ? 10 : 16) {
+                        hero(compact: compact)
+                        titles(compact: compact)
+                        benefits(compact: compact)
+                        if store.isPass {
+                            activePass
+                        } else if store.products.isEmpty {
+                            unavailable
+                        } else {
+                            plans(compact: compact)
+                            buyArea(compact: compact)
+                            removeAdsLine
+                        }
+                        footer
+                    }
+                    .padding(.bottom, 12)
+                }
+                closeButton
+            }
         }
         .onAppear {
             app.services.analytics.log(.paywallShown(from: from))
         }
+        .task {
+            if store.products.isEmpty {
+                await store.loadProducts()
+            }
+        }
+        .alert(
+            app.text("pay.title"),
+            isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } }),
+            presenting: message
+        ) { _ in
+            Button(app.text("common.gotit"), role: .cancel) {
+                if closesAfterMessage { app.back() }
+            }
+        } message: { text in
+            Text(text)
+        }
+    }
+
+    // MARK: Parts
+
+    private var closeButton: some View {
+        Button {
+            app.back()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 20, weight: .heavy))
+                .foregroundStyle(theme.color(.text))
+                .frame(width: 52, height: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(theme.color(path: "color.white") ?? .white)
+                        .shadow(color: .black.opacity(0.15), radius: 0, x: 0, y: 4)
+                )
+        }
+        .accessibilityLabel(app.text("common.close"))
+        .padding(.trailing, 16)
+        .padding(.top, 8)
+    }
+
+    private func hero(compact: Bool) -> some View {
+        Image("pass_hero")
+            .resizable()
+            .scaledToFill()
+            .frame(height: compact ? 150 : 250)
+            .frame(maxWidth: .infinity)
+            .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private func titles(compact: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(app.text("pay.title"))
+                .font(theme.font(.display, size: compact ? 30 : 38))
+                .accessibilityAddTraits(.isHeader)
+            Text(app.text("pay.sub"))
+                .font(theme.font(.bodyBold, size: compact ? 15 : 19))
+                .foregroundStyle(theme.color(.textSoft))
+        }
+        .foregroundStyle(theme.color(.text))
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 20)
+    }
+
+    private func benefits(compact: Bool) -> some View {
+        let rows: [(String, String)] = [
+            ("noads", "pay.b1"), ("hint", "pay.b2"), ("coin", "pay.b3"), ("crown", "pay.b4")
+        ]
+        return VStack(alignment: .leading, spacing: compact ? 6 : 12) {
+            ForEach(rows.indices, id: \.self) { index in
+                let icon = rows[index].0
+                let key = rows[index].1
+                HStack(spacing: 14) {
+                    Image(icon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: compact ? 26 : 34, height: compact ? 26 : 34)
+                        .accessibilityHidden(true)
+                    Text(app.text(key))
+                        .font(theme.font(.bodyBold, size: compact ? 15 : 18))
+                        .foregroundStyle(theme.color(.text))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private func plans(compact: Bool) -> some View {
+        HStack(spacing: 12) {
+            if let yearly = store.products[.passYearly] {
+                planCard(
+                    .yearly,
+                    title: app.text("pay.year"),
+                    price: app.text("money.per.year", ["price": yearly.displayPrice]),
+                    note: app.text("money.year.share", ["price": monthlyShare(yearly)]),
+                    tag: trialDays.map { app.text("money.trial.tag", ["n": String($0)]) },
+                    compact: compact
+                )
+            }
+            if let monthly = store.products[.passMonthly] {
+                planCard(
+                    .monthly,
+                    title: app.text("pay.month"),
+                    price: app.text("money.per.month", ["price": monthly.displayPrice]),
+                    note: app.text("pay.month.sub"),
+                    tag: nil,
+                    compact: compact
+                )
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+    }
+
+    private func planCard(
+        _ item: Plan, title: String, price: String, note: String, tag: String?, compact: Bool
+    ) -> some View {
+        let isSelected = plan == item
+        let green = theme.color(.success)
+        let edge = theme.color(path: "color.paperEdge") ?? theme.color(.card)
+        return Button {
+            plan = item
+        } label: {
+            VStack(spacing: 2) {
+                Text(title)
+                    .font(theme.font(.display, size: compact ? 18 : 22))
+                Text(price)
+                    .font(theme.font(.display, size: compact ? 17 : 21))
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                Text(note)
+                    .font(theme.font(.body, size: compact ? 12 : 14))
+                    .foregroundStyle(theme.color(.textSoft))
+                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(theme.color(.text))
+            .padding(.horizontal, 8)
+            .padding(.top, compact ? 14 : 18)
+            .padding(.bottom, compact ? 10 : 14)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: theme.radius, style: .continuous)
+                    .fill(isSelected ? green.opacity(0.08) : (theme.color(path: "color.white") ?? .white))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: theme.radius, style: .continuous)
+                    .strokeBorder(isSelected ? green : edge, lineWidth: 4)
+            )
+            .overlay(alignment: .top) {
+                if let tag = tag {
+                    Text(tag)
+                        .font(theme.font(.display, size: compact ? 13 : 15))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(theme.color(.danger)))
+                        .offset(y: -12)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private func buyArea(compact: Bool) -> some View {
+        VStack(spacing: 8) {
+            Button {
+                Task { await buy(plan.kind) }
+            } label: {
+                Group {
+                    if store.isPurchasing {
+                        ProgressView().tint(theme.color(.onAccent))
+                    } else {
+                        Text(buttonText).minimumScaleFactor(0.7).lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(GlossyButtonStyle(theme: theme, height: compact ? 56 : 68))
+            .disabled(isBusy || store.isPurchasing || store.products[plan.kind] == nil)
+
+            Text(termsText)
+                .font(theme.font(.body, size: compact ? 12 : 14))
+                .foregroundStyle(theme.color(.textSoft))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var removeAdsLine: some View {
+        if store.hasRemoveAds {
+            Text(app.text("money.once.owned"))
+                .font(theme.font(.body, size: 14))
+                .foregroundStyle(theme.color(.textSoft))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
+        } else if let price = store.displayPrice(.removeAds) {
+            Button {
+                Task { await buy(.removeAds) }
+            } label: {
+                Text(app.text("money.once", ["price": price]))
+                    .font(theme.font(.bodyBold, size: 17))
+                    .underline()
+                    .foregroundStyle(theme.color(.text))
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(isBusy || store.isPurchasing)
+            .accessibilityHint(app.text("money.once.note"))
+        }
+    }
+
+    private var activePass: some View {
+        VStack(spacing: 8) {
+            Text(app.text("pay.active"))
+                .font(theme.font(.display, size: 24))
+                .foregroundStyle(theme.color(.success))
+            Text(app.text("pay.optional"))
+                .font(theme.font(.body, size: 15))
+                .foregroundStyle(theme.color(.textSoft))
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    /// Flight mode (QA P-14): a clear line and Try again, never empty buttons.
+    private var unavailable: some View {
+        VStack(spacing: 12) {
+            if store.isLoadingProducts {
+                ProgressView()
+            } else {
+                Text(app.text("money.offline"))
+                    .font(theme.font(.bodyBold, size: 16))
+                    .foregroundStyle(theme.color(.text))
+                    .multilineTextAlignment(.center)
+                Button(app.text("money.retry")) {
+                    Task { await store.loadProducts() }
+                }
+                .buttonStyle(GlossyButtonStyle(theme: theme, height: 52))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 120)
+        .padding(.horizontal, 20)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 24) {
+            Button {
+                Task { await restore() }
+            } label: {
+                footerText("pay.restore")
+            }
+            .disabled(isBusy)
+            if let url = app.services.appConfig.termsURL {
+                Link(destination: url) { footerText("pay.tos") }
+            }
+            if let url = app.services.appConfig.privacyURL {
+                Link(destination: url) { footerText("pay.privacy") }
+            }
+        }
+        .buttonStyle(.plain)
+        .tint(theme.color(.textSoft))
+        .frame(minHeight: 44)
+        .padding(.top, 4)
+    }
+
+    private func footerText(_ key: String) -> some View {
+        Text(app.text(key))
+            .font(theme.font(.bodyBold, size: 17))
+            .underline()
+            .foregroundStyle(theme.color(.textSoft))
+            .frame(minWidth: 44, minHeight: 44)
+    }
+
+    // MARK: Texts, all from StoreKit
+
+    private var trialDays: Int? {
+        guard MoneyRules.showsTrial(trialDays: store.trialDays, isEligible: store.isTrialAvailable) else { return nil }
+        return store.trialDays
+    }
+
+    private func monthlyShare(_ yearly: Product) -> String {
+        return MoneyRules.monthlyShare(ofYearly: yearly.price).formatted(yearly.priceFormatStyle)
+    }
+
+    private var buttonText: String {
+        if plan == .yearly, let days = trialDays {
+            return app.text("money.cta.trial", ["n": String(days)])
+        }
+        return app.text("money.cta.subscribe")
+    }
+
+    private var termsText: String {
+        guard let product = store.products[plan.kind] else { return "" }
+        let price = product.displayPrice
+        switch plan {
+        case .yearly:
+            if let days = trialDays {
+                return app.text("money.terms.year.trial", ["n": String(days), "price": price])
+            }
+            return app.text("money.terms.year", ["price": price])
+        case .monthly:
+            return app.text("money.terms.month", ["price": price])
+        }
+    }
+
+    // MARK: Actions
+
+    private func buy(_ kind: ProductKind) async {
+        guard !isBusy else { return }
+        isBusy = true
+        let line = await app.buy(kind)
+        isBusy = false
+        if let line = line {
+            closesAfterMessage = false
+            message = line
+        } else if store.isAdFree {
+            // Bought: the banner is gone at once, forced ads stop loading. Back to where the player was.
+            app.back()
+        }
+    }
+
+    private func restore() async {
+        guard !isBusy else { return }
+        isBusy = true
+        let line = await app.restorePurchases()
+        isBusy = false
+        closesAfterMessage = store.isAdFree
+        message = line
     }
 }

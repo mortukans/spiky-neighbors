@@ -13,6 +13,9 @@ struct PaywallView: View {
     private let privacyURL: URL?
     private let heroImage: String
     private let benefits: [String]
+    /// When set, the close button (and a finished purchase) calls this instead of `dismiss`, for apps with their
+    /// own navigation. Spiky Neighbors uses its own restyled screen, Game/Screens/NoAdsPassScreen.swift.
+    private let onClose: (() -> Void)?
 
     /// Every benefit listed must exist in the game, or App Review will reject the subscription.
     static let standardBenefits: [String] = [
@@ -43,8 +46,10 @@ struct PaywallView: View {
         termsURL: URL?,
         privacyURL: URL?,
         heroImage: String = "pass_hero",
-        benefits: [String] = PaywallView.standardBenefits
+        benefits: [String] = PaywallView.standardBenefits,
+        onClose: (() -> Void)? = nil
     ) {
+        self.onClose = onClose
         self.termsURL = termsURL
         self.privacyURL = privacyURL
         self.heroImage = heroImage
@@ -94,7 +99,7 @@ struct PaywallView: View {
 
     private var closeButton: some View {
         Button {
-            dismiss()
+            close()
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 17, weight: .heavy))
@@ -296,7 +301,7 @@ struct PaywallView: View {
     private func buy() async {
         switch await store.buy(choice.product) {
         case .success:
-            dismiss()
+            close()
         case .pending:
             message = "Your purchase is waiting for approval. It will start by itself once it is approved."
         case .cancelled:
@@ -306,12 +311,20 @@ struct PaywallView: View {
         }
     }
 
+    private func close() {
+        if let onClose = onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
+    }
+
     private func restore() async {
         isRestoring = true
         let found = await store.restore()
         isRestoring = false
         if found {
-            dismiss()
+            close()
         } else {
             message = "No earlier purchase was found for this Apple Account."
         }

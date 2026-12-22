@@ -179,6 +179,23 @@ enum AdPacer {
         return .show
     }
 
+    // MARK: Progress
+
+    /// How far the player is, for every rule above: the higher of the level being played and the highest level
+    /// finished (and finished endless runs, if they count). Replaying level 2 at level 40 uses level 40's rules.
+    static func progressLevel(
+        currentLevel: Int?,
+        highestLevelFinished: Int,
+        endlessRunsFinished: Int,
+        rules: AdRules
+    ) -> Int {
+        var progress = max(currentLevel ?? 0, highestLevelFinished)
+        if rules.endlessRunsCountAsLevels {
+            progress = max(progress, endlessRunsFinished)
+        }
+        return progress
+    }
+
     // MARK: Shared checks
 
     static func requiredGap(progressLevel: Int, rules: AdRules) -> TimeInterval {

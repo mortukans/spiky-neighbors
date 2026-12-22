@@ -14,20 +14,70 @@ final class AdDirector: ObservableObject {
     private let save: SaveStore
     private let analytics: AnalyticsLogging
 
-    private var history = AdHistory()
+    /// Kept on disk, so the gaps between full-screen ads also hold after the app was closed and opened again.
+    private var history: AdHistory {
+        didSet { AdDirector.storeHistory(history, defaults: defaults) }
+    }
     private var backgroundedAt: Date?
+    private let defaults: UserDefaults
+    private var watchers: Set<AnyCancellable> = []
+    private static let historyKey = "ad_history"
 
-    init(ads: AdsManaging, store: Store, config: RemoteConfig, save: SaveStore, analytics: AnalyticsLogging) {
+    init(
+        ads: AdsManaging,
+        store: Store,
+        config: RemoteConfig,
+        save: SaveStore,
+        analytics: AnalyticsLogging,
+        defaults: UserDefaults = .standard
+    ) {
         self.ads = ads
         self.store = store
         self.config = config
         self.save = save
         self.analytics = analytics
+        self.defaults = defaults
+        history = AdDirector.loadHistory(defaults: defaults)
         ads.onReadinessChange = { [weak self] in self?.updateReadiness() }
+        // A purchase changes what BannerSlot shows: the banner goes at once, the space stays until the level ends.
+        store.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &watchers)
     }
 
     private func updateReadiness() {
         isRewardedReady = ads.isReady(.rewarded)
+    }
+
+    private static func loadHistory(defaults: UserDefaults) -> AdHistory {
+        guard let data = defaults.data(forKey: historyKey),
+              var stored = try? JSONDecoder().decode(AdHistory.self, from: data) else { return AdHistory() }
+        // A new launch is not play: the "no two in a row" rule is reset by the first move, as before.
+        stored.clampFutureTimes(now: Date().timeIntervalSince1970)
+        return stored
+    }
+
+    private static func storeHistory(_ history: AdHistory, defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(history) {
+            defaults.set(data, forKey: historyKey)
+        }
+    }
+
+    /// What the player owns right now.
+    var entitlements: Entitlements {
+        return Entitlements(isPass: store.isPass, hasRemoveAds: store.hasRemoveAds)
+    }
+
+    /// Right after the consent questions the SDK has only just started and no reward ad is loaded yet.
+    /// Waits for one, at most `seconds`. Returns at once when one is ready (or ads are switched off remotely).
+    func waitForRewarded(seconds: Double) async {
+        let deadline = Date().addingTimeInterval(seconds)
+        // Give the SDK a moment to make its first request before a failure counts.
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        while !ads.isReady(.rewarded), !ads.lastLoadFailed(.rewarded), config.values.ads.rewardedEnabled,
+              Date() < deadline {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
     }
 
     /// GameServices passes the ad's start and end on to this.
@@ -39,11 +89,12 @@ final class AdDirector: ObservableObject {
 
     /// The higher of the level being played and what is already finished.
     func progressLevel(currentLevel: Int?) -> Int {
-        var progress = max(currentLevel ?? 0, save.data.highestLevelFinished)
-        if config.values.ads.endlessRunsCountAsLevels {
-            progress = max(progress, save.data.endlessRunsFinished)
-        }
-        return progress
+        return AdPacer.progressLevel(
+            currentLevel: currentLevel,
+            highestLevelFinished: save.data.highestLevelFinished,
+            endlessRunsFinished: save.data.endlessRunsFinished,
+            rules: config.values.ads
+        )
     }
 
     private func makeContext(currentLevel: Int?) -> AdContext {
@@ -57,6 +108,8 @@ final class AdDirector: ObservableObject {
 
     /// Call when a level starts and on every move.
     func notePlay() {
+        // Called on every move: write to disk only when something changes.
+        guard !history.playedSinceLastFullScreenAd else { return }
         history.recordPlay()
     }
 

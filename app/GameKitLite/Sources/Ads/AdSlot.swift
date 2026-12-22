@@ -13,6 +13,8 @@ final class AdSlot<Ad> {
     private var isLoading = false
     private var isEnabled = true
     private var failures = 0
+    /// True from a failed load until the next one that works. Offline this turns true within a moment.
+    private(set) var lastLoadFailed = false
     private var retryTask: Task<Void, Never>?
 
     init(
@@ -81,6 +83,7 @@ final class AdSlot<Ad> {
     private func didLoad(_ loaded: Ad) {
         isLoading = false
         failures = 0
+        lastLoadFailed = false
         guard isEnabled else { return }
         ad = loaded
         loadedAt = Date()
@@ -90,6 +93,7 @@ final class AdSlot<Ad> {
     private func didFail(_ error: Error) {
         isLoading = false
         failures += 1
+        lastLoadFailed = true
         onError(error.localizedDescription)
         // 4, 8, 16, 32, 64 seconds, then stop until the next loadIfNeeded() call.
         guard isEnabled, failures <= 5 else {

@@ -12,6 +12,9 @@ enum HintSource: String {
 final class Economy: ObservableObject {
     static let hintKey = "hint"
 
+    /// Coins of the pass gift that the player has not been shown yet. Home shows "+50" and calls `passGiftShown()`.
+    @Published private(set) var unseenPassGift = 0
+
     private let save: SaveStore
     private let config: RemoteConfig
     private let analytics: AnalyticsLogging
@@ -172,7 +175,12 @@ final class Economy: ObservableObject {
         guard isPass, save.data.lastPassGiftKey != today else { return 0 }
         save.update { $0.lastPassGiftKey = today }
         addCoins(rules.passDailyCoins, source: "pass_gift")
+        unseenPassGift += rules.passDailyCoins
         return rules.passDailyCoins
+    }
+
+    func passGiftShown() {
+        unseenPassGift = 0
     }
 
     // MARK: Daily puzzle

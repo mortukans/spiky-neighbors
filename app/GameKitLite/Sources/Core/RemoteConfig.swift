@@ -10,11 +10,13 @@ struct EconomyRules: Codable, Equatable {
     var boosterCost: Int = 120
     /// One entry per day in a row; after the last one it starts again.
     var dailyGiftCoins: [Int] = [50, 60, 80, 100, 120, 150, 300]
-    var passDailyCoins: Int = 100
+    /// MONETIZATION.md section 4: the pass pays 50 Coins and 3 hints a day.
+    var passDailyCoins: Int = 50
     var passFreeHintsPerDay: Int = 3
-    var coinPackSmall: Int = 1_000
-    var coinPackMedium: Int = 3_000
-    var coinPackLarge: Int = 8_000
+    /// Pocketful, Basketful, Barrowful (MONETIZATION.md section 4, the same in App Store Connect).
+    var coinPackSmall: Int = 600
+    var coinPackMedium: Int = 1_800
+    var coinPackLarge: Int = 4_500
 }
 
 struct ReminderRules: Codable, Equatable {
