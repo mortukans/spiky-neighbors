@@ -221,13 +221,15 @@ final class ReviewBugs: ReviewCase {
         pause(1.5)
         host.mark("\(hearts()) heart left, third mistake, then Pause at once")
         let stop = CGPoint(x: pauseButton.midX, y: pauseButton.midY)
-        if !DirectTouch.taps([.init(place: places[bad], time: 0), .init(place: places[bad], time: 0.15), .init(place: stop, time: 0.9)]) {
-            doubleTouch(places[bad])
-            touch(stop)
-        }
-        pause(1.2)
-        host.mark("pause panel instead of the fail panel: \(button("Start again").exists ? "yes" : "no")")
-        tap("Start again", wait: 3, then: 3)
+        // Pause and Start again before the fail panel comes, 1.5 s after the mistake. The place of "Start again" on
+        // a 390 x 844 phone is from the pictures.
+        let again = CGPoint(x: 195, y: 452)
+        _ = DirectTouch.taps([
+            .init(place: places[bad], time: 0), .init(place: places[bad], time: 0.15),
+            .init(place: stop, time: 0.5), .init(place: again, time: 1.15)
+        ])
+        host.mark("taps: wrong spot twice, Pause 0.35 s later, Start again 0.65 s after that")
+        pause(3)
         host.note("RESULT B-009 hearts after Pause and Start again in Quick Game: \(hearts()) (0 were left)")
         pause(2)
     }

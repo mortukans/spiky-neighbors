@@ -86,7 +86,8 @@ case "$PART" in
   videos-b) play ReviewVideos test06Modes test07AllMenus test08Stress test09Performance ;;
   clips-a) play ReviewBugs testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
     play ReviewVideos test07AllMenus ;;
-  clips-b) play ReviewBugs testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
+  clips-b) play ReviewBugs testB009PauseEscapesTheLoss testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
+  extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;
 esac
 
