@@ -35,5 +35,5 @@ jobs:
               print("size \(size) \(two ? "two per row" : "one per row") hard: median \(times[5]) s, slowest \(times[9]) s, none \(missing)")
           }
           SWIFT
-          swiftc -O -swift-version 5 app/Game/Rules/*.swift /tmp/gen/main.swift -o /tmp/gen/gen
+          swiftc -O -swift-version 5 app/Game/Rules/*.swift app/GameKitLite/Sources/Core/SeededRandom.swift /tmp/gen/main.swift -o /tmp/gen/gen
           /tmp/gen/gen
