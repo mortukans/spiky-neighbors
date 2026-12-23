@@ -34,7 +34,7 @@ struct NoAdsPassScreen: View {
             ZStack(alignment: .topTrailing) {
                 LinearGradient(colors: [theme.paint("paper"), theme.paint("paper2")], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: compact ? 9 : 12) {
+                    VStack(spacing: compact ? 9 : 10) {
                         hero(compact: compact, top: geometry.safeAreaInsets.top)
                         titles(compact: compact)
                         benefits(compact: compact)
@@ -97,15 +97,41 @@ struct NoAdsPassScreen: View {
         .padding(.top, 8)
     }
 
-    /// Full bleed: the picture also fills the strip under the status bar and the Dynamic Island.
+    /// Full bleed under the status bar. Built from its parts (.payhero in the prototype), so the hedgehogs are whole
+    /// on every phone and the crown stays below the Dynamic Island.
     private func hero(compact: Bool, top: CGFloat) -> some View {
-        Image("pass_hero")
+        let height: CGFloat = (compact ? 165 : 180) + top
+        let side: CGFloat = compact ? 120 : 146
+        let middle: CGFloat = compact ? 142 : 172
+        let crown: CGFloat = compact ? 50 : 60
+        return GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .bottom) {
+                Image("scene_garden")
+                    .resizable()
+                    .frame(width: width, height: width * 2.5)
+                    .offset(y: (width * 2.5 - height) * 0.78)
+                HStack(alignment: .bottom, spacing: 0) {
+                    heroPicture("hog_quillam_happy", size: side)
+                    Spacer(minLength: 0)
+                    heroPicture("hog_cupcake_happy", size: side)
+                }
+                heroPicture("hog_bramble_asleep", size: middle).offset(y: 12)
+                heroPicture("crown", size: crown).offset(y: -middle * 0.74)
+            }
+            .frame(width: width, height: height, alignment: .bottom)
+        }
+        .frame(height: height)
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    private func heroPicture(_ name: String, size: CGFloat) -> some View {
+        Image(name)
             .resizable()
-            .scaledToFill()
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .frame(height: (compact ? 165 : 215) + top, alignment: compact ? .top : .center)
-            .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
-            .accessibilityHidden(true)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 5)
     }
 
     private func titles(compact: Bool) -> some View {

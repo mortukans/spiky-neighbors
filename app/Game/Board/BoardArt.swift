@@ -93,11 +93,13 @@ final class ParticlePool {
     /// A ready sprite, or nil when all 60 are flying (then the effect simply has fewer particles).
     func take(_ texture: SKTexture, size: CGSize, color: UIColor? = nil) -> SKSpriteNode? {
         guard let node = free.popLast() else { return nil }
+        // Scale first: a used sprite still has the scale of its last flight, and SpriteKit reads `size` through it.
+        // The other way round a crumb that ended at 0.1 came back ten times too big.
+        node.setScale(1)
+        node.zRotation = 0
         node.texture = texture
         node.size = size
         node.alpha = 1
-        node.setScale(1)
-        node.zRotation = 0
         if let color = color {
             node.color = color
             node.colorBlendFactor = 1

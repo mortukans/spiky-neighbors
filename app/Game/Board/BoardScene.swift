@@ -749,16 +749,22 @@ final class BoardScene: SKScene {
         node.position = CGPoint(x: min(limit, max(-limit, center.x)), y: min(geometry.side / 2 - 40, center.y + geometry.cell * 0.5))
         node.zPosition = Layer.words
         let size = max(22, min(30, geometry.side * 0.07)) * (0.92 + CGFloat(step) * 0.06)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black),
-            .foregroundColor: UIColor(hex: 0xFFE27A),
-            .strokeColor: UIColor(hex: 0x43261A),
-            .strokeWidth: -14
+        // Two layers: a stroke is drawn over its own letters, so the outline goes behind and the gold on top.
+        let font = UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black)
+        let ink = UIColor(hex: 0x43261A)
+        let layers: [[NSAttributedString.Key: Any]] = [
+            [.font: font, .foregroundColor: ink, .strokeColor: ink, .strokeWidth: -18],
+            [.font: font, .foregroundColor: UIColor(hex: 0xFFE27A)]
         ]
-        let label = SKLabelNode()
-        label.attributedText = NSAttributedString(string: word, attributes: attributes)
-        label.verticalAlignmentMode = .center
-        node.addChild(label)
+        for (index, attributes) in layers.enumerated() {
+            let label = SKLabelNode()
+            label.attributedText = NSAttributedString(string: word, attributes: attributes)
+            // The baseline is the same for both layers; centring each by its own box would shift them.
+            label.verticalAlignmentMode = .baseline
+            label.position = CGPoint(x: 0, y: -font.capHeight / 2)
+            label.zPosition = CGFloat(index)
+            node.addChild(label)
+        }
         board.addChild(node)
         node.setScale(0)
         node.zRotation = isCalm ? 0 : -0.06

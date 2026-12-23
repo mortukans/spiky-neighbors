@@ -92,7 +92,7 @@ struct MetaBubble: View {
     var body: some View {
         let palette = MetaPalette(theme: theme)
         Text(text)
-            .font(theme.font(.display, size: 17))
+            .font(theme.font(.display, size: SpikyPhone.isShort ? 15 : 17))
             .foregroundStyle(palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
@@ -144,7 +144,7 @@ struct MetaSpeakerPanel<Content: View>: View {
                     .frame(width: isShort ? 112 : 158, height: isShort ? 112 : 158)
                     .accessibilityHidden(true)
                 MetaBubble(text: text, pointsLeft: true)
-                    .padding(.bottom, isShort ? 34 : 44)
+                    .padding(.bottom, isShort ? 54 : 48)
                 Spacer(minLength: 0)
             }
             .padding(.bottom, isShort ? -46 : -52)

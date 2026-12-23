@@ -79,7 +79,9 @@ struct ShopScreen: View {
         let palette = MetaPalette(theme: theme)
         let plum = palette.color("plum", .accent)
         return HStack(spacing: 10) {
-            Image("hog_quillam_happy").resizable().scaledToFit().frame(width: 110, height: 110)
+            Image("hog_quillam_happy").resizable().scaledToFit().frame(width: 136, height: 136)
+                .padding(.leading, -8)
+                .padding(.vertical, -8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.text("shop.pass.title"))
@@ -101,9 +103,17 @@ struct ShopScreen: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: palette.panelRadius, style: .continuous).fill(plum))
+        .background(RoundedRectangle(cornerRadius: palette.panelRadius, style: .continuous).fill(
+            LinearGradient(colors: [palette.color("plumHi", .accent), plum], startPoint: .top, endPoint: .center)))
         .background(RoundedRectangle(cornerRadius: palette.panelRadius, style: .continuous)
             .fill(palette.color("plumLip", .accentDark)).offset(y: 5))
+        .overlay(alignment: .topTrailing) {
+            Image("crown").resizable().scaledToFit().frame(width: 48, height: 48)
+                .rotationEffect(.degrees(12))
+                .offset(x: 6, y: -16)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, 14)   // room for the crown, the scroll view clips
         .padding(.bottom, 5)
     }
 
