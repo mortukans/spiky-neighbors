@@ -30,6 +30,7 @@ final class AdMobAdsManager: AdsManaging {
     private var bannerView: BannerView?
     private var bannerWidth: CGFloat = 0
     private let bannerRelay = BannerRelay()
+    private let bannerPlaces = BannerPlaces()
 
     init(config: AppConfig, analytics: AnalyticsLogging) {
         self.config = config
@@ -285,7 +286,7 @@ final class AdMobAdsManager: AdsManaging {
         guard isStarted, forcedAdsAllowed, width > 0, let unitID = config.bannerUnitID else {
             return AnyView(Color.clear)
         }
-        return AnyView(BannerHost(banner: banner(width: width, unitID: unitID), isAllowed: { [weak self] in
+        return AnyView(BannerHost(banner: banner(width: width, unitID: unitID), places: bannerPlaces, isAllowed: { [weak self] in
             self?.forcedAdsAllowed ?? false
         }))
     }
@@ -343,16 +344,54 @@ private final class BannerRelay: NSObject, BannerViewDelegate {
     }
 }
 
+/// Knows every place on screen that wants the shared banner. When the place that shows it goes away, the newest one
+/// that is left gets it. Without this a level stayed without a banner when the old play screen left last.
+@MainActor
+private final class BannerPlaces {
+    private struct Place {
+        weak var view: UIView?
+    }
+
+    private var places: [Place] = []
+
+    func add(_ view: UIView) {
+        places.removeAll { $0.view == nil || $0.view === view }
+        places.append(Place(view: view))
+    }
+
+    /// Takes the place off the list and gives back the one that comes next.
+    func remove(_ view: UIView) -> UIView? {
+        places.removeAll { $0.view == nil || $0.view === view }
+        return places.last?.view
+    }
+}
+
 /// Hosts the shared banner in SwiftUI. The banner sits in a container, because one UIView can have only one parent
 /// and SwiftUI may build the new screen before it removes the old one.
 private struct BannerHost: UIViewRepresentable {
     let banner: BannerView
+    let places: BannerPlaces
     /// False right after a purchase of the pass or Remove Ads: the banner must not come back.
     let isAllowed: () -> Bool
+
+    /// What `dismantleUIView` needs: it is static and has no access to the values above.
+    @MainActor
+    final class Coordinator {
+        let host: BannerHost
+
+        init(host: BannerHost) {
+            self.host = host
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        return Coordinator(host: self)
+    }
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
         container.backgroundColor = .clear
+        places.add(container)
         adopt(into: container)
         return container
     }
@@ -366,6 +405,14 @@ private struct BannerHost: UIViewRepresentable {
         if banner.superview == nil {
             adopt(into: container)
         }
+    }
+
+    static func dismantleUIView(_ container: UIView, coordinator: Coordinator) {
+        let host = coordinator.host
+        let next = host.places.remove(container)
+        guard host.banner.superview == nil || host.banner.superview === container else { return }
+        host.banner.removeFromSuperview()
+        if let next = next { host.adopt(into: next) }
     }
 
     private func adopt(into container: UIView) {

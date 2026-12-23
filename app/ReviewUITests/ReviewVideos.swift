@@ -72,7 +72,7 @@ final class ReviewVideos: ReviewCase {
             guard waitForBoard() else { return host.note("PROBLEM level \(level) did not open") }
             host.mark("level \(level) open")
             pause(level >= 6 ? 3 : 1)
-            if level == 6 { host.picture("ad-banner-level-6") }
+            if level >= 6 { host.picture("ad-banner-level-\(level)") }
             solve(level, every: 4.6)
             guard waitForWin("level \(level)") else { return }
             if level == 5 {

@@ -76,7 +76,8 @@ struct PlayScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(2)
                 BannerSlot(level: session.journeyLevel, width: geometry.size.width, height: reserved,
-                           isCovered: app.overlay != nil || app.cover != nil)
+                           // The board of the level before is still fading out for a moment. It must not take the banner back.
+                           isCovered: app.overlay != nil || app.cover != nil || app.session !== session)
             }
             .padding(.top, metrics.isCompact ? 0 : 4)
             .onAppear {
