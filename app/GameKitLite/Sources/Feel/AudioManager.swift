@@ -73,6 +73,7 @@ final class AudioManager {
         let all = [SoundName.button, .win] + (SoundName.common + sounds).filter { $0 != .button && $0 != .win }
         let voices = voicesPerSound
         Task { @MainActor [weak self] in
+            await AudioManager.sessionIsReady()
             for (index, sound) in all.enumerated() {
                 guard let self = self else { return }
                 if index == 2, let musicFile = musicFile, let url = self.fileURL(musicFile) {
@@ -184,11 +185,18 @@ final class AudioManager {
     // MARK: Private
 
     private func activateSession() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, mode: .default, options: [])
-        // Apple warns that this call can freeze the main thread ("AVAudioSession Hang Risk" in logs/console.txt).
+        // Apple warns that both calls can freeze the main thread ("AVAudioSession Hang Risk" in logs/console.txt).
         AudioManager.sessionQueue.async {
-            try? AVAudioSession.sharedInstance().setActive(true, options: [])
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.ambient, mode: .default, options: [])
+            try? session.setActive(true, options: [])
+        }
+    }
+
+    /// Music must not start before the session is "ambient", or it would stop the player's own music.
+    private static func sessionIsReady() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            sessionQueue.async { done.resume() }
         }
     }
 

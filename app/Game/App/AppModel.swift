@@ -30,7 +30,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var session: PlaySession?
     /// Changes on every screen change, so the new screen starts with fresh @State even when its route is the same
     /// (Try again opens the same level again).
-    @Published private(set) var screenID = UUID()
+    @Published private(set) var screenID = UUID() {
+        didSet { screenCount += 1 }
+    }
+    /// Counts the screen changes: the newest screen lies lowest while the old one fades out over it.
+    private(set) var screenCount = 0
 
     private var watchers: Set<AnyCancellable> = []
 

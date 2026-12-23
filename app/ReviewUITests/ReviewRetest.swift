@@ -201,4 +201,60 @@ extension ReviewBugs {
         host.note("RESULT B-025 Sniff button before: \(before), after leaving during the sniff: \(button("Sniff").label), hedgehogs on the board: \(hedgehogs())")
         pause(1)
     }
+
+    /// R01-13: the film is searched for plain cream pictures afterwards.
+    func testR09ScreenChanges() {
+        launchHome(at: 45)
+        host.record("R01-13-screen-changes")
+        pause(1)
+        for _ in 0..<10 {
+            tap("Shop", then: 0.8)
+            tap("Back", then: 0.8)
+        }
+        for _ in 0..<3 {
+            if button("Play").exists { tap("Play", then: 2) } else { tap("Continue", then: 2) }
+            tap("Pause", then: 0.8)
+            tap("Start again", then: 2)
+            tap("Pause", then: 0.8)
+            tap("Home", then: 1)
+        }
+        host.mark("10 times shop and back, 3 times level, start again, home")
+    }
+
+    /// B-028: the three on the win panel were all on the board.
+    func testR10Level38() {
+        launchHome(at: 38)
+        host.record("B-028")
+        tap("Play", then: 2)
+        solve(38, every: 1)
+        pause(0.1)
+        host.picture("B-028-board")
+        _ = waitForWin("level 38")
+        pause(3)
+        host.picture("B-028-win")
+    }
+
+    /// B-040: the ad rules count every finished run at once.
+    func testR11FourQuickRuns() {
+        launch(["-reviewstart", "1"])
+        _ = waitFor("Quick Game", 40)
+        host.record("B-040")
+        for run in 1...4 {
+            if run == 1 {
+                tap("Quick Game")
+                tap("Size 5 x 5")
+                tap("Easy")
+            }
+            tap("Start", then: 2)
+            guard waitForBoard() else { return host.note("PROBLEM B-040 run \(run) did not open") }
+            pause(1)
+            let cells = answer(read(), k: 1)
+            for _ in 0..<3 { wrong(cells) }
+            _ = waitThroughAds(["Done", "1 more heart"], 30, adName: "B-040 fail panel \(run)")
+            tap("Done", then: 0.2)
+            let isAd = throughAd(leaving: "Done", back: ["New run"], adName: "B-040-run-\(run)")
+            host.note("RESULT B-040 ad after Quick Game run \(run): \(isAd ? "yes" : "no")")
+            tap("New run", then: 1.5)
+        }
+    }
 }

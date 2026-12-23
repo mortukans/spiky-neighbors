@@ -11,11 +11,15 @@ struct SpikyRootView: View {
         let services = app.services
         ZStack {
             services.theme.color(.background).ignoresSafeArea()
+                .zIndex(-Double.greatestFiniteMagnitude)
 
-            screen(app.current)
-                .accessibilityHidden(app.overlay != nil || app.cover != nil)
-                .id(app.screenID)
-                .transition(SpikyRootView.screenChange)
+            // One element per screen change, so the old screen keeps its place above the new one while it fades.
+            ForEach([ScreenOnShow(id: app.screenID, order: app.screenCount, route: app.current)]) { shown in
+                screen(shown.route)
+                    .accessibilityHidden(app.overlay != nil || app.cover != nil)
+                    .transition(SpikyRootView.screenChange)
+                    .zIndex(-Double(shown.order))
+            }
 
             if let overlay = app.overlay {
                 // Blocks the screen below; overlays close only through their own buttons.
@@ -67,13 +71,29 @@ struct SpikyRootView: View {
         }
     }
 
-    /// The old screen stays until the new one has faded in. When both faded, the plain cream background came through
-    /// on every change (R01-13). It waits longer than the 0.2 s of the fade: a screen with a board can start its fade
-    /// late, and then the plain background was there again between splash and tutorial.
+    /// The new screen is there at once and whole, below the old one, and the old one fades out over it. Two fades by the
+    /// clock let the plain cream background through whenever a new screen needed longer to build (R01-13).
     private static let screenChange = AnyTransition.asymmetric(
-        insertion: AnyTransition.opacity,
-        removal: AnyTransition.opacity.animation(.linear(duration: 0.02).delay(0.5))
+        insertion: .identity,
+        removal: .modifier(active: LeavingScreen(isGone: true), identity: LeavingScreen(isGone: false))
     )
+
+    private struct ScreenOnShow: Identifiable {
+        let id: UUID
+        let order: Int
+        let route: AppRoute
+    }
+
+    /// Fades, and takes no more touches from the first moment.
+    private struct LeavingScreen: ViewModifier {
+        let isGone: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .opacity(isGone ? 0 : 1)
+                .allowsHitTesting(!isGone)
+        }
+    }
 
     @ViewBuilder
     private func screen(_ route: AppRoute) -> some View {
