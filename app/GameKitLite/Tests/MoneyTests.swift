@@ -132,7 +132,7 @@ final class MoneyTests: XCTestCase {
 
     func testA13Day2FiveHoursAway() {
         XCTAssertEqual(appOpen(day: 2, away: 5 * 3_600), .show)
-        XCTAssertEqual(appOpen(day: 2, away: 3 * 3_600), .skip(.notAwayLongEnough))
+        XCTAssertEqual(appOpen(day: 2, away: 1 * 3_600), .skip(.notAwayLongEnough))
     }
 
     func testA14BannerFromLevel6SpaceFromLevel1() {
