@@ -429,9 +429,14 @@ class ReviewCase: XCTestCase {
         // An ad can have several close buttons on top of each other, and only one of them works: try them in turn.
         let names = ["Close Advertisement", "Close", "close", "Close ad", "Close Ad", "Skip", "Skip ad", "Skip Ad", "Done"]
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names)).allElementsBoundByIndex
-        var places = all.map { $0.frame }.filter { $0.width > 0 && $0.width < 200 && $0.minX >= 0 && $0.minY >= 0 }
-            .map { CGPoint(x: $0.midX, y: $0.midY) }
-        places += [CGPoint(x: 366, y: 71), CGPoint(x: 24, y: 71)]
+        var places: [CGPoint] = []
+        for element in all {
+            let frame: CGRect = element.frame
+            guard frame.width > 0, frame.width < 200, frame.minX >= 0, frame.minY >= 0 else { continue }
+            places.append(CGPoint(x: frame.midX, y: frame.midY))
+        }
+        places.append(CGPoint(x: 366, y: 71))
+        places.append(CGPoint(x: 24, y: 71))
         touch(places[closeTries % places.count])
         closeTries += 1
         pause(1.2)
