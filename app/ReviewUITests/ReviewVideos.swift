@@ -88,9 +88,10 @@ final class ReviewVideos: ReviewCase {
                 host.note("PROBLEM level \(level): no rule card")
             }
             solve(level, every: 1.5)
-            _ = waitForWin("level \(level)")
+            let isWon = waitForWin("level \(level)")
             pause(0.8)
             app.terminate()
+            guard isWon else { return }
         }
     }
 

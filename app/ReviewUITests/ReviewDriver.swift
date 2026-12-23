@@ -139,6 +139,8 @@ class ReviewCase: XCTestCase {
     func launchHome(at level: Int, coins: Int = 1_240) {
         launch(["-reviewstart", String(level), "-reviewcoins", String(coins)])
         _ = waitFor("Quick Game", 40)
+        // A question of an earlier test can still be open.
+        for _ in 0..<2 where answerAlert() { pause(0.5) }
         pause(1)
     }
 
@@ -359,9 +361,8 @@ class ReviewCase: XCTestCase {
     /// Apple's tracking question or any other system alert. Always the answer that shares nothing.
     @discardableResult
     func answerAlert() -> Bool {
-        if answerConsentForm() { return true }
         let alert = springboard.alerts.firstMatch
-        guard alert.exists else { return false }
+        guard alert.exists else { return answerConsentForm() }
         let title = alert.label
         for name in ["Ask App Not to Track", "Don’t Allow", "Don't Allow", "Not Now", "Cancel", "Close", "OK"] {
             let button = alert.buttons[name].firstMatch
@@ -384,8 +385,10 @@ class ReviewCase: XCTestCase {
     private func answerConsentForm() -> Bool {
         let name = refusesConsent ? "Do not consent" : "Consent"
         let choice = app.buttons[name].firstMatch
-        guard choice.exists else { return false }
+        // The SDK loads the form ahead, invisible but already in the tree: only a form that can be touched counts.
+        guard choice.exists, choice.isHittable, formPictures < 4 else { return false }
         pause(1.5)
+        guard choice.exists, choice.isHittable else { return false }
         formPictures += 1
         if formPictures == 1 { host.picture("state-consent-form") }
         host.mark("Google's consent form (EU): \(name)")
@@ -467,7 +470,7 @@ class ReviewCase: XCTestCase {
 
     /// After the last hedgehog: the celebration, maybe an ad, then the win panel.
     func waitForWin(_ name: String) -> Bool {
-        let found = waitThroughAds(["Next", "Done"], 100, adName: name)
+        let found = waitThroughAds(["Next", "Done"], 75, adName: name)
         if found != nil {
             host.mark("win panel (\(name))")
             pause(2.4)

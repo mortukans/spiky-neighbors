@@ -70,6 +70,8 @@ play() { # class, tests...
     done
     grep -E "REVIEW|Test Case|error:" "$OUT/logs/uitest-$t.txt" | tail -60
     [ $code = 0 ] || { BAD=$((BAD + 1)); say "$t ended with $code"; }
+    # The first video is the check of everything else: without a win on level 3 the rest would only waste time.
+    if [ "$t" = test01FirstStart ] && ! grep -q "win panel (level 3)" "$OUT/logs/uitest-$t.txt"; then say "first video did not reach the end, stopping"; BAD=99; return; fi
     # A test that died leaves its recording running.
     pkill -INT -f "simctl io $U recordVideo" 2>/dev/null; rm -f "$R/cmd"
   done
