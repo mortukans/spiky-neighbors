@@ -32,7 +32,7 @@ struct SplashScreen: View {
                         .padding(.horizontal, 24)
                     Spacer(minLength: 8)
                     hogs(width: width)
-                        .frame(maxHeight: space.size.height * 0.36)
+                        .frame(maxHeight: space.size.height * 0.4)
                     Spacer(minLength: 8)
                     loading(width: width)
                         .padding(.bottom, 12)
@@ -56,15 +56,15 @@ struct SplashScreen: View {
     }
 
     private func hogs(width: CGFloat) -> some View {
-        let big = min(220, width * 0.5)
+        let big = min(250, width * 0.6)
         return ZStack(alignment: .bottom) {
             HStack(alignment: .bottom) {
                 Image("hog_granny_idle").resizable().scaledToFit().frame(width: big * 0.62)
                 Spacer()
                 Image("hog_fern_idle").resizable().scaledToFit().frame(width: big * 0.62)
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, big * 0.3)
+            .padding(.horizontal, 4)
+            .padding(.bottom, big * 0.34)
             Image("hog_bramble_hello").resizable().scaledToFit().frame(width: big)
         }
         .frame(maxWidth: 440)

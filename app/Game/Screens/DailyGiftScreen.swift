@@ -17,57 +17,62 @@ struct DailyGiftScreen: View {
     var body: some View {
         let palette = MetaPalette(theme: theme)
         let isReady = economy.isDailyGiftReady() && got == nil
-        VStack(spacing: 14) {
-            Text(app.text("gift.title"))
-                .font(theme.font(.display, size: 30))
-                .foregroundStyle(palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            Image("gift").resizable().scaledToFit().frame(width: 120, height: 120)
-                .rotationEffect(.degrees(wiggle && !isCalm ? 6 : 0))
-                .accessibilityHidden(true)
-            Text(app.text("gift.text"))
-                .font(theme.font(.bodyBold, size: 17))
-                .foregroundStyle(palette.inkSoft)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            rewards(factor: 1)
-            if store.isPass {
-                Text(app.text("gift.pass", ["n": String(app.services.config.values.economy.passDailyCoins)]))
-                    .font(theme.font(.bodyBold, size: 15))
-                    .foregroundStyle(palette.color("plum", .accent))
-            }
-            if let got = got {
-                Text(app.text("gift.got", ["coins": String(got.coins), "hints": String(got.hints)]))
-                    .font(theme.font(.display, size: 19))
-                    .foregroundStyle(palette.color("greenDeep", .success))
+        SpikyOverlayContainer {
+            SpikyPanel(
+                title: app.text("gift.title"), topper: "hog_bramble_hello", topperHeight: SpikyPhone.isShort ? 110 : 140,
+                onClose: { app.dismissOverlay() }
+            ) {
+                Image("gift").resizable().scaledToFit().frame(width: 116, height: 116)
+                    .rotationEffect(.degrees(wiggle && !isCalm ? 6 : 0))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(RadialGradient(
+                                colors: [SpikyShade.hex(0xFFF8E6), SpikyShade.hex(0xF9DDB0)],
+                                center: .center, startRadius: 10, endRadius: 170
+                            ))
+                    )
+                    .accessibilityHidden(true)
+                Text(app.text("gift.text"))
+                    .font(theme.font(.bodyBold, size: 17))
+                    .foregroundStyle(palette.inkSoft)
                     .multilineTextAlignment(.center)
-                Button(app.text("common.continue")) { app.dismissOverlay() }
-                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 54, fontSize: 21))
-            } else if isReady {
-                if app.canOfferDailyGiftDouble {
-                    Button {
-                        Task { await takeTwice() }
-                    } label: {
-                        Label(app.text("gift.double"), systemImage: "play.rectangle.fill")
-                    }
-                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 56, fontSize: 21))
+                    .fixedSize(horizontal: false, vertical: true)
+                rewards(factor: 1)
+                if store.isPass {
+                    Text(app.text("gift.pass", ["n": String(app.services.config.values.economy.passDailyCoins)]))
+                        .font(theme.font(.bodyBold, size: 15))
+                        .foregroundStyle(palette.color("plum", .accent))
                 }
-                Button(app.text("gift.take")) { take() }
-                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 50, fontSize: 19))
-            } else {
-                MetaNote(text: app.text("gift.done"))
-                Button(app.text("common.close")) { app.dismissOverlay() }
-                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .wood, height: 50, fontSize: 19))
-            }
-            if let note = note {
-                MetaNote(text: note)
+                if let got = got {
+                    Text(app.text("gift.got", ["coins": String(got.coins), "hints": String(got.hints)]))
+                        .font(theme.font(.display, size: 19))
+                        .foregroundStyle(palette.color("greenDeep", .success))
+                        .multilineTextAlignment(.center)
+                    Button(app.text("common.continue")) { app.dismissOverlay() }
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 54, fontSize: 21))
+                } else if isReady {
+                    if app.canOfferDailyGiftDouble {
+                        Button {
+                            Task { await takeTwice() }
+                        } label: {
+                            Label(app.text("gift.double"), systemImage: "play.rectangle.fill")
+                        }
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 56, fontSize: 21))
+                    }
+                    Button(app.text("gift.take")) { take() }
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 50, fontSize: 19))
+                } else {
+                    MetaNote(text: app.text("gift.done"))
+                    Button(app.text("common.close")) { app.dismissOverlay() }
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .wood, height: 50, fontSize: 19))
+                }
+                if let note = note {
+                    MetaNote(text: note)
+                }
             }
         }
-        .padding(22)
-        .frame(maxWidth: 380)
-        .background(RoundedRectangle(cornerRadius: palette.panelRadius, style: .continuous).fill(palette.paper))
-        .overlay(RoundedRectangle(cornerRadius: palette.panelRadius, style: .continuous).strokeBorder(palette.paperEdge, lineWidth: 3))
-        .padding(20)
         .disabled(isBusy)
         .metaAnnounce(note)
         .onAppear {

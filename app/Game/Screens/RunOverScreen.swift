@@ -18,50 +18,43 @@ struct RunOverScreen: View {
     var body: some View {
         let palette = MetaPalette(theme: theme)
         ZStack {
-            Image("scene_pumpkin").resizable().scaledToFill().ignoresSafeArea().accessibilityHidden(true)
-            ScrollView {
-                VStack(spacing: 16) {
-                    Spacer(minLength: 24)
-                    Image("hog_bramble_asleep").resizable().scaledToFit().frame(height: 130)
-                        .accessibilityHidden(true)
-                    MetaCard(padding: 20) {
-                        VStack(spacing: 14) {
-                            Text(app.text("quick.over"))
-                                .font(theme.font(.display, size: 32))
+            SceneBackground(asset: "scene_pumpkin", dim: 0.4)
+            SpikyOverlayContainer {
+                SpikyPanel(title: app.text("quick.over"), topper: "hog_bramble_asleep", topperHeight: 150) {
+                    Text(app.text("quick.over.text", ["n": String(summary.gardens)]))
+                        .font(theme.font(.bodyBold, size: 18))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 12) {
+                        RunOverStat(value: summary.gardens, label: app.text("quick.this"), isGold: isBest)
+                        RunOverStat(value: best, label: app.text("quick.best"), isGold: false)
+                    }
+                    if isBest && summary.gardens > 0 {
+                        Text(app.text("quick.newbest"))
+                            .font(theme.font(.display, size: 22))
+                            .foregroundStyle(palette.color("greenDeep", .success))
+                    }
+                    if coins > 0 {
+                        HStack(spacing: 6) {
+                            Image("coin").resizable().scaledToFit().frame(width: 24, height: 24)
+                                .accessibilityHidden(true)
+                            Text(app.text("quick.earned", ["n": String(coins)]))
+                                .font(theme.font(.bodyBold, size: 17))
                                 .foregroundStyle(palette.ink)
-                                .accessibilityAddTraits(.isHeader)
-                            Text(app.text("quick.over.text", ["n": String(summary.gardens)]))
-                                .font(theme.font(.bodyBold, size: 18))
-                                .foregroundStyle(palette.inkSoft)
-                                .multilineTextAlignment(.center)
-                            HStack(spacing: 12) {
-                                RunOverStat(value: summary.gardens, label: app.text("quick.this"), isGold: isBest)
-                                RunOverStat(value: best, label: app.text("quick.best"), isGold: false)
-                            }
-                            if isBest && summary.gardens > 0 {
-                                Text(app.text("quick.newbest"))
-                                    .font(theme.font(.display, size: 22))
-                                    .foregroundStyle(palette.color("greenDeep", .success))
-                            }
-                            if coins > 0 {
-                                HStack(spacing: 6) {
-                                    Image("coin").resizable().scaledToFit().frame(width: 24, height: 24)
-                                        .accessibilityHidden(true)
-                                    Text(app.text("quick.earned", ["n": String(coins)]))
-                                        .font(theme.font(.bodyBold, size: 17))
-                                        .foregroundStyle(palette.ink)
-                                }
-                                .accessibilityElement(children: .combine)
-                            }
-                            Button(app.text("quick.again"), action: newRun)
-                                .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 60, fontSize: 26))
-                            Button(app.text("pause.home")) { app.goHome() }
-                                .buttonStyle(MetaButtonStyle(theme: theme, tone: .wood, height: 52, fontSize: 20))
                         }
+                        .accessibilityElement(children: .combine)
+                    }
+                    VStack(spacing: 8) {
+                        Button(app.text("quick.again"), action: newRun)
+                            .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 60, fontSize: 26))
+                        Button {
+                            app.goHome()
+                        } label: {
+                            SpikyButtonLabel(title: app.text("pause.home"), systemImage: "house.fill")
+                        }
+                        .buttonStyle(SpikyButtonStyle(tone: .wood, height: 52, fontSize: 21))
                     }
                 }
-                .padding(.horizontal, palette.side + 8)
-                .padding(.bottom, 24)
             }
         }
         .onAppear(perform: save)

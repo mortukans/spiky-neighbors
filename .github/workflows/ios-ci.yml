@@ -113,7 +113,7 @@ jobs:
           xcrun simctl boot "$SE" 2>/dev/null || true
           perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$SE" -b > /dev/null || echo "::warning::iPhone SE did not finish booting"
           xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
-          bash Scripts/tour.sh "$SE" build/tour/se
+          bash Scripts/tour.sh "$SE" build/tour/se -short
 
       - name: Crash reports (if any)
         if: always()

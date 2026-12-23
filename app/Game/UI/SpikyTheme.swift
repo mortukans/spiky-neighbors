@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Game tokens of tokens.json that the kit's `ThemeColor` does not name: brand colours, type sizes, radii, times.
 /// Every Spiky screen reads colours, sizes and radii through these helpers, never as literals.
@@ -39,6 +40,34 @@ extension Theme {
     /// The world colours of a chapter (`world.grandma.ground` ...).
     func world(_ chapter: Chapter, _ name: String) -> Color {
         return color(path: "world.\(chapter.assetName).\(name)") ?? paint("green")
+    }
+}
+
+/// Shades of wood and paper that only style.css names (.sign, .panel, .seg), not tokens.json.
+enum SpikyShade {
+    static func hex(_ value: UInt32) -> Color {
+        return Color(uiColor: UIColor(hex: value))
+    }
+
+    static let signTop = hex(0xC98B52)
+    static let signBottom = hex(0x955B30)
+    static let signLip = hex(0x6A3C1C)
+    static let signText = hex(0x54300F)
+    static let grain = hex(0x50230A)
+    static let paperTop = hex(0xFFFDF6)
+    static let panelLine = hex(0xE8C795)
+    static let panelLip = hex(0xB07B45)
+    static let cardLip = hex(0xC99C66)
+    static let track = hex(0x6A3F24)
+    static let honeyTop = hex(0xFFE79E)
+    static let honeyFace = hex(0xFFC043)
+}
+
+/// Phones like the iPhone SE (667 pt) get the smaller sizes of `.short` in style.css.
+@MainActor
+enum SpikyPhone {
+    static var isShort: Bool {
+        return UIScreen.main.bounds.height < 700
     }
 }
 

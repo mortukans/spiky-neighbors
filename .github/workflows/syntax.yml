@@ -16,3 +16,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Parse every Swift file
         run: find app -name "*.swift" -print0 | xargs -0 swiftc -frontend -parse -D DEBUG -swift-version 5
+
+      - name: Type check the rules and time the board generator (optimised, like a real phone build)
+        run: |
+          mkdir -p /tmp/gen
+          cat > /tmp/gen/main.swift <<'SWIFT'
+          import Foundation
+          setvbuf(stdout, nil, _IONBF, 0)
+          for (size, two) in [(7, false), (8, false), (9, false), (10, false), (9, true), (10, true)] {
+              var times: [Double] = []
+              var missing = 0
+              for seed in 1...10 {
+                  let start = Date()
+                  if SpikyGenerator.make(BoardPlan.quick(size: size, difficulty: .hard, twoPerRow: two), seed: UInt32(seed * 7)) == nil { missing += 1 }
+                  times.append(Date().timeIntervalSince(start))
+              }
+              times.sort()
+              print("size \(size) \(two ? "two per row" : "one per row") hard: median \(times[5]) s, slowest \(times[9]) s, none \(missing)")
+          }
+          SWIFT
+          swiftc -O -swift-version 5 app/Game/Rules/*.swift /tmp/gen/main.swift -o /tmp/gen/gen
+          /tmp/gen/gen

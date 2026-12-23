@@ -127,10 +127,12 @@ struct BramblePeek: View {
                     .offset(x: width + 2, y: -6)
                     .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
             } else {
+                // A frame without height, so the bubble grows upwards from his leaf and never covers his face.
+                // A little to the left: the Coins stay readable.
                 PlaySpeechBubble(text: line, size: 15)
-                    .frame(width: 204)
-                    .alignmentGuide(.top) { $0[.bottom] }
-                    .offset(y: 26)
+                    .frame(width: 184)
+                    .frame(height: 0, alignment: .bottom)
+                    .offset(x: -26, y: 16)
                     .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
             }
         }

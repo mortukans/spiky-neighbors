@@ -58,8 +58,8 @@ struct HomeNeighbors: View {
         GeometryReader { space in
             let width = space.size.width
             let height = space.size.height
-            let big = min(width * 0.44, height * 0.62, 230)
-            let small = big * 0.62
+            let big = min(width * 0.6, height * 0.75, 230)
+            let small = big * 0.6
             ZStack(alignment: .bottom) {
                 // Two neighbors behind, the favourite in front.
                 HStack(alignment: .bottom, spacing: 0) {
@@ -67,7 +67,7 @@ struct HomeNeighbors: View {
                     Spacer(minLength: big * 0.5)
                     sideHog(at: 1, size: small)
                 }
-                .padding(.bottom, big * 0.12)
+                .padding(.bottom, big * 0.24)
                 favourite(size: big)
                 // Tokens and bubble on top.
                 VStack(spacing: 0) {
@@ -88,7 +88,7 @@ struct HomeNeighbors: View {
                 if let line = line, height > 150 {
                     SpeechBubble(text: line)
                         .frame(maxWidth: min(300, width - 150))
-                        .padding(.bottom, big * 0.95 + 14)
+                        .padding(.bottom, big * 0.9)
                         .transition(.scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
                         .allowsHitTesting(false)
                 }

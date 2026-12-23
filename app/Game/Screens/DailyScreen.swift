@@ -15,29 +15,25 @@ struct DailyScreen: View {
     var body: some View {
         let palette = MetaPalette(theme: theme)
         let isDone = economy.isDailyDone(now: now)
-        MetaScreenFrame(scene: "scene_grandma") {
-            ScrollView {
-                VStack(spacing: 14) {
-                    MetaSpeaker(
-                        image: isDone ? "hog_bramble_happy" : "hog_bramble_hello",
-                        text: app.text(isDone ? "daily.come" : "daily.text")
-                    )
-                    MetaSign(title: app.text("daily.title"))
-                    MetaCard {
-                        VStack(spacing: 14) {
-                            streaks
-                            DailyCalendarGrid(month: month, monthName: monthName, week: app.text.list("daily.week"))
-                            if asksReminder {
-                                reminderQuestion
-                            } else {
-                                footer(isDone: isDone)
-                            }
-                        }
+        MetaScreenFrame(scene: "scene_zen") {
+            ScrollView(showsIndicators: false) {
+                MetaSpeakerPanel(
+                    image: isDone ? "hog_bramble_happy" : "hog_bramble_hello",
+                    text: app.text(isDone ? "daily.come" : "daily.text"),
+                    title: app.text("daily.title")
+                ) {
+                    streaks
+                    DailyCalendarGrid(month: month, monthName: monthName, week: app.text.list("daily.week"))
+                    if asksReminder {
+                        reminderQuestion
+                    } else {
+                        footer(isDone: isDone)
                     }
                 }
                 .padding(.horizontal, palette.side)
-                .padding(.bottom, 24)
+                .padding(.bottom, 12)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .onAppear(perform: appear)
     }
@@ -73,8 +69,7 @@ struct DailyScreen: View {
     @ViewBuilder
     private func footer(isDone: Bool) -> some View {
         let palette = MetaPalette(theme: theme)
-        let spec = todaySpec
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image("coin").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
                 Text(app.text("daily.reward", ["n": String(app.rules.dailyCoins)]))
@@ -83,17 +78,13 @@ struct DailyScreen: View {
             }
             .opacity(isDone ? 0.5 : 1)
             .accessibilityElement(children: .combine)
-            Text(app.text(spec.k > 1 ? "daily.board.two" : "daily.board", ["n": String(spec.n)]))
-                .font(theme.font(.body, size: 15))
-                .foregroundStyle(palette.inkSoft)
             if isDone {
                 Button(app.text("daily.done")) {}
                     .buttonStyle(MetaButtonStyle(theme: theme, tone: .paper))
                     .disabled(true)
-                MetaNote(text: app.text("daily.come"))
             } else {
                 Button(app.text("daily.play")) { play() }
-                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 62, fontSize: 26))
+                    .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: SpikyPhone.isShort ? 54 : 62, fontSize: 26))
             }
         }
     }
@@ -158,19 +149,20 @@ private struct DailyStreakTile: View {
         let palette = MetaPalette(theme: theme)
         VStack(spacing: 2) {
             HStack(spacing: 8) {
-                Image(image).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
+                Image(image).resizable().scaledToFit().frame(width: SpikyPhone.isShort ? 28 : 38, height: SpikyPhone.isShort ? 28 : 38).accessibilityHidden(true)
                 Text(String(value))
-                    .font(theme.font(.display, size: 34))
+                    .font(theme.font(.display, size: SpikyPhone.isShort ? 25 : 32))
                     .foregroundStyle(palette.ink)
                     .monospacedDigit()
             }
             Text(label)
-                .font(theme.font(.bodyBold, size: 16))
+                .font(theme.font(.bodyBold, size: SpikyPhone.isShort ? 13 : 15))
                 .foregroundStyle(palette.inkSoft)
-                .lineLimit(2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, SpikyPhone.isShort ? 5 : 8)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(palette.white.opacity(0.7)))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.paperEdge, lineWidth: 2))
@@ -190,15 +182,15 @@ struct DailyCalendarGrid: View {
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
-        VStack(spacing: 8) {
+        VStack(spacing: SpikyPhone.isShort ? 4 : 7) {
             Text(monthName)
-                .font(theme.font(.display, size: 22))
+                .font(theme.font(.display, size: 20))
                 .foregroundStyle(palette.ink)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: columns, spacing: 6) {
+            LazyVGrid(columns: columns, spacing: SpikyPhone.isShort ? 4 : 5) {
                 ForEach(Array(week.enumerated()), id: \.offset) { _, letter in
                     Text(letter)
-                        .font(theme.font(.display, size: 15))
+                        .font(theme.font(.display, size: 13))
                         .foregroundStyle(palette.inkSoft)
                         .accessibilityHidden(true)
                 }
@@ -206,7 +198,7 @@ struct DailyCalendarGrid: View {
                     Color.clear.frame(height: 1).accessibilityHidden(true)
                 }
                 ForEach(month.days, id: \.key) { day in
-                    DailyDayCell(day: day)
+                    DailyDayCell(day: day, height: SpikyPhone.isShort ? 29 : (month.leadingBlanks + month.days.count > 35 ? 32 : 36))
                 }
             }
         }
@@ -217,6 +209,7 @@ private struct DailyDayCell: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
     let day: DailyCalendar.Day
+    let height: CGFloat
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
@@ -226,7 +219,7 @@ private struct DailyDayCell: View {
         ZStack {
             shape.fill(fill(palette))
             if day.isDone {
-                Image(day.stamp.assetName).resizable().scaledToFit().padding(4)
+                Image(day.stamp.assetName).resizable().scaledToFit().padding(3)
             } else {
                 Text(String(day.day))
                     .font(theme.font(.display, size: 16))
@@ -235,7 +228,7 @@ private struct DailyDayCell: View {
                     .lineLimit(1)
             }
         }
-        .aspectRatio(1, contentMode: .fit)
+        .frame(height: height)
         .overlay(shape.strokeBorder(day.isToday ? honey : (day.isDone ? green.opacity(0.6) : palette.paperEdge.opacity(0.6)),
                                     lineWidth: day.isToday ? 3 : 1.5))
         .accessibilityElement(children: .ignore)

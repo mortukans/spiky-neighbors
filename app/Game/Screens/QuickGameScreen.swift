@@ -9,47 +9,43 @@ struct QuickGameScreen: View {
     @State private var options = QuickOptions()
     @State private var runSeed = QuickRunRules.newRunSeed()
     @State private var isLoaded = false
+    @State private var digTask: Task<Void, Never>?
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
         MetaScreenFrame(scene: "scene_pumpkin") {
-            ScrollView {
-                VStack(spacing: 14) {
-                    MetaSpeaker(image: "hog_pip_idle", text: app.text("quick.text"))
-                    MetaSign(title: app.text("quick.title"))
-                    MetaCard {
-                        VStack(spacing: 14) {
-                            sectionTitle(app.text("quick.size"))
-                            sizes
-                            sectionTitle(app.text("quick.level"))
-                            difficulty
-                            MetaSwitchRow(
-                                title: app.text("quick.two"),
-                                subtitle: app.text("quick.two.sub"),
-                                isOn: Binding(
-                                    get: { options.twoPerRow && QuickRunRules.allowsTwoPerRow(size: options.size) },
-                                    set: { value in apply { $0.twoPerRow = value } }
-                                )
-                            )
-                            .disabled(!QuickRunRules.allowsTwoPerRow(size: options.size))
-                            .opacity(QuickRunRules.allowsTwoPerRow(size: options.size) ? 1 : 0.55)
-                            Divider().overlay(palette.paperEdge)
-                            HStack(spacing: 8) {
-                                Image("star_won").resizable().scaledToFit().frame(width: 30, height: 30)
-                                    .accessibilityHidden(true)
-                                Text("\(app.text("quick.best")): \(bestRun)")
-                                    .font(theme.font(.display, size: 20))
-                                    .foregroundStyle(palette.ink)
-                            }
-                            .accessibilityElement(children: .combine)
-                            Button(app.text("quick.start"), action: start)
-                                .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: 62, fontSize: 28))
-                        }
+            ScrollView(showsIndicators: false) {
+                MetaSpeakerPanel(image: "hog_pip_idle", text: app.text("quick.text"), title: app.text("quick.title")) {
+                    sectionTitle(app.text("quick.size"))
+                    sizes
+                    sectionTitle(app.text("quick.level"))
+                    difficulty
+                    MetaSwitchRow(
+                        title: app.text("quick.two"),
+                        subtitle: app.text("quick.two.sub"),
+                        isOn: Binding(
+                            get: { options.twoPerRow && QuickRunRules.allowsTwoPerRow(size: options.size) },
+                            set: { value in apply { $0.twoPerRow = value } }
+                        )
+                    )
+                    .disabled(!QuickRunRules.allowsTwoPerRow(size: options.size))
+                    .opacity(QuickRunRules.allowsTwoPerRow(size: options.size) ? 1 : 0.55)
+                    Divider().overlay(palette.paperEdge)
+                    HStack(spacing: 8) {
+                        Image("star_won").resizable().scaledToFit().frame(width: 30, height: 30)
+                            .accessibilityHidden(true)
+                        Text("\(app.text("quick.best")): \(bestRun)")
+                            .font(theme.font(.display, size: 20))
+                            .foregroundStyle(palette.ink)
                     }
+                    .accessibilityElement(children: .combine)
+                    Button(app.text("quick.start"), action: start)
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: SpikyPhone.isShort ? 56 : 62, fontSize: 28))
                 }
                 .padding(.horizontal, palette.side)
-                .padding(.bottom, 24)
+                .padding(.bottom, 12)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .onAppear(perform: load)
     }
@@ -89,9 +85,7 @@ struct QuickGameScreen: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(
-                            Capsule().fill(isOn ? palette.color("honey", .accent) : Color.clear)
-                        )
+                        .background(SegmentFace(isOn: isOn))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -99,7 +93,7 @@ struct QuickGameScreen: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(palette.woodDark))
+        .background(SegmentTrack())
     }
 
     // MARK: Actions
@@ -121,6 +115,20 @@ struct QuickGameScreen: View {
         app.services.haptics.tap()
         options = copy
         app.services.save.setValue(metaProgress(with: copy), key: MetaProgress.key)
+        dig(after: 0.35)
+    }
+
+    /// Makes the first garden of the current choice in the background (a hard 10 x 10 takes the longest). The short
+    /// wait skips the choices the player only taps through.
+    private func dig(after seconds: Double) {
+        digTask?.cancel()
+        let spec = options.spec
+        let seed = runSeed
+        digTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await QuickBoardCache.shared.prefetch(spec, seed: seed)
+        }
     }
 
     private func metaProgress(with quick: QuickOptions) -> MetaProgress {
@@ -134,9 +142,7 @@ struct QuickGameScreen: View {
         isLoaded = true
         options = (app.services.save.value(MetaProgress.self, key: MetaProgress.key) ?? MetaProgress()).quick.normalized
         // Start digging the first garden of the saved choice now.
-        let spec = options.spec
-        let seed = runSeed
-        Task { await QuickBoardCache.shared.prefetch(spec, seed: seed) }
+        dig(after: 0)
     }
 
     private func start() {
@@ -177,7 +183,9 @@ private struct QuickSizeTile: View {
             }
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 72)
-            .background(shape.fill(isOn ? palette.color("honey", .accent) : palette.white.opacity(0.8)))
+            .background(shape.fill(LinearGradient(
+                colors: isOn ? [SpikyShade.honeyTop, SpikyShade.honeyFace] : [SpikyShade.paperTop, SpikyShade.paperTop],
+                startPoint: .top, endPoint: .bottom)))
             .overlay(shape.strokeBorder(isOn ? palette.color("honeyLip", .accentDark) : palette.paperEdge, lineWidth: 2))
             .contentShape(shape)
         }

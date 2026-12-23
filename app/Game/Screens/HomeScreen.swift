@@ -52,8 +52,8 @@ struct HomeScreen: View {
     private var topBar: some View {
         HStack(spacing: 10) {
             CoinPill(amount: economy.coins) { app.go(.shop) }
+                .layoutPriority(1)
             Spacer(minLength: 4)
-            CountPill(asset: "seed", amount: app.progress.seeds, label: "\(app.progress.seeds.spikyFormatted) \(app.text("win.seeds"))")
             let streak = economy.currentStreak()
             if streak > 0 {
                 CountPill(asset: "can", amount: streak, label: app.text("home.streak", ["n": String(streak)]))

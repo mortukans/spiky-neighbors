@@ -50,6 +50,9 @@ enum ScreenTour {
 
     // MARK: Screens
 
+    /// `-short`: without the pictures that only differ in the board. For the second phone size.
+    private static var isShort: Bool { return ProcessInfo.processInfo.arguments.contains("-short") }
+
     private static func screens(_ app: AppModel) async {
         app.reset(to: .home)
         await pause(1.5)
@@ -57,11 +60,13 @@ enum ScreenTour {
         await open(app, .gardenPath(chapter: 1), "06_garden_path")
 
         await play(app, level: 12, moves: 3, "07_play_first_beds")
-        await play(app, level: 44, moves: 4, "08_play_sleeper")
-        await play(app, level: 67, moves: 4, "09_play_ponds")
-        await play(app, level: 130, moves: 2, "10_play_fog")
-        await play(app, level: 220, moves: 7, "11_play_two_by_two")
-        await play(app, level: 268, moves: 3, "12_play_hose")
+        if !isShort {
+            await play(app, level: 44, moves: 4, "08_play_sleeper")
+            await play(app, level: 67, moves: 4, "09_play_ponds")
+            await play(app, level: 130, moves: 2, "10_play_fog")
+            await play(app, level: 220, moves: 7, "11_play_two_by_two")
+            await play(app, level: 268, moves: 3, "12_play_hose")
+        }
         await play(app, level: 300, moves: 5, "12b_play_last_level")
 
         await play(app, level: 88, moves: 3, nil)
@@ -160,8 +165,10 @@ enum ScreenTour {
         }
         let isFailed = await wait(20) { app.overlay == .fail }
         check("fail panel opens by itself", isFailed)
+        await pause(1.5)
+        await shoot("49_fail_real")
 
-        for target in [PlayTarget.daily(seed: DayClock.seed(for: Date())), .quick(QuickRun(size: 10, difficulty: .hard, seed: 7))] {
+        for target in [PlayTarget.daily(seed: DayClock.seed(for: Date())), .quick(QuickRun(size: isShort ? 7 : 10, difficulty: .hard, seed: 7))] {
             board = nil
             let start = Date()
             app.reset(to: .home)
@@ -169,7 +176,7 @@ enum ScreenTour {
             let isReady = await wait(60) { board != nil }
             check("generated board opens (\(String(format: "%.1f", Date().timeIntervalSince(start))) s)", isReady)
             await pause(1.5)
-            if case .daily = target { await shoot("47_daily_board") } else { await shoot("48_quick_board_10_hard") }
+            if case .daily = target { await shoot("47_daily_board") } else { await shoot("48_quick_board_hard") }
         }
     }
 

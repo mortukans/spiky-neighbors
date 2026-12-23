@@ -28,15 +28,17 @@ struct WinScreen: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
             SpikyOverlayContainer {
-                VStack(spacing: 10) {
+                VStack(spacing: isShort ? 4 : 10) {
                     Text(title)
-                        .font(theme.font(.display, size: theme.typeSize("h1") + 4))
+                        .font(theme.font(.display, size: theme.typeSize("h1") + (isShort ? 0 : 4)))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(theme.paint("white"))
                         .shadow(color: theme.paint("woodDark"), radius: 0, x: 0, y: 3)
                         .shadow(color: theme.paint("ink").opacity(0.5), radius: 4)
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
-                    StarRow(stars: result.stars, size: 78, spacing: 4, animated: true, arched: true)
+                    StarRow(stars: result.stars, size: isShort ? 58 : 78, spacing: 4, animated: true, arched: true)
                     hogs
                     panel
                 }
@@ -48,13 +50,16 @@ struct WinScreen: View {
 
     // MARK: Parts
 
+    /// iPhone SE: everything a little smaller, so the last button is on the screen.
+    private var isShort: Bool { return SpikyPhone.isShort }
+
     private var hogs: some View {
         HStack(alignment: .bottom, spacing: -14) {
             ForEach(Array(cast.enumerated()), id: \.offset) { index, neighbor in
                 Image(neighbor.assetName(.happy))
                     .resizable()
                     .scaledToFit()
-                    .frame(width: index == 1 ? 118 : 100, height: index == 1 ? 118 : 100)
+                    .frame(width: hogSize(index), height: hogSize(index))
                     .offset(y: hogsIn || reduceMotion ? 0 : 40)
                     .opacity(hogsIn ? 1 : 0)
                     .animation(
@@ -67,8 +72,12 @@ struct WinScreen: View {
         .accessibilityHidden(true)
     }
 
+    private func hogSize(_ index: Int) -> CGFloat {
+        return (index == 1 ? 126 : 106) * (isShort ? 0.74 : 1)
+    }
+
     private var panel: some View {
-        SpikyPanel(title: nil) {
+        SpikyPanel(title: nil, spacing: isShort ? 8 : nil) {
             HStack(spacing: 28) {
                 reward(asset: "coin", amount: shownCoins, label: app.text("win.coins"))
                 reward(asset: "seed", amount: result.seeds, label: app.text("win.seeds"))
@@ -90,7 +99,7 @@ struct WinScreen: View {
                 } label: {
                     SpikyButtonLabel(title: app.text("ad.buy"), asset: "noads")
                 }
-                .buttonStyle(SpikyButtonStyle(tone: .plum, height: 46, fontSize: 18))
+                .buttonStyle(SpikyButtonStyle(tone: .plum, height: isShort ? 42 : 46, fontSize: 18))
             }
             if let note = note {
                 Text(note)
@@ -141,7 +150,7 @@ struct WinScreen: View {
                             .foregroundStyle(theme.paint("inkSoft").opacity(0.55))
                     }
                 }
-                .frame(width: 58, height: 58)
+                .frame(width: isShort ? 44 : 58, height: isShort ? 44 : 58)
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(step.movedIn
@@ -153,7 +162,7 @@ struct WinScreen: View {
                     SpikyProgressBar(value: barValue, tone: .green, height: 16)
                 }
             }
-            .padding(12)
+            .padding(isShort ? 8 : 12)
             .background(RoundedRectangle(cornerRadius: theme.corner("card"), style: .continuous).fill(theme.paint("white")))
             .overlay(RoundedRectangle(cornerRadius: theme.corner("card"), style: .continuous).stroke(theme.paint("paper2"), lineWidth: 3))
             .accessibilityElement(children: .combine)
@@ -165,7 +174,7 @@ struct WinScreen: View {
             Button(action: goOn) {
                 SpikyButtonLabel(title: mainTitle)
             }
-            .buttonStyle(SpikyButtonStyle(tone: .green, height: 64, fontSize: 30))
+            .buttonStyle(SpikyButtonStyle(tone: .green, height: isShort ? 56 : 64, fontSize: isShort ? 27 : 30))
             HStack(spacing: 10) {
                 if result.coins > 0 {
                     Button {
@@ -173,15 +182,15 @@ struct WinScreen: View {
                     } label: {
                         SpikyButtonLabel(title: app.text("win.double") + "  +\(result.coins.spikyFormatted)", isAd: true)
                     }
-                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: 54, fontSize: 19))
+                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: isShort ? 48 : 54, fontSize: isShort ? 17 : 19))
                     .disabled(doubled || isBusy)
                 }
                 if case .journey = result.target {
-                    SpikyIconButton(systemImage: "arrow.counterclockwise", label: app.text("win.replay"), tone: .sky, size: 54) {
+                    SpikyIconButton(systemImage: "arrow.counterclockwise", label: app.text("win.replay"), tone: .sky, size: isShort ? 48 : 54) {
                         app.replace(with: .play(result.target))
                     }
                 }
-                SpikyIconButton(systemImage: "house.fill", label: app.text("pause.home"), tone: .wood, size: 54) {
+                SpikyIconButton(systemImage: "house.fill", label: app.text("pause.home"), tone: .wood, size: isShort ? 48 : 54) {
                     app.goHome()
                 }
             }

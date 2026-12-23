@@ -59,7 +59,7 @@ struct GardenPathScreen: View {
                     switchTo(shown - 1)
                 }
                 .disabled(shown <= 1)
-                WoodSign(title: app.text("chapter.\(shown)"), fontSize: theme.typeSize("h3") + 2)
+                WoodSign(title: app.text("chapter.\(shown)"), fontSize: theme.typeSize("h3") + 2, isCompact: true)
                     .frame(maxWidth: .infinity)
                 SpikyIconButton(systemImage: "chevron.right", label: app.text("chapter.\(min(6, shown + 1))"), size: 46) {
                     switchTo(shown + 1)
@@ -148,19 +148,38 @@ private struct PathMap: View {
                         if level <= max(1, app.levels.count) {
                             StoneView(level: level, isChapterOpen: isOpen, meOnRight: point(index).x < width / 2)
                                 .position(point(index))
-                                .id(level)
                         }
                     }
+                    stops
                 }
                 .frame(width: width, height: height)
             }
             .defaultScrollAnchor(.bottom)
             .onAppear {
                 DispatchQueue.main.async {
-                    proxy.scrollTo(focusLevel, anchor: UnitPoint(x: 0.5, y: 0.55))
+                    proxy.scrollTo(Self.stop(focusLevel), anchor: UnitPoint(x: 0.5, y: 0.55))
                 }
             }
         }
+    }
+
+    /// Invisible rows, one per stone, to scroll to. A view placed with `.position` fills the whole map, so the stones
+    /// themselves cannot be scroll targets: the path always opened in its middle.
+    private var stops: some View {
+        VStack(spacing: 0) {
+            ForEach((0..<count).reversed(), id: \.self) { index in
+                Color.clear
+                    .frame(width: 1, height: step)
+                    .id(Self.stop(firstLevel + index))
+            }
+        }
+        .padding(.top, point(count - 1).y - step / 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static func stop(_ level: Int) -> String {
+        return "stop.\(level)"
     }
 
     private var tiles: some View {

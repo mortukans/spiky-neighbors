@@ -22,21 +22,26 @@ struct MyGardenScreen: View {
     }
 
     var body: some View {
-        let palette = MetaPalette(theme: theme)
         GeometryReader { geometry in
-            let sheetHeight = min(max(270, geometry.size.height * 0.40), 380)
-            VStack(spacing: 0) {
-                header
-                lawn
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                sheet
-                    .frame(height: sheetHeight)
+            // The picture and the lawn use the whole screen, also under the status bar, so everybody stands on the grass.
+            let insets = geometry.safeAreaInsets
+            let screen = CGSize(width: geometry.size.width, height: geometry.size.height + insets.top + insets.bottom)
+            let sheetHeight: CGFloat = 284 + (note == nil ? 0 : 28)
+            ZStack(alignment: .top) {
+                lawn(screen: screen, sheetTop: screen.height - insets.bottom - sheetHeight)
+                    .frame(width: screen.width, height: screen.height)
+                    .offset(y: -insets.top)
+                VStack(spacing: 0) {
+                    MetaTopBar(title: app.text("garden.title"))
+                    Spacer(minLength: 0)
+                    sheet
+                        .frame(height: sheetHeight)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
         }
-        .background {
-            Image("scene_garden").resizable().scaledToFill().ignoresSafeArea().accessibilityHidden(true)
-        }
-        .background(palette.paper.ignoresSafeArea())
+        .background { SceneBackground(asset: "scene_garden") }
         .metaAnnounce(note)
         .onDisappear { lineTask?.cancel() }
     }
@@ -51,46 +56,53 @@ struct MyGardenScreen: View {
         return reduceMotion || app.progress.lessMotion
     }
 
-    // MARK: Top
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            MetaRoundButton(symbol: "chevron.left", label: app.text("common.back")) { app.back() }
-            Spacer(minLength: 0)
-            MetaSign(title: app.text("garden.title"))
-            Spacer(minLength: 0)
-            MetaCoinPill(coins: economy.coins, label: app.text("common.coins")) { app.go(.shop) }
-        }
-        .padding(.horizontal, MetaPalette(theme: theme).side)
-        .padding(.top, 8)
-    }
-
     // MARK: Lawn
 
     /// Everybody who moved in and the decor that is owned, drawn back to front.
-    private var lawn: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
-            let things = lawnThings
-            ZStack(alignment: .topLeading) {
-                ForEach(things) { thing in
-                    lawnView(thing, in: size)
-                }
-                if let speaker = speaker, let index = movedIn.firstIndex(of: speaker),
-                   index < GardenCatalog.spots.count {
-                    let spot = GardenCatalog.spots[index]
-                    MetaBubble(text: line)
-                        .frame(maxWidth: min(240, size.width * 0.6))
-                        .position(
-                            x: min(max(size.width * CGFloat(spot.x), 120), size.width - 120),
-                            y: max(30, size.height * lawnY(spot.y) - size.width * 0.24)
-                        )
-                        .transition(.opacity)
-                        .accessibilityHidden(true)
-                }
+    private func lawn(screen: CGSize, sheetTop: CGFloat) -> some View {
+        let field = Lawn(screen: screen, sheetTop: sheetTop)
+        return ZStack(alignment: .topLeading) {
+            ForEach(lawnThings) { thing in
+                lawnView(thing, on: field)
+            }
+            if let speaker = speaker, let index = movedIn.firstIndex(of: speaker), index < GardenCatalog.spots.count {
+                let spot = GardenCatalog.spots[index]
+                let height = field.neighborWidth * CGFloat(GardenCatalog.neighborScale(y: spot.y))
+                MetaBubble(text: line)
+                    .frame(maxWidth: min(240, screen.width * 0.6))
+                    .position(
+                        x: min(max(screen.width * CGFloat(spot.x), 124), screen.width - 124),
+                        y: field.y(spot.y) - height - 26
+                    )
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
-        .clipped()
+        .frame(width: screen.width, height: screen.height)
+    }
+
+    /// Where things stand. The spots are fractions of the prototype's screen, which shows the whole picture; on a
+    /// wider phone the picture is cropped and the sheet starts higher, so the feet are spread between the same line in
+    /// the picture (0.31, behind the fence) and the top of the sheet.
+    private struct Lawn {
+        let screen: CGSize
+        let sheetTop: CGFloat
+
+        func y(_ spot: Double) -> CGFloat {
+            // SceneBackground fills the width and centres the picture, so the prototype's screen is centred on this one.
+            let prototypeHeight = screen.width * 852 / 393
+            let first = 0.31 * prototypeHeight + (screen.height - prototypeHeight) / 2
+            let last = sheetTop - 12
+            let part = CGFloat((spot - 0.31) / (0.645 - 0.31))
+            return first + (last - first) * part
+        }
+
+        /// 112 and 104 pt on the prototype's 393 pt screen, smaller where the lawn is short.
+        var neighborWidth: CGFloat { return unit * 0.285 }
+        var decorWidth: CGFloat { return unit * 0.265 }
+
+        private var unit: CGFloat { return min(screen.width, (sheetTop - y(0.31)) * 1.38) }
     }
 
     private struct LawnThing: Identifiable {
@@ -115,37 +127,33 @@ struct MyGardenScreen: View {
         return things.sorted { $0.y < $1.y }
     }
 
-    /// The spots are percent of the full prototype screen; the lawn here starts below the header and ends above the
-    /// sheet, so y is stretched from the 0.28...0.70 band of the prototype to the whole lawn.
-    private func lawnY(_ y: Double) -> CGFloat {
-        return CGFloat(min(0.95, max(0.12, (y - 0.24) / 0.46)))
-    }
-
     @ViewBuilder
-    private func lawnView(_ thing: LawnThing, in size: CGSize) -> some View {
-        let unit = min(size.width, size.height * 0.9)
+    private func lawnView(_ thing: LawnThing, on field: Lawn) -> some View {
+        let x = field.screen.width * CGFloat(thing.x)
         if let neighbor = thing.neighbor {
-            let scale = CGFloat(GardenCatalog.neighborScale(y: thing.y))
-            let width = unit * 0.23 * scale
+            let width = field.neighborWidth * CGFloat(GardenCatalog.neighborScale(y: thing.y))
             Button {
                 pet(neighbor)
             } label: {
                 Image(hopping == neighbor ? neighbor.assetName(.happy) : neighbor.assetName(.idle))
                     .resizable().scaledToFit()
                     .frame(width: width, height: width)
+                    .shadow(color: .black.opacity(0.28), radius: 3, y: 6)
                     .offset(y: hopping == neighbor && !isCalm ? -width * 0.22 : 0)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
-            .position(x: size.width * CGFloat(thing.x), y: size.height * lawnY(thing.y) - width / 2)
+            .position(x: x, y: field.y(thing.y) - width * 0.32)
             .accessibilityLabel(app.text(neighbor.nameKey))
             .accessibilityHint(app.text(neighbor.lineKey))
         } else if let decor = thing.decor {
-            let scale = CGFloat(GardenCatalog.decorScale(y: thing.y))
-            let width = unit * 0.2 * scale
+            // `thing.y` is 3 % higher than the spot, only for the drawing order.
+            let y = thing.y + 0.03
+            let width = field.decorWidth * CGFloat(GardenCatalog.decorScale(y: y))
             Image(decor.assetName).resizable().scaledToFit()
                 .frame(width: width, height: width)
-                .position(x: size.width * CGFloat(thing.x), y: size.height * lawnY(thing.y) - width / 2)
+                .shadow(color: .black.opacity(0.28), radius: 3, y: 6)
+                .position(x: x, y: field.y(y) - width * 0.4)
                 .accessibilityLabel(app.text(decor.nameKey))
                 .allowsHitTesting(false)
         }
@@ -194,7 +202,12 @@ struct MyGardenScreen: View {
         .frame(maxWidth: .infinity)
         .background(
             UnevenRoundedRectangle(topLeadingRadius: palette.panelRadius, topTrailingRadius: palette.panelRadius, style: .continuous)
-                .fill(palette.paper)
+                .fill(LinearGradient(colors: [palette.paper, palette.paper2], startPoint: .top, endPoint: .bottom))
+                .overlay(alignment: .top) {
+                    UnevenRoundedRectangle(topLeadingRadius: palette.panelRadius, topTrailingRadius: palette.panelRadius, style: .continuous)
+                        .stroke(SpikyShade.paperTop, lineWidth: 4)
+                }
+                .shadow(color: .black.opacity(0.25), radius: 10, y: -5)
                 .ignoresSafeArea(edges: .bottom)
         )
     }
@@ -215,7 +228,7 @@ struct MyGardenScreen: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Capsule().fill(isOn ? palette.color("honey", .accent) : Color.clear))
+                        .background(SegmentFace(isOn: isOn))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -223,7 +236,7 @@ struct MyGardenScreen: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(palette.woodDark))
+        .background(SegmentTrack())
     }
 
     private var progressRow: some View {
@@ -269,6 +282,7 @@ struct MyGardenScreen: View {
             }
             .padding(.vertical, 4)
         }
+        .scrollClipDisabled()
     }
 
     private var decorCards: some View {
@@ -285,6 +299,7 @@ struct MyGardenScreen: View {
             }
             .padding(.vertical, 4)
         }
+        .scrollClipDisabled()
     }
 
     private func buy(_ decor: Decor) {
@@ -307,6 +322,28 @@ struct MyGardenScreen: View {
     }
 }
 
+/// The face of a card in the sheet (.hc in style.css): green for somebody who moved in, sand while locked, lilac for
+/// the pass, cream for decor.
+private struct GardenCardFace: View {
+    enum Tone { case home, locked, pass, decor }
+    let tone: Tone
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let colors: (UInt32, UInt32, UInt32)
+        switch tone {
+        case .home: colors = (0xE7F6CB, 0xC4E59C, 0x8FB968)
+        case .locked: colors = (0xF3E6D2, 0xDCC6A6, 0xB39670)
+        case .pass: colors = (0xEADCFF, 0xC7ABFF, 0x8E6BD0)
+        case .decor: colors = (0xFFFDF6, 0xF6DDB2, 0xCFA46E)
+        }
+        return shape
+            .fill(LinearGradient(colors: [SpikyShade.hex(colors.0), SpikyShade.hex(colors.1)], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.inset(by: 1.5).stroke(SpikyShade.paperTop, lineWidth: 3))
+            .background(shape.fill(SpikyShade.hex(colors.2)).offset(y: 4))
+    }
+}
+
 /// One neighbor in the sheet: picture and name, or a lock with the seeds, or a crown for the pass.
 private struct GardenNeighborCard: View {
     @EnvironmentObject private var app: AppModel
@@ -318,7 +355,6 @@ private struct GardenNeighborCard: View {
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
-        let shape = RoundedRectangle(cornerRadius: palette.cardRadius, style: .continuous)
         let isHome = status == .movedIn
         Button(action: action) {
             VStack(spacing: 4) {
@@ -350,8 +386,7 @@ private struct GardenNeighborCard: View {
             }
             .padding(8)
             .frame(width: 118)
-            .background(shape.fill(isHome ? palette.color("greenHi", .success).opacity(0.3) : palette.paper2))
-            .overlay(shape.strokeBorder(palette.paperEdge, lineWidth: 2))
+            .background(GardenCardFace(tone: isHome ? .home : (status == .pass ? .pass : .locked)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility)
@@ -383,7 +418,6 @@ private struct GardenDecorCard: View {
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
-        let shape = RoundedRectangle(cornerRadius: palette.cardRadius, style: .continuous)
         VStack(spacing: 6) {
             Image(decor.assetName).resizable().scaledToFit().frame(width: 80, height: 80)
                 .accessibilityHidden(true)
@@ -395,12 +429,13 @@ private struct GardenDecorCard: View {
                 .multilineTextAlignment(.center)
                 .frame(height: 38)
             if check == .owned {
-                Label(app.text("garden.placed"), systemImage: "checkmark.circle.fill")
-                    .font(theme.font(.bodyBold, size: 13))
-                    .foregroundStyle(palette.color("greenDeep", .success))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 16, weight: .black))
+                    .foregroundStyle(palette.white)
+                    .frame(width: 44, height: 30)
+                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(palette.color("greenLip", .success)))
                     .frame(minHeight: 44)
+                    .accessibilityLabel(app.text("garden.placed"))
             } else {
                 Button(action: buy) {
                     HStack(spacing: 4) {
@@ -414,8 +449,7 @@ private struct GardenDecorCard: View {
         }
         .padding(8)
         .frame(width: 128)
-        .background(shape.fill(check == .owned ? palette.color("greenHi", .success).opacity(0.3) : palette.paper2))
-        .overlay(shape.strokeBorder(palette.paperEdge, lineWidth: 2))
+        .background(GardenCardFace(tone: .decor))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(app.text(decor.nameKey))
     }

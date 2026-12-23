@@ -18,42 +18,38 @@ struct NeighborCardScreen: View {
     }
 
     var body: some View {
-        let palette = MetaPalette(theme: theme)
-        MetaScreenFrame(scene: "scene_garden") {
-            ScrollView {
-                VStack(spacing: 14) {
-                    MetaCard(padding: 20) {
-                        VStack(spacing: 12) {
-                            Button(action: pet) {
-                                Image(isHappy ? neighbor.assetName(.happy) : neighbor.assetName(.idle))
-                                    .resizable().scaledToFit()
-                                    .frame(maxWidth: 240, maxHeight: 240)
-                                    .saturation(status == .movedIn ? 1 : 0.15)
-                                    .scaleEffect(isHappy && !isCalm ? 1.06 : 1)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(app.text(neighbor.nameKey))
-                            .accessibilityHint(app.text(neighbor.lineKey))
-                            Text(app.text(neighbor.nameKey))
-                                .font(theme.font(.display, size: 32))
-                                .foregroundStyle(palette.ink)
-                                .multilineTextAlignment(.center)
-                                .accessibilityAddTraits(.isHeader)
-                            Text(app.text(neighbor.lineKey))
-                                .font(theme.font(.bodyBold, size: 18))
-                                .foregroundStyle(palette.inkSoft)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                            actions
-                            if let note = note {
-                                MetaNote(text: note)
-                            }
-                        }
+        ZStack {
+            SceneBackground(asset: "scene_garden", dim: 0.45)
+            SpikyOverlayContainer {
+                SpikyPanel(title: app.text(neighbor.nameKey), onClose: { app.back() }) {
+                    Button(action: pet) {
+                        Image(isHappy ? neighbor.assetName(.happy) : neighbor.assetName(.idle))
+                            .resizable().scaledToFit()
+                            .frame(height: 210)
+                            .saturation(status == .movedIn ? 1 : 0.15)
+                            .scaleEffect(isHappy && !isCalm ? 1.06 : 1)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .fill(RadialGradient(
+                                        colors: [SpikyShade.hex(0xF3FBE2), SpikyShade.hex(0xCBE8A6)],
+                                        center: .center, startRadius: 10, endRadius: 190
+                                    ))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(app.text(neighbor.nameKey))
+                    .accessibilityHint(app.text(neighbor.lineKey))
+                    Text(app.text(neighbor.lineKey))
+                        .font(theme.font(.bodyBold, size: 18))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    actions
+                    if let note = note {
+                        MetaNote(text: note)
                     }
                 }
-                .padding(.horizontal, palette.side)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
             }
         }
         .disabled(isBusy)

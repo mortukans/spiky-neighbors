@@ -32,10 +32,10 @@ struct NoAdsPassScreen: View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 740
             ZStack(alignment: .topTrailing) {
-                theme.color(.background).ignoresSafeArea()
+                LinearGradient(colors: [theme.paint("paper"), theme.paint("paper2")], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: compact ? 10 : 16) {
-                        hero(compact: compact)
+                    VStack(spacing: compact ? 9 : 12) {
+                        hero(compact: compact, top: geometry.safeAreaInsets.top)
                         titles(compact: compact)
                         benefits(compact: compact)
                         if store.isPass {
@@ -51,6 +51,7 @@ struct NoAdsPassScreen: View {
                     }
                     .padding(.bottom, 12)
                 }
+                .ignoresSafeArea(edges: .top)
                 closeButton
             }
         }
@@ -96,12 +97,13 @@ struct NoAdsPassScreen: View {
         .padding(.top, 8)
     }
 
-    private func hero(compact: Bool) -> some View {
+    /// Full bleed: the picture also fills the strip under the status bar and the Dynamic Island.
+    private func hero(compact: Bool, top: CGFloat) -> some View {
         Image("pass_hero")
             .resizable()
             .scaledToFill()
-            .frame(height: compact ? 150 : 250)
-            .frame(maxWidth: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .frame(height: (compact ? 165 : 215) + top, alignment: compact ? .top : .center)
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 40, bottomTrailingRadius: 40, style: .continuous))
             .accessibilityHidden(true)
     }
@@ -109,10 +111,10 @@ struct NoAdsPassScreen: View {
     private func titles(compact: Bool) -> some View {
         VStack(spacing: 2) {
             Text(app.text("pay.title"))
-                .font(theme.font(.display, size: compact ? 30 : 38))
+                .font(theme.font(.display, size: compact ? 28 : 33))
                 .accessibilityAddTraits(.isHeader)
             Text(app.text("pay.sub"))
-                .font(theme.font(.bodyBold, size: compact ? 15 : 19))
+                .font(theme.font(.bodyBold, size: compact ? 15 : 17))
                 .foregroundStyle(theme.color(.textSoft))
         }
         .foregroundStyle(theme.color(.text))
@@ -125,7 +127,7 @@ struct NoAdsPassScreen: View {
         let rows: [(String, String)] = [
             ("noads", "pay.b1"), ("hint", "pay.b2"), ("coin", "pay.b3"), ("crown", "pay.b4")
         ]
-        return VStack(alignment: .leading, spacing: compact ? 6 : 12) {
+        return VStack(alignment: .leading, spacing: compact ? 5 : 8) {
             ForEach(rows.indices, id: \.self) { index in
                 let icon = rows[index].0
                 let key = rows[index].1
@@ -133,12 +135,13 @@ struct NoAdsPassScreen: View {
                     Image(icon)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: compact ? 26 : 34, height: compact ? 26 : 34)
+                        .frame(width: compact ? 24 : 28, height: compact ? 24 : 28)
                         .accessibilityHidden(true)
                     Text(app.text(key))
-                        .font(theme.font(.bodyBold, size: compact ? 15 : 18))
+                        .font(theme.font(.bodyBold, size: compact ? 15 : 17))
                         .foregroundStyle(theme.color(.text))
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
@@ -203,7 +206,7 @@ struct NoAdsPassScreen: View {
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: theme.radius, style: .continuous)
-                    .fill(isSelected ? green.opacity(0.08) : (theme.color(path: "color.white") ?? .white))
+                    .fill(isSelected ? SpikyShade.hex(0xF3FBE2) : SpikyShade.paperTop)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: theme.radius, style: .continuous)
@@ -239,7 +242,7 @@ struct NoAdsPassScreen: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(GlossyButtonStyle(theme: theme, height: compact ? 56 : 68))
+            .buttonStyle(SpikyButtonStyle(tone: .green, height: compact ? 54 : 62, fontSize: compact ? 24 : 27))
             .disabled(isBusy || store.isPurchasing || store.products[plan.kind] == nil)
 
             Text(termsText)

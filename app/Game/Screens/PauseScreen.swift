@@ -8,7 +8,7 @@ struct PauseScreen: View {
 
     var body: some View {
         SpikyOverlayContainer {
-            SpikyPanel(title: app.text("pause.title"), topper: "hog_bramble_smug", topperHeight: 110) {
+            SpikyPanel(title: app.text("pause.title"), topper: "hog_bramble_smug", topperHeight: 130, onClose: { app.dismissOverlay() }) {
                 VStack(spacing: 8) {
                     Button {
                         app.dismissOverlay()

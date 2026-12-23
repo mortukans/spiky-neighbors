@@ -2,12 +2,13 @@ import SwiftUI
 
 /// White-cream capsule for Coins, seeds, streak, hearts. Numbers in Grandstander 900.
 struct SpikyPill<Content: View>: View {
+    var spacing: CGFloat = 8
     @ViewBuilder let content: () -> Content
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: spacing) {
             content()
         }
         .foregroundStyle(theme.paint("ink"))
@@ -50,6 +51,8 @@ struct CountPill: View {
 /// Coins with the green plus that opens the shop. `onAdd` nil hides the plus (play screen: shown, not tappable).
 struct CoinPill: View {
     let amount: Int
+    /// Smaller, for a top bar that also holds a sign.
+    var isCompact = false
     var onAdd: (() -> Void)?
 
     @Environment(\.theme) private var theme
@@ -71,21 +74,22 @@ struct CoinPill: View {
     }
 
     private func content(showsPlus: Bool) -> some View {
-        SpikyPill {
+        SpikyPill(spacing: isCompact ? 5 : 8) {
             Image("coin")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 32, height: 32)
+                .frame(width: isCompact ? 26 : 32, height: isCompact ? 26 : 32)
+            // Never cut off: a Coins number that ends in dots is useless.
             Text(amount.spikyFormatted)
-                .font(theme.font(.display, size: theme.typeSize("number")))
+                .font(theme.font(.display, size: isCompact ? 18 : theme.typeSize("number") - 2))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .fixedSize()
                 .contentTransition(.numericText())
             if showsPlus {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .font(.system(size: isCompact ? 14 : 16, weight: .black, design: .rounded))
                     .foregroundStyle(theme.paint("white"))
-                    .frame(width: 30, height: 30)
+                    .frame(width: isCompact ? 26 : 30, height: isCompact ? 26 : 30)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.paint("green")))
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.paint("greenLip")).offset(y: 3))
                     .padding(.trailing, -6)

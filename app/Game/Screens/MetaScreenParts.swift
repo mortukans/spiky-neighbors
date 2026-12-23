@@ -1,8 +1,7 @@
 import SwiftUI
 
 // Small building blocks of the meta screens (Daily Garden, Quick Game, Run over, My Garden, neighbor card, shop,
-// gift, settings). Prefixed "Meta" so they never clash with the shared UI kit in Game/UI. Once that kit is on main,
-// these can be swapped for it one by one.
+// gift, settings). Buttons, signs, pills and cards draw with the shared kit in Game/UI, so every screen looks the same.
 
 /// A token colour from tokens.json ("color.green"), with a kit colour as the fallback.
 struct MetaPalette {
@@ -35,58 +34,31 @@ struct MetaPalette {
 enum MetaButtonTone {
     case green, honey, wood, sky, plum, paper
 
-    func colors(_ palette: MetaPalette) -> (face: Color, lip: Color, text: Color) {
+    var shared: SpikyTone {
         switch self {
-        case .green: return (palette.color("green", .accent), palette.color("greenLip", .accentDark), palette.white)
-        case .honey: return (palette.color("honey", .accent), palette.color("honeyLip", .accentDark), palette.ink)
-        case .wood: return (palette.wood, palette.woodDark, palette.white)
-        case .sky: return (palette.color("sky", .accent), palette.color("skyLip", .accentDark), palette.white)
-        case .plum: return (palette.color("plum", .accent), palette.color("plumLip", .accentDark), palette.white)
-        case .paper: return (palette.paper, palette.paperEdge, palette.ink)
+        case .green: return .green
+        case .honey: return .honey
+        case .wood: return .wood
+        case .sky: return .sky
+        case .plum: return .plum
+        case .paper: return .paper
         }
     }
 }
 
 struct MetaButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) var isEnabled
     let theme: Theme
     var tone: MetaButtonTone = .green
     var height: CGFloat = 56
     var fontSize: CGFloat = 22
 
     func makeBody(configuration: Configuration) -> some View {
-        let palette = MetaPalette(theme: theme)
-        let colors = tone.colors(palette)
-        let shape = RoundedRectangle(cornerRadius: min(palette.buttonRadius, height / 2), style: .continuous)
-        let isDown = configuration.isPressed
-        return configuration.label
-            .font(theme.font(.display, size: fontSize))
-            .foregroundStyle(colors.text)
-            .multilineTextAlignment(.center)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: height)
-            .background(
-                shape.fill(colors.face)
-                    .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.28))
-                            .frame(height: 6)
-                            .padding(.horizontal, 22)
-                            .padding(.top, 6)
-                    }
-            )
-            .offset(y: isDown ? 5 : 0)
-            .background(shape.fill(colors.lip).offset(y: 5))
-            .padding(.bottom, 5)
-            .opacity(isEnabled ? 1 : 0.5)
-            .animation(.easeOut(duration: 0.08), value: isDown)
-            .contentShape(Rectangle())
+        return SpikyButtonStyle(tone: tone.shared, height: height, fontSize: fontSize)
+            .makeBody(configuration: configuration)
     }
 }
 
-/// Paper card with a soft edge, the base of every panel.
+/// Paper card with a warm lip, the base of the shop and settings cards.
 struct MetaCard<Content: View>: View {
     @Environment(\.theme) var theme
     var padding: CGFloat = 16
@@ -99,94 +71,15 @@ struct MetaCard<Content: View>: View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity)
-            .background(shape.fill(fill ?? palette.paper))
-            .overlay(shape.strokeBorder(palette.paperEdge, lineWidth: 2))
-    }
-}
-
-/// Wooden sign with the screen title.
-struct MetaSign: View {
-    @Environment(\.theme) var theme
-    let title: String
-
-    var body: some View {
-        let palette = MetaPalette(theme: theme)
-        Text(title)
-            .font(theme.font(.display, size: 26))
-            .foregroundStyle(palette.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 8)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.wood)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.woodDark).offset(y: 5))
+                shape.fill(LinearGradient(
+                    colors: [fill ?? SpikyShade.paperTop, fill ?? palette.paper2],
+                    startPoint: .top, endPoint: .bottom
+                ))
+                .overlay(shape.inset(by: 1.5).stroke(palette.white.opacity(0.9), lineWidth: 3))
             )
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// Round paper button with an SF Symbol, 56 pt (back, close).
-struct MetaRoundButton: View {
-    @Environment(\.theme) var theme
-    let symbol: String
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        let palette = MetaPalette(theme: theme)
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 22, weight: .black))
-                .foregroundStyle(palette.ink)
-                .frame(width: 52, height: 52)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.paper))
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.paperEdge).offset(y: 4))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// Coins in the top right corner. `onAdd` shows the green plus that opens the shop.
-struct MetaCoinPill: View {
-    @Environment(\.theme) var theme
-    let coins: Int
-    var label: String
-    var onAdd: (() -> Void)?
-
-    var body: some View {
-        let palette = MetaPalette(theme: theme)
-        HStack(spacing: 6) {
-            Image("coin").resizable().scaledToFit().frame(width: 28, height: 28)
-                .accessibilityHidden(true)
-            Text(coins.formatted())
-                .font(theme.font(.display, size: 20))
-                .foregroundStyle(palette.ink)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if let onAdd = onAdd {
-                Button(action: onAdd) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .black))
-                        .foregroundStyle(palette.white)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(palette.color("green", .accent)))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(GameText.shared("home.shop"))
-            }
-        }
-        .padding(.leading, 10)
-        .padding(.trailing, onAdd == nil ? 14 : 2)
-        .frame(minHeight: 48)
-        .background(Capsule().fill(palette.paper))
-        .background(Capsule().fill(palette.paperEdge).offset(y: 4))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(coins) \(label)")
+            .background(shape.fill(SpikyShade.cardLip).offset(y: 5))
+            .padding(.bottom, 5)
     }
 }
 
@@ -194,6 +87,7 @@ struct MetaCoinPill: View {
 struct MetaBubble: View {
     @Environment(\.theme) var theme
     let text: String
+    var pointsLeft = false
 
     var body: some View {
         let palette = MetaPalette(theme: theme)
@@ -203,8 +97,18 @@ struct MetaBubble: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(palette.paper))
-            .shadow(color: palette.ink.opacity(0.12), radius: 4, y: 2)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(SpikyShade.paperTop)
+                    .overlay(alignment: pointsLeft ? .leading : .bottom) {
+                        Rectangle()
+                            .fill(SpikyShade.paperTop)
+                            .frame(width: 15, height: 15)
+                            .rotationEffect(.degrees(45))
+                            .offset(x: pointsLeft ? -5 : 0, y: pointsLeft ? 0 : 6)
+                    }
+                    .shadow(color: palette.ink.opacity(0.25), radius: 5, y: 4)
+            )
     }
 }
 
@@ -215,13 +119,92 @@ struct MetaSpeaker: View {
     var size: CGFloat = 110
 
     var body: some View {
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: 8) {
             Image(image).resizable().scaledToFit()
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
-            MetaBubble(text: text)
+            MetaBubble(text: text, pointsLeft: true)
             Spacer(minLength: 0)
         }
+    }
+}
+
+/// A neighbor who stands behind the panel and says one line: Daily Garden and Quick Game (.dhogs in style.css).
+struct MetaSpeakerPanel<Content: View>: View {
+    let image: String
+    let text: String
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let isShort = SpikyPhone.isShort
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 4) {
+                Image(image).resizable().scaledToFit()
+                    .frame(width: isShort ? 112 : 158, height: isShort ? 112 : 158)
+                    .accessibilityHidden(true)
+                MetaBubble(text: text, pointsLeft: true)
+                    .padding(.bottom, isShort ? 34 : 44)
+                Spacer(minLength: 0)
+            }
+            .padding(.bottom, isShort ? -46 : -52)
+            SpikyPanel(title: title, spacing: isShort ? 8 : 12, content: content)
+        }
+        .frame(maxWidth: 420)
+    }
+}
+
+/// Back, optional title sign, Coins. The same on every meta screen.
+struct MetaTopBar: View {
+    @EnvironmentObject var app: AppModel
+    @EnvironmentObject var economy: Economy
+    @Environment(\.theme) var theme
+
+    var title: String?
+    var showsShopPlus = true
+
+    var body: some View {
+        HStack(spacing: 8) {
+            SpikyIconButton(systemImage: "chevron.left", label: app.text("common.back"), size: 50) { app.back() }
+            Spacer(minLength: 0)
+            if let title = title {
+                WoodSign(title: title, fontSize: 23, isCompact: true)
+                Spacer(minLength: 0)
+            }
+            CoinPill(
+                amount: economy.coins,
+                isCompact: title != nil,
+                onAdd: showsShopPlus && app.current != .shop ? { app.go(.shop) } : nil
+            )
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, MetaPalette(theme: theme).side)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+    }
+}
+
+/// The honey face and the dark track of a segmented choice (.seg and .tabs in style.css).
+struct SegmentFace: View {
+    let isOn: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        if isOn {
+            shape
+                .fill(LinearGradient(colors: [SpikyShade.honeyTop, SpikyShade.honeyFace], startPoint: .top, endPoint: .bottom))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1.5))
+                .background(shape.fill(SpikyShade.hex(0xC97A0A)).offset(y: 2))
+        } else {
+            Color.clear
+        }
+    }
+}
+
+struct SegmentTrack: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 19, style: .continuous)
+            .fill(SpikyShade.track.shadow(.inner(color: .black.opacity(0.4), radius: 3, y: 3)))
     }
 }
 
@@ -239,22 +222,7 @@ struct MetaScreenFrame<Content: View>: View {
     var body: some View {
         let palette = MetaPalette(theme: theme)
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                MetaRoundButton(symbol: "chevron.left", label: app.text("common.back")) { app.back() }
-                Spacer(minLength: 0)
-                if let title = title {
-                    MetaSign(title: title)
-                    Spacer(minLength: 0)
-                }
-                MetaCoinPill(
-                    coins: economy.coins,
-                    label: app.text("common.coins"),
-                    onAdd: showsShopPlus && app.current != .shop ? { app.go(.shop) } : nil
-                )
-            }
-            .padding(.horizontal, palette.side)
-            .padding(.top, 8)
-            .padding(.bottom, 6)
+            MetaTopBar(title: title, showsShopPlus: showsShopPlus)
             content()
         }
         .background {

@@ -7,7 +7,7 @@ struct HowToPlayScreen: View {
 
     var body: some View {
         SpikyOverlayContainer {
-            SpikyPanel(title: app.text("rules.title")) {
+            SpikyPanel(title: app.text("rules.title"), onClose: { close() }) {
                 VStack(alignment: .leading, spacing: 12) {
                     rule(1) { RuleGrid(cells: [[0, 1, 0, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, 0, 1, 0]]) }
                     rule(2) { RuleGrid(cells: [[2, 2, 2, 0], [2, 1, 2, 0], [2, 2, 2, 0], [0, 0, 0, 0]]) }
@@ -26,8 +26,12 @@ struct HowToPlayScreen: View {
     private func rule<Picture: View>(_ number: Int, @ViewBuilder picture: () -> Picture) -> some View {
         HStack(spacing: 12) {
             picture()
-                .frame(width: 64, height: 64)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.paint("paper2")))
+                .frame(width: 66, height: 66)
+                .background {
+                    if number <= 2 {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(SpikyShade.hex(0x6B4128))
+                    }
+                }
                 .accessibilityHidden(true)
             Text(app.text("rules.\(number)"))
                 .font(theme.font(.bodyBold, size: theme.typeSize("body") + 1))
@@ -68,15 +72,15 @@ private struct RuleGrid: View {
     private func cell(_ value: Int) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(value == 2 ? theme.paint("coralHi").opacity(0.45) : theme.paint("greenHi").opacity(0.55))
+                .fill(value == 2 ? SpikyShade.hex(0xE08A80) : SpikyShade.hex(0xB5E07A))
             if value == 1 {
                 Image("hog_bramble_idle").resizable().scaledToFit()
             } else if value == 2 {
                 Image(systemName: "xmark")
                     .font(.system(size: 7, weight: .black))
-                    .foregroundStyle(theme.paint("coralLip"))
+                    .foregroundStyle(theme.paint("white"))
             }
         }
-        .frame(width: 12, height: 12)
+        .frame(width: 13, height: 13)
     }
 }
