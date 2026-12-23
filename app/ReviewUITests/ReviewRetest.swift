@@ -246,7 +246,7 @@ extension ReviewBugs {
                 tap("Easy")
             }
             tap("Start", then: 2)
-            guard waitForBoard() else { return host.note("PROBLEM B-040 run \(run) did not open") }
+            guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return host.note("PROBLEM B-040 run \(run) did not open") }
             pause(1)
             let cells = answer(read(), k: 1)
             for _ in 0..<3 { wrong(cells) }
