@@ -183,11 +183,21 @@ class ReviewCase: XCTestCase {
             host.mark("NOT FOUND: button \"\(label)\"")
             return false
         }
-        let frame = button(label).frame
+        guard let target = place(of: button(label)) else {
+            host.mark("GONE: button \"\(label)\"")
+            return false
+        }
         host.mark("tap \"\(label)\"")
-        touch(CGPoint(x: frame.midX, y: frame.midY))
+        touch(target)
         pause(after)
         return true
+    }
+
+    /// The place of an element, or nil when it has gone in the meantime (`.frame` would end the test).
+    func place(of element: XCUIElement) -> CGPoint? {
+        guard let copy = try? element.snapshot() else { return nil }
+        let frame: CGRect = copy.frame
+        return frame.width > 0 ? CGPoint(x: frame.midX, y: frame.midY) : nil
     }
 
     func point(_ place: CGPoint) -> XCUICoordinate {
@@ -369,8 +379,7 @@ class ReviewCase: XCTestCase {
             if button.exists {
                 host.picture("system-alert-\(title.prefix(24).filter { $0.isLetter })")
                 host.mark("system window \"\(title)\": \(name)")
-                let frame = button.frame
-                touch(CGPoint(x: frame.midX, y: frame.midY))
+                if let target = place(of: button) { touch(target) }
                 pause(1)
                 return true
             }
@@ -404,13 +413,12 @@ class ReviewCase: XCTestCase {
         let choice = app.buttons[name].firstMatch
         // The SDK loads the form ahead: invisible, but XCTest already finds it and even calls it touchable.
         // So the picture of the screen decides: the button is blue.
-        guard choice.exists, isBlue(choice.frame), formPictures < 4 else { return false }
+        guard formPictures < 4, choice.exists, let first = try? choice.snapshot().frame, isBlue(first) else { return false }
         pause(1.5)
-        guard choice.exists, isBlue(choice.frame) else { return false }
+        guard let frame = try? choice.snapshot().frame, isBlue(frame) else { return false }
         formPictures += 1
         if formPictures == 1 { host.picture("state-consent-form") }
         host.mark("Google's consent form (EU): \(name)")
-        let frame = choice.frame
         touch(CGPoint(x: frame.midX, y: frame.midY))
         pause(2)
         return true
@@ -436,7 +444,7 @@ class ReviewCase: XCTestCase {
                     host.mark("full-screen ad on the screen (\(adName))")
                     pause(1.5)
                     adPictures += 1
-                    host.picture(adPictures == 1 ? "30_ad_placeholder" : "ad-\(adName)-\(adPictures)")
+                    host.picture(adName == "level 4" ? "30_ad_placeholder" : "ad-\(adName)")
                 }
                 closeAd()
             }
@@ -464,19 +472,22 @@ class ReviewCase: XCTestCase {
 
     private func closeAd() {
         for name in ["Resume video", "Resume Video", "RESUME VIDEO", "Keep watching"] where button(name).exists {
-            button(name).tap()
+            if let target = place(of: button(name)) { touch(target) }
             pause(4)
             return
         }
         // An ad can have several close buttons on top of each other, and only one of them works: try them in turn.
         let names = ["Close Advertisement", "Close", "close", "Close ad", "Close Ad", "Skip", "Skip ad", "Skip Ad", "Done"]
-        let all = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names)).allElementsBoundByIndex
+        // From one frozen copy of the screen: an ad may remove a button at any moment.
         var places: [CGPoint] = []
-        for element in all {
-            let frame: CGRect = element.frame
-            guard frame.width > 0, frame.width < 200, frame.minX >= 0, frame.minY >= 0 else { continue }
-            places.append(CGPoint(x: frame.midX, y: frame.midY))
+        func walk(_ node: XCUIElementSnapshot) {
+            let frame: CGRect = node.frame
+            if names.contains(node.label), frame.width > 0, frame.width < 200, frame.minX >= 0, frame.minY >= 0 {
+                places.append(CGPoint(x: frame.midX, y: frame.midY))
+            }
+            for child in node.children { walk(child) }
         }
+        if let tree = try? app.snapshot() { walk(tree) }
         places.append(CGPoint(x: 366, y: 71))
         places.append(CGPoint(x: 24, y: 71))
         touch(places[closeTries % places.count])
