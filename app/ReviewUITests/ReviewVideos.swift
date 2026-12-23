@@ -185,6 +185,7 @@ final class ReviewVideos: ReviewCase {
         tap("Gift")
         pause(1)
         tap("Take it", then: 2.5)
+        tap("Continue", wait: 3)
         tap("Garden Path", then: 2)
         swipeUp(from: 0.4, to: 0.8)
         host.picture("menu-garden-path-scrolled")

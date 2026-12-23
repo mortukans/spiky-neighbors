@@ -154,6 +154,14 @@ class ReviewCase: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", label, label + ",", label + "  +")).firstMatch
     }
 
+    /// A button, or a link with that name (Terms and Privacy on the pass screen).
+    func control(_ label: String) -> XCUIElement {
+        let normal = button(label)
+        if normal.exists { return normal }
+        let link = app.links[label].firstMatch
+        return link.exists ? link : normal
+    }
+
     func text(_ start: String) -> XCUIElement {
         return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
@@ -161,7 +169,7 @@ class ReviewCase: XCTestCase {
     func waitFor(_ label: String, _ seconds: Double) -> Bool {
         let end = Date().addingTimeInterval(seconds)
         repeat {
-            if button(label).exists { return true }
+            if control(label).exists { return true }
             pause(0.25)
         } while Date() < end
         return false
@@ -183,7 +191,7 @@ class ReviewCase: XCTestCase {
             host.mark("NOT FOUND: button \"\(label)\"")
             return false
         }
-        guard let target = place(of: button(label)) else {
+        guard let target = place(of: control(label)) else {
             host.mark("GONE: button \"\(label)\"")
             return false
         }

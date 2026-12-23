@@ -84,7 +84,8 @@ case "$PART" in
     play ReviewBugs testB008TwoHeartsForOneDoubleTap ;;
   videos-a) play ReviewVideos test01FirstStart test02AdsLevels4To8 test03NewRules test04HardLevel test05FailAndRevive ;;
   videos-b) play ReviewVideos test06Modes test07AllMenus test08Stress test09Performance ;;
-  clips-a) play ReviewBugs testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss ;;
+  clips-a) play ReviewBugs testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
+    play ReviewVideos test07AllMenus ;;
   clips-b) play ReviewBugs testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
   *) say "unknown part $PART"; exit 1 ;;
 esac
