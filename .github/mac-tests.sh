@@ -58,9 +58,16 @@ play() { # class, tests...
   local class=$1; shift
   for t in "$@"; do
     say "$t"
-    perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test-without-building "${BUILD[@]}" -scheme Review -destination "id=$U" \
-      -parallel-testing-enabled NO -only-testing:"ReviewUITests/$class/$t" > "$OUT/logs/uitest-$t.txt" 2>&1
-    local code=$?
+    local code=0 try
+    for try in 1 2 3; do
+      perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test-without-building "${BUILD[@]}" -scheme Review -destination "id=$U" \
+        -parallel-testing-enabled NO -only-testing:"ReviewUITests/$class/$t" > "$OUT/logs/uitest-$t.txt" 2>&1
+      code=$?
+      grep -qE "Test Case .* started" "$OUT/logs/uitest-$t.txt" && break
+      # A fresh simulator may not know the test app yet ("Unknown application display identifier").
+      [ $try = 3 ] && break
+      say "$t did not start (try $try), again in 20 s"; sleep 20
+    done
     grep -E "REVIEW|Test Case|error:" "$OUT/logs/uitest-$t.txt" | tail -60
     [ $code = 0 ] || { BAD=$((BAD + 1)); say "$t ended with $code"; }
     # A test that died leaves its recording running.
@@ -69,8 +76,9 @@ play() { # class, tests...
 }
 case "$PART" in
   smoke)
-    xcrun simctl launch "$U" $ID -preview -shot home > /dev/null; sleep 8
-    mkdir -p "$OUT/screens"; xcrun simctl io "$U" screenshot --type=png "$OUT/screens/smoke-home.png" >/dev/null 2>&1
+    xcrun simctl launch "$U" $ID -preview -shot home > /dev/null
+    mkdir -p "$OUT/screens"
+    for s in 8 25; do sleep $((s == 8 ? 8 : 17)); xcrun simctl io "$U" screenshot --type=png "$OUT/screens/smoke-home-${s}s.png" >/dev/null 2>&1; done
     play ReviewBugs testB008TwoHeartsForOneDoubleTap ;;
   videos-a) play ReviewVideos test01FirstStart test02AdsLevels4To8 test03NewRules test04HardLevel test05FailAndRevive ;;
   videos-b) play ReviewVideos test06Modes test07AllMenus test08Stress test09Performance ;;
