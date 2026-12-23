@@ -382,13 +382,31 @@ class ReviewCase: XCTestCase {
     var refusesConsent = false
     private var formPictures = 0
 
+    /// Is the left part of this button, beside its text, Google's blue on the real screen?
+    private func isBlue(_ frame: CGRect) -> Bool {
+        let screen = XCUIScreen.main.screenshot().image
+        guard let image = screen.cgImage, frame.width > 60, screen.size.width > 0 else { return false }
+        let scale = CGFloat(image.width) / screen.size.width
+        let spot = CGRect(x: (frame.minX + 40) * scale, y: frame.midY * scale, width: 1, height: 1)
+        guard let part = image.cropping(to: spot) else { return false }
+        var color: [UInt8] = [0, 0, 0, 0]
+        guard let context = CGContext(
+            data: &color, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return false }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let red = Int(color[0]), green = Int(color[1]), blue = Int(color[2])
+        return red < 70 && green > 70 && green < 140 && blue > 170
+    }
+
     private func answerConsentForm() -> Bool {
         let name = refusesConsent ? "Do not consent" : "Consent"
         let choice = app.buttons[name].firstMatch
-        // The SDK loads the form ahead, invisible but already in the tree: only a form that can be touched counts.
-        guard choice.exists, choice.isHittable, formPictures < 4 else { return false }
+        // The SDK loads the form ahead: invisible, but XCTest already finds it and even calls it touchable.
+        // So the picture of the screen decides: the button is blue.
+        guard choice.exists, isBlue(choice.frame), formPictures < 4 else { return false }
         pause(1.5)
-        guard choice.exists, choice.isHittable else { return false }
+        guard choice.exists, isBlue(choice.frame) else { return false }
         formPictures += 1
         if formPictures == 1 { host.picture("state-consent-form") }
         host.mark("Google's consent form (EU): \(name)")
