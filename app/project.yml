@@ -158,7 +158,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: lv.spikyneighbors.app.tests
 
+  # The review hand-off: plays the app with real touches while the Mac records the screen (Scripts/review-host.sh).
+  ReviewUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ReviewUITests
+      - path: Resources/levels.json
+        buildPhase: resources
+    dependencies:
+      - target: SpikyNeighbors
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: lv.spikyneighbors.app.review
+        TEST_TARGET_NAME: SpikyNeighbors
+
 schemes:
+  Review:
+    build:
+      targets:
+        SpikyNeighbors: all
+        ReviewUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - ReviewUITests
   SpikyNeighbors:
     build:
       targets:

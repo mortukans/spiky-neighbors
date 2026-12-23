@@ -10,7 +10,11 @@ struct SpikyApp: App {
         let isPreview = ProcessInfo.processInfo.arguments.contains("-preview")
         let services = GameServices(mode: isPreview ? .preview : .live, gameSounds: SoundName.spikySounds)
         let levels = loadLevels()
-        return AppModel(services: services, levels: levels, start: playArgument(levels: levels) ?? .splash)
+        let app = AppModel(services: services, levels: levels, start: playArgument(levels: levels) ?? .splash)
+        #if DEBUG
+        ReviewHelper.prepare(app)
+        #endif
+        return app
     }
 
     /// Launch argument `-play <level>`: opens that journey level directly, for QA screenshots (with `-preview`).

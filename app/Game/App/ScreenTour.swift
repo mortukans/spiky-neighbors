@@ -33,6 +33,11 @@ enum ScreenTour {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         await pause(1.0)
+        if let set = ReviewHelper.value("-reviewset") {
+            await ReviewTour.run(set, app)
+            await shoot("END")
+            return
+        }
         await shoot("01_splash")
         app.reset(to: .onboarding)
         for step in 1...3 {
@@ -201,13 +206,13 @@ enum ScreenTour {
         }
     }
 
-    private static func open(_ app: AppModel, _ route: AppRoute, _ name: String) async {
+    static func open(_ app: AppModel, _ route: AppRoute, _ name: String) async {
         app.go(route)
         await pause(1.5)
         await shoot(name)
     }
 
-    private static func overlay(_ app: AppModel, _ route: AppRoute, _ name: String) async {
+    static func overlay(_ app: AppModel, _ route: AppRoute, _ name: String) async {
         app.go(route)
         await pause(1.5)
         await shoot(name)
@@ -235,26 +240,26 @@ enum ScreenTour {
         await shoot(name)
     }
 
-    private static func freeze(_ game: RunningGame, after seconds: Double, _ name: String) async {
+    static func freeze(_ game: RunningGame, after seconds: Double, _ name: String) async {
         await pause(seconds)
         game.scene.speed = 0
         await shoot(name)
         game.scene.speed = 1
     }
 
-    /// Stands still until CI took the picture (it deletes the file), at most 60 s.
-    private static func shoot(_ name: String) async {
+    /// Stands still until CI took the picture (it deletes the file), at most 180 s.
+    static func shoot(_ name: String) async {
         let file = folder.appendingPathComponent("now.txt")
         try? lines.joined(separator: "\n").write(to: folder.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
         try? name.write(to: file, atomically: true, encoding: .utf8)
-        _ = await wait(60) { !FileManager.default.fileExists(atPath: file.path) }
+        _ = await wait(180) { !FileManager.default.fileExists(atPath: file.path) }
     }
 
-    private static func check(_ what: String, _ isGood: Bool) {
+    static func check(_ what: String, _ isGood: Bool) {
         lines.append("\(isGood ? "PASS" : "FAIL") \(what)")
     }
 
-    private static func wait(_ seconds: Double, until isDone: () -> Bool) async -> Bool {
+    static func wait(_ seconds: Double, until isDone: () -> Bool) async -> Bool {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if isDone() { return true }
@@ -263,7 +268,7 @@ enum ScreenTour {
         return isDone()
     }
 
-    private static func pause(_ seconds: Double) async {
+    static func pause(_ seconds: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
     }
 }

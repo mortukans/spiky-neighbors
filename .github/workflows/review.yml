@@ -1,0 +1,137 @@
+name: Review captures
+
+# By hand only: everything the review hand-off needs from a Mac. One build, then the pictures and the recordings
+# are made from that same build. Results: artifacts review-build, review-screens, review-videos-a, review-videos-b.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Mac image
+        default: macos-26
+      screens:
+        description: Take the pictures
+        type: boolean
+        default: true
+      videos_a:
+        description: Tests of the first recording Mac (empty = skip)
+        default: "test01FirstStart test02AdsLevels4To8 test03NewRules test04HardLevel test05FailAndRevive"
+      videos_b:
+        description: Tests of the second recording Mac (empty = skip)
+        default: "test06Modes test07AllMenus test08Stress test09Performance test10Offline"
+
+permissions:
+  contents: read
+
+env:
+  XCODEGEN_VERSION: 2.49.1
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          mkdir -p build/logs; { sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; xcodebuild -version; git rev-parse HEAD; } > build/logs/machine.txt
+      - name: Project
+        run: |
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip" -o /tmp/xcodegen.zip && unzip -q /tmp/xcodegen.zip -d /tmp && /tmp/xcodegen/bin/xcodegen generate || { brew install xcodegen; xcodegen generate; }
+      - name: Clean build for the simulator, with all warnings
+        run: |
+          set -o pipefail
+          xcodebuild clean build-for-testing -project SpikyNeighbors.xcodeproj -scheme Review -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd \
+            ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+            2>&1 | tee build/logs/build.txt | grep -E "error:|BUILD" | sort -u | head -100
+      - name: Pack the build
+        run: tar -czf build/products.tgz -C build/dd/Build Products
+      - uses: actions/upload-artifact@v4
+        with: { name: review-products, path: app/build/products.tgz, retention-days: 3 }
+      - name: All unit tests
+        if: ${{ inputs.screens }}
+        run: |
+          UDID=$(xcrun simctl create unit "iPhone 16e")
+          xcodebuild test -project SpikyNeighbors.xcodeproj -scheme SpikyNeighbors -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd2 CODE_SIGNING_ALLOWED=NO > build/logs/tests.txt 2>&1 || true
+          grep -E "Test Case|Executed|TEST|error:" build/logs/tests.txt | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: review-build, path: app/build/logs/ }
+
+  screens:
+    needs: build
+    if: ${{ inputs.screens }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 150
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"
+      - uses: actions/download-artifact@v4
+        with: { name: review-products, path: app/build }
+      - name: Pictures
+        run: |
+          tar -xzf build/products.tgz -C build
+          APP="$PWD/build/Products/Debug-iphonesimulator/SpikyNeighbors.app"
+          boot() { U=$(xcrun simctl create "$1" "$2") && xcrun simctl boot "$U" && xcrun simctl bootstatus "$U" -b > /dev/null; echo "$U"; }
+          U=$(boot r390 "iPhone 16e")
+          for s in main levels states; do bash Scripts/review-tour.sh "$U" "$APP" build/screens/390 $s; done
+          xcrun simctl ui "$U" content_size accessibility-extra-large
+          bash Scripts/review-tour.sh "$U" "$APP" build/screens/390 bigtext
+          xcrun simctl shutdown "$U"
+          U=$(boot r375 "iPhone SE (3rd generation)"); bash Scripts/review-tour.sh "$U" "$APP" build/screens/375 key; xcrun simctl shutdown "$U"
+          U=$(boot r440 "iPhone 17 Pro Max"); bash Scripts/review-tour.sh "$U" "$APP" build/screens/440 key; xcrun simctl shutdown "$U"
+      - name: Crash reports
+        if: always()
+        run: mkdir -p build/screens/crashes; find ~/Library/Logs/DiagnosticReports -iname "*Spiky*" -exec cp {} build/screens/crashes/ \; ; ls -la build/screens/crashes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: review-screens, path: app/build/screens/ }
+
+  videos:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
+    if: ${{ inputs.videos_a != '' || inputs.videos_b != '' }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 170
+    defaults: { run: { working-directory: app } }
+    env:
+      TESTS: ${{ matrix.part == 'a' && inputs.videos_a || inputs.videos_b }}
+    steps:
+      - if: ${{ env.TESTS != '' }}
+        uses: actions/checkout@v4
+      - if: ${{ env.TESTS != '' }}
+        uses: actions/download-artifact@v4
+        with: { name: review-products, path: app/build }
+      - name: Play and record
+        if: ${{ env.TESTS != '' }}
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"
+          tar -xzf build/products.tgz -C build
+          APP="$PWD/build/Products/Debug-iphonesimulator/SpikyNeighbors.app"; OUT="$PWD/build/out"; mkdir -p "$OUT" /tmp/sn-review/video
+          U=$(xcrun simctl create r390 "iPhone 16e"); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" "$APP"
+          xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'process == "SpikyNeighbors"' > "$OUT/console-raw.txt" 2>&1 & LOG=$!
+          bash Scripts/review-host.sh "$U" "$APP" "$OUT" > "$OUT/host.txt" 2>&1 & HOST=$!
+          RUN=$(ls build/Products/*.xctestrun | head -1)
+          for t in $TESTS; do
+            perl -e 'alarm shift; exec @ARGV' 2100 xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$U" \
+              -parallel-testing-enabled NO -only-testing:"ReviewUITests/ReviewVideos/$t" -resultBundlePath "build/results/$t.xcresult" \
+              > "$OUT/uitest-$t.txt" 2>&1 || true
+            grep -E "REVIEW|Test Case|error:" "$OUT/uitest-$t.txt" | tail -80
+          done
+          touch /tmp/sn-review/quit; wait $HOST; kill $LOG || true
+          sudo pfctl -d 2>/dev/null || true
+      - name: Crash reports
+        if: always()
+        run: mkdir -p build/out/crashes; find ~/Library/Logs/DiagnosticReports -iname "*Spiky*" -exec cp {} build/out/crashes/ \; ; ls -la build/out/crashes build/out/video || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "review-videos-${{ matrix.part }}", path: app/build/out/, if-no-files-found: ignore }
