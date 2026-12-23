@@ -232,12 +232,14 @@ struct PlayScreen: View {
         session.onMove = { [weak director] in director?.notePlay() }
         director.notePlay()
         app.services.haptics.prepare()
-        app.services.analytics.log(.levelStarted(mode: session.mode.rawValue, level: session.level))
     }
 
     /// The board is made. Shows the twist card the first time a twist appears (650 ms later, as the prototype).
     private func boardIsReady(_ model: BoardModel) {
         board = model
+        if app.isNewStart(of: target) {
+            app.services.analytics.log(.levelStarted(mode: session.mode.rawValue, level: session.level, details: details(model)))
+        }
         guard case .journey(let level) = target,
               let intro = app.record(level: level)?.intro, intro != "home",
               !app.progress.seenIntros.contains(intro) else { return }
@@ -254,7 +256,8 @@ struct PlayScreen: View {
         case .won(let stars, _):
             // The board already played the win sound and the success vibration during its celebration.
             app.services.analytics.log(.levelWon(
-                mode: session.mode.rawValue, level: session.level, stars: stars, seconds: session.secondsPlayed))
+                mode: session.mode.rawValue, level: session.level, stars: stars, seconds: session.secondsPlayed,
+                details: board.map { details($0) } ?? [:]))
             guard let model = board else { return }
             // First the save, then the show.
             var result = app.recordWin(target, level: model.level, stars: stars, heartsLeft: model.state.hearts)
@@ -269,6 +272,7 @@ struct PlayScreen: View {
             heldCoins = 0
             withAnimation(.easeOut(duration: 0.3)) { isCurtainDown = false }
         case .failed:
+            app.lostBoardDetails = board.map { details($0) } ?? [:]
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             await untilActive()
             guard case .play(let open) = app.current, open == target, case .failed? = session.report else { return }
@@ -276,6 +280,14 @@ struct PlayScreen: View {
             app.services.haptics.mistake()
             app.go(.fail)
         }
+    }
+
+    /// The fields of GAME-DESIGN 15 for the three level events.
+    private func details(_ model: BoardModel) -> [String: String] {
+        return [
+            "n": String(model.level.n), "k": String(model.level.k), "mistakes": String(model.state.mistakes),
+            "hints": String(model.hintsUsed), "sniffs": String(model.sniffsUsed), "revived": String(session.revives)
+        ]
     }
 
     /// The player may have left the app during the celebration: no ad and no panel behind the Home Screen.

@@ -115,6 +115,9 @@ struct SavedBoard: Codable, Equatable {
     var difficulty: BoardPlan.Difficulty?
     /// Quick Game only: "Keep going" already used in earlier gardens of the run (R01 B-013). Nil in older saves.
     var keepGoingUsed: Int?
+    /// For the statistics (B-044). Nil in older saves.
+    var hintsUsed: Int?
+    var sniffsUsed: Int?
     /// A paid hint was open. It opens again for free (R01 B-012). Nil in older saves.
     var hasOpenHint: Bool?
 

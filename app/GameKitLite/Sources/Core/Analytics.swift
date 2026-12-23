@@ -7,9 +7,10 @@ import os
 enum AnalyticsEvent {
     case appOpened(day: Int)
     case tutorialStep(Int)
-    case levelStarted(mode: String, level: Int)
-    case levelWon(mode: String, level: Int, stars: Int, seconds: Int)
-    case levelFailed(mode: String, level: Int, seconds: Int)
+    /// `details` of the three level events: n, k, mistakes, hints, sniffs, revived. Each game adds what it has.
+    case levelStarted(mode: String, level: Int, details: [String: String] = [:])
+    case levelWon(mode: String, level: Int, stars: Int, seconds: Int, details: [String: String] = [:])
+    case levelFailed(mode: String, level: Int, seconds: Int, details: [String: String] = [:])
     case levelRevived(mode: String, level: Int)
     case endlessFinished(score: Int)
     case dailyFinished(streak: Int)
@@ -69,12 +70,13 @@ enum AnalyticsEvent {
             return ["day": String(day)]
         case .tutorialStep(let step):
             return ["step": String(step)]
-        case .levelStarted(let mode, let level):
-            return ["mode": mode, "level": String(level)]
-        case .levelWon(let mode, let level, let stars, let seconds):
-            return ["mode": mode, "level": String(level), "stars": String(stars), "seconds": String(seconds)]
-        case .levelFailed(let mode, let level, let seconds):
-            return ["mode": mode, "level": String(level), "seconds": String(seconds)]
+        case .levelStarted(let mode, let level, let details):
+            return details.merging(["mode": mode, "level": String(level)]) { _, own in own }
+        case .levelWon(let mode, let level, let stars, let seconds, let details):
+            let own = ["mode": mode, "level": String(level), "stars": String(stars), "seconds": String(seconds)]
+            return details.merging(own) { _, own in own }
+        case .levelFailed(let mode, let level, let seconds, let details):
+            return details.merging(["mode": mode, "level": String(level), "seconds": String(seconds)]) { _, own in own }
         case .levelRevived(let mode, let level):
             return ["mode": mode, "level": String(level)]
         case .endlessFinished(let score):

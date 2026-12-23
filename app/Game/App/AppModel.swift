@@ -20,6 +20,10 @@ final class AppModel: ObservableObject {
     @Published var isFetchingAd = false
     /// Today as "2026-12-22". Changes at midnight and when the app comes back on another day (R01 B-014).
     @Published private(set) var today = DayClock.key(for: Date())
+    /// The board `level_started` was logged for, so a visit to the shop does not count as a new start (B-044).
+    private var startedBoard: PlayTarget?
+    /// n, k, mistakes, hints, sniffs and revives of the board just lost, for `level_failed` (B-044).
+    var lostBoardDetails: [String: String] = [:]
     /// The banner space of the open board, so a purchase in the middle of a level moves nothing (R01 B-039).
     private var bannerSpace: (target: PlayTarget, height: CGFloat)?
     /// The session of the board that is open. Set when a `.play` route opens.
@@ -93,6 +97,13 @@ final class AppModel: ObservableObject {
         bannerSpace = (target, height)
     }
 
+    /// True once for every start of a board: not again after the shop, but again after Start again or a win.
+    func isNewStart(of target: PlayTarget) -> Bool {
+        if let started = startedBoard, started.isSameBoard(as: target) { return false }
+        startedBoard = target
+        return true
+    }
+
     /// The neighbor on the front page. A pass skin goes back to its box when the pass ends (R01 B-017).
     var frontNeighbor: Neighbor {
         let favourite = progress.favourite
@@ -129,6 +140,7 @@ final class AppModel: ObservableObject {
         if case .play(let again) = route, case .play(let open) = current, again.isSameBoard(as: open) {
             // Start again / Try again: the same board starts fresh instead of resuming.
             dropBoard(of: open)
+            startedBoard = nil
         }
         cover = nil
         overlay = nil
@@ -360,6 +372,7 @@ final class AppModel: ObservableObject {
             // A pass skin tried out for one level ("Try for one level" on the neighbor card) leaves after this win.
             progress.tryOut = nil
         }
+        startedBoard = nil
         // On disk at once: closing the app during the celebration must not lose the win (R01 B-002).
         services.save.flush()
         var result = WinResult(target: target, stars: stars, coins: coins, seeds: seeds, heartsLeft: heartsLeft)
@@ -394,7 +407,8 @@ final class AppModel: ObservableObject {
         }
         let session = self.session
         services.analytics.log(.levelFailed(
-            mode: session?.mode.rawValue ?? "journey", level: target.level, seconds: session?.secondsPlayed ?? 0))
+            mode: session?.mode.rawValue ?? "journey", level: target.level, seconds: session?.secondsPlayed ?? 0,
+            details: lostBoardDetails))
         let trigger: AdTrigger
         if case .quick = target {
             trigger = .endlessGameOver

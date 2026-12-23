@@ -142,7 +142,10 @@ struct SpikyBoardView: View {
             isPractice: board.record?.isPractice ?? false,
             hearts: quick?.hearts ?? 3,
             autoPebbles: progress.autoPebbles,
-            resumeFrom: saved?.state
+            resumeFrom: saved?.state,
+            // An open hint is counted again when it opens again.
+            hintsUsed: max(0, (saved?.hintsUsed ?? 0) - (saved?.hasOpenHint == true ? 1 : 0)),
+            sniffsUsed: saved?.sniffsUsed ?? 0
         )
         let fontName = FontRegistry.postScriptName(file: "grandstander-900") ?? "AvenirNext-Heavy"
         let art = BoardArt(displayFontName: fontName)
@@ -210,6 +213,8 @@ struct SpikyBoardView: View {
         case .playing:
             var board = SavedBoard(target: target, level: model.level, state: model.state)
             if let hint = model.openHint, hint.kind != .fix { board.hasOpenHint = true }
+            board.hintsUsed = model.hintsUsed
+            board.sniffsUsed = model.sniffsUsed
             app.saveOpenBoard(board)
         case .lost:
             app.dropBoard(of: target)
