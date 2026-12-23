@@ -145,8 +145,10 @@ struct MetaSpeakerPanel<Content: View>: View {
                     .accessibilityHidden(true)
                 MetaBubble(text: text, pointsLeft: true)
                     .padding(.bottom, isShort ? 54 : 48)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // A row measured too low slides the sign over the neighbor's face.
+            .frame(minHeight: isShort ? 124 : 158)
             .padding(.bottom, isShort ? -46 : -52)
             SpikyPanel(title: title, spacing: isShort ? 8 : 12, content: content)
         }

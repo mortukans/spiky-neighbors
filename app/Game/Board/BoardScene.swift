@@ -740,6 +740,23 @@ final class BoardScene: SKScene {
         }
     }
 
+    /// Gold letters with a dark outline, drawn as one picture: SKLabelNode moves a stroked text off its baseline,
+    /// so two labels never line up. The outline goes first, because a stroke covers half of its own letters.
+    private static func wordTexture(_ word: String, font: UIFont) -> SKTexture {
+        let ink = UIColor(hex: 0x43261A)
+        let outline = NSAttributedString(string: word, attributes: [.font: font, .foregroundColor: ink, .strokeColor: ink, .strokeWidth: -18])
+        let letters = NSAttributedString(string: word, attributes: [.font: font, .foregroundColor: UIColor(hex: 0xFFE27A)])
+        let margin = ceil(font.pointSize * 0.2)
+        let box = letters.size()
+        let size = CGSize(width: ceil(box.width) + margin * 2, height: ceil(box.height) + margin * 2)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            context.cgContext.setLineJoin(.round)
+            outline.draw(at: CGPoint(x: margin, y: margin))
+            letters.draw(at: CGPoint(x: margin, y: margin))
+        }
+        return SKTexture(image: image)
+    }
+
     /// Combo words from the second right hedgehog in a row. 900 ms.
     /// Each step is a little bigger; from the third on sparks fly, and the fifth brings petals.
     func showWord(_ word: String, at cell: Int, step: Int = 1) {
@@ -749,22 +766,7 @@ final class BoardScene: SKScene {
         node.position = CGPoint(x: min(limit, max(-limit, center.x)), y: min(geometry.side / 2 - 40, center.y + geometry.cell * 0.5))
         node.zPosition = Layer.words
         let size = max(22, min(30, geometry.side * 0.07)) * (0.92 + CGFloat(step) * 0.06)
-        // Two layers: a stroke is drawn over its own letters, so the outline goes behind and the gold on top.
-        let font = UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black)
-        let ink = UIColor(hex: 0x43261A)
-        let layers: [[NSAttributedString.Key: Any]] = [
-            [.font: font, .foregroundColor: ink, .strokeColor: ink, .strokeWidth: -18],
-            [.font: font, .foregroundColor: UIColor(hex: 0xFFE27A)]
-        ]
-        for (index, attributes) in layers.enumerated() {
-            let label = SKLabelNode()
-            label.attributedText = NSAttributedString(string: word, attributes: attributes)
-            // The baseline is the same for both layers; centring each by its own box would shift them.
-            label.verticalAlignmentMode = .baseline
-            label.position = CGPoint(x: 0, y: -font.capHeight / 2)
-            label.zPosition = CGFloat(index)
-            node.addChild(label)
-        }
+        node.addChild(SKSpriteNode(texture: Self.wordTexture(word, font: UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black))))
         board.addChild(node)
         node.setScale(0)
         node.zRotation = isCalm ? 0 : -0.06

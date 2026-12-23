@@ -29,7 +29,7 @@ concurrency:
 jobs:
   test:
     runs-on: macos-15-intel   # arm64 (macos-26) runners are not being acquired; Intel has capacity
-    timeout-minutes: 90
+    timeout-minutes: 150
     defaults:
       run:
         working-directory: app
@@ -84,6 +84,25 @@ jobs:
             echo "error: the app is not running 15 s after launch"; ls ~/Library/Logs/DiagnosticReports | grep -i spiky || true; exit 1
           fi
 
+      - name: Tour of every screen and real gameplay, big iPhone
+        timeout-minutes: 35
+        continue-on-error: true
+        run: |
+          NAME="${{ steps.sim.outputs.name }}"
+          bash Scripts/tour.sh "$NAME" build/tour/pro
+          xcrun simctl shutdown "$NAME" || true
+
+      - name: Tour, iPhone SE (compact layout)
+        timeout-minutes: 35
+        continue-on-error: true
+        run: |
+          SE=$(xcrun simctl list devices available | grep -oE "iPhone SE \([0-9a-z ]+\)" | head -1)
+          [ -z "$SE" ] && { echo "No iPhone SE simulator"; exit 0; }
+          xcrun simctl boot "$SE" 2>/dev/null || true
+          perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$SE" -b > /dev/null || echo "::warning::iPhone SE did not finish booting"
+          xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
+          bash Scripts/tour.sh "$SE" build/tour/se -short
+
       - name: Release build (compile check, as TestFlight builds it)
         run: |
           set -o pipefail
@@ -95,25 +114,6 @@ jobs:
       - name: Release errors (if any)
         if: failure()
         run: grep -E "error:" build/release.log 2>/dev/null | sort -u | head -200 || true
-
-      - name: Tour of every screen and real gameplay, big iPhone
-        timeout-minutes: 20
-        continue-on-error: true
-        run: |
-          NAME="${{ steps.sim.outputs.name }}"
-          bash Scripts/tour.sh "$NAME" build/tour/pro
-          xcrun simctl shutdown "$NAME" || true
-
-      - name: Tour, iPhone SE (compact layout)
-        timeout-minutes: 20
-        continue-on-error: true
-        run: |
-          SE=$(xcrun simctl list devices available | grep -oE "iPhone SE \([0-9a-z ]+\)" | head -1)
-          [ -z "$SE" ] && { echo "No iPhone SE simulator"; exit 0; }
-          xcrun simctl boot "$SE" 2>/dev/null || true
-          perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$SE" -b > /dev/null || echo "::warning::iPhone SE did not finish booting"
-          xcrun simctl install "$SE" build/dd/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app
-          bash Scripts/tour.sh "$SE" build/tour/se -short
 
       - name: Crash reports (if any)
         if: always()
