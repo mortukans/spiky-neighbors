@@ -14,13 +14,47 @@ struct SpikyProgress: Codable, Equatable {
     var lessMotion: Bool = false
     var strongLines: Bool = false
     var bestStreak: Int = 0
-    /// The board that was open when the app closed, so the player can go on where they stopped.
-    var openBoard: SavedBoard?
+    /// Half-finished boards, the last one played at the end (R01 B-011). One Quick Game run, one Daily Garden,
+    /// and the last few journey levels.
+    var boards: [SavedBoard] = []
+    /// A Quick Game run that was left between two gardens (R01 B-005): the garden that comes next.
+    var nextRun: QuickRun?
+    /// Best run before the run that is going on now, so "New best run!" is still right at its end.
+    var quickBestBefore: Int = 0
+
+    static let maxJourneyBoards = 5
+
+    /// The board that was open last. Setting nil forgets all of them.
+    var openBoard: SavedBoard? {
+        get { return boards.last }
+        set {
+            if let board = newValue {
+                keep(board)
+            } else {
+                boards = []
+                nextRun = nil
+            }
+        }
+    }
+
+    mutating func keep(_ board: SavedBoard) {
+        boards.removeAll { old in
+            guard old.kind == board.kind else { return false }
+            return board.kind != .journey || old.number == board.number
+        }
+        boards.append(board)
+        while boards.filter({ $0.kind == .journey }).count > SpikyProgress.maxJourneyBoards,
+              let oldest = boards.firstIndex(where: { $0.kind == .journey }) {
+            boards.remove(at: oldest)
+        }
+        if board.kind == .quick { nextRun = nil }
+    }
 
     init() {}
 
     private enum Keys: String, CodingKey {
         case seeds, sniffs, decor, favourite, tryOut, seenIntros, autoPebbles, lessMotion, strongLines, bestStreak, openBoard
+        case boards, nextRun, quickBestBefore
     }
 
     /// Missing keys get their default, so old saves keep working when a field is added. Add new fields here too.
@@ -37,7 +71,11 @@ struct SpikyProgress: Codable, Equatable {
         lessMotion = try box.decodeIfPresent(Bool.self, forKey: .lessMotion) ?? start.lessMotion
         strongLines = try box.decodeIfPresent(Bool.self, forKey: .strongLines) ?? start.strongLines
         bestStreak = try box.decodeIfPresent(Int.self, forKey: .bestStreak) ?? start.bestStreak
-        openBoard = try? box.decodeIfPresent(SavedBoard.self, forKey: .openBoard)
+        boards = (try? box.decodeIfPresent([SavedBoard].self, forKey: .boards)) ?? []
+        // Saves of version 0.1 had one board for everything.
+        if boards.isEmpty, let old = try? box.decodeIfPresent(SavedBoard.self, forKey: .openBoard) { boards = [old] }
+        nextRun = try? box.decodeIfPresent(QuickRun.self, forKey: .nextRun)
+        quickBestBefore = try box.decodeIfPresent(Int.self, forKey: .quickBestBefore) ?? start.quickBestBefore
     }
 
     func encode(to encoder: Encoder) throws {
@@ -52,7 +90,9 @@ struct SpikyProgress: Codable, Equatable {
         try box.encode(lessMotion, forKey: .lessMotion)
         try box.encode(strongLines, forKey: .strongLines)
         try box.encode(bestStreak, forKey: .bestStreak)
-        try box.encodeIfPresent(openBoard, forKey: .openBoard)
+        try box.encode(boards, forKey: .boards)
+        try box.encodeIfPresent(nextRun, forKey: .nextRun)
+        try box.encode(quickBestBefore, forKey: .quickBestBefore)
     }
 }
 
@@ -73,6 +113,10 @@ struct SavedBoard: Codable, Equatable {
     var revives: Int
     /// Quick Game only: the run's difficulty, so a resumed run goes on with the same gardens. Nil in older saves.
     var difficulty: BoardPlan.Difficulty?
+    /// Quick Game only: "Keep going" already used in earlier gardens of the run (R01 B-013). Nil in older saves.
+    var keepGoingUsed: Int?
+    /// A paid hint was open. It opens again for free (R01 B-012). Nil in older saves.
+    var hasOpenHint: Bool?
 
     init(kind: Kind, number: Int, garden: Int = 1, level: SpikyLevel, state: BoardState) {
         self.kind = kind

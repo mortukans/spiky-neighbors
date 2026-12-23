@@ -89,6 +89,9 @@ struct BramblePeek: View {
             .resizable()
             .scaledToFit()
             .frame(width: width, height: width)
+            // One face at a time. Cross-fading two pictures made him half see-through (R01 B-049).
+            .contentTransition(.identity)
+            .animation(nil, value: coach.face)
             .modifier(Breathing(isOn: !isCalm))
             .keyframeAnimator(initialValue: Squash(), trigger: coach.bounce) { content, value in
                 content
@@ -130,9 +133,9 @@ struct BramblePeek: View {
                 // A frame without height, so the bubble grows upwards from his leaf and never covers his face.
                 // A little to the left: the Coins stay readable.
                 PlaySpeechBubble(text: line, size: 15)
-                    .frame(width: 184)
+                    .frame(width: 168)
                     .frame(height: 0, alignment: .bottom)
-                    .offset(x: -26, y: 16)
+                    .offset(x: -36, y: 16)
                     .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
             }
         }
@@ -187,7 +190,7 @@ struct HeartsPill: View {
         }
         .modifier(LastHeartPulse(isOn: hearts == 1 && !isPractice && !isCalm))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(GameText.shared("play.a11y.hearts", ["n": String(hearts)]))
+        .accessibilityLabel(GameText.shared(hearts == 1 ? "play.a11y.hearts.one" : "play.a11y.hearts", ["n": String(hearts)]))
     }
 }
 
@@ -215,18 +218,21 @@ private struct HeartHalf: View {
     }
 }
 
+/// The same view with and without the pulse. An `if` here built the pill anew in the moment the second heart was lost,
+/// so that heart only turned grey instead of breaking (R01 B-026).
 private struct LastHeartPulse: ViewModifier {
     let isOn: Bool
+    @State private var isBig = false
 
     func body(content: Content) -> some View {
-        if isOn {
-            content.phaseAnimator([false, true]) { view, phase in
-                view.scaleEffect(phase ? 1.06 : 1)
-            } animation: { _ in
-                .easeInOut(duration: 0.5)
+        content
+            .scaleEffect(isBig ? 1.06 : 1)
+            .onChange(of: isOn, initial: true) { _, pulses in
+                if pulses {
+                    withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { isBig = true }
+                } else {
+                    withAnimation(.easeOut(duration: 0.2)) { isBig = false }
+                }
             }
-        } else {
-            content
-        }
     }
 }

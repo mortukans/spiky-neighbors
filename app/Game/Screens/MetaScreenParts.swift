@@ -95,6 +95,7 @@ struct MetaBubble: View {
             .font(theme.font(.display, size: SpikyPhone.isShort ? 15 : 17))
             .foregroundStyle(palette.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
@@ -183,6 +184,8 @@ struct MetaTopBar: View {
         .padding(.horizontal, MetaPalette(theme: theme).side)
         .padding(.top, 4)
         .padding(.bottom, 4)
+        // Three things in one row: more than this and the title reads "Set..." (R01 B-022).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
@@ -233,6 +236,7 @@ struct MetaScreenFrame<Content: View>: View {
                 .accessibilityHidden(true)
         }
         .background(palette.paper.ignoresSafeArea())
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -278,7 +282,38 @@ struct MetaNote: View {
     }
 }
 
+/// A note over the lower edge of the screen, so it is read wherever the player has scrolled to (R01 B-015).
+/// Goes away after 4 seconds or with a tap.
+private struct MetaToast: ViewModifier {
+    @Binding var note: String?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let text = note {
+                    MetaCard(padding: 14) { MetaNote(text: text) }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                        .onTapGesture { note = nil }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: note)
+            .task(id: note) {
+                guard note != nil else { return }
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                if !Task.isCancelled { note = nil }
+            }
+            .metaAnnounce(note)
+    }
+}
+
 extension View {
+    func metaToast(_ note: Binding<String?>) -> some View {
+        return modifier(MetaToast(note: note))
+    }
+
     /// Reads the note to VoiceOver when it appears.
     func metaAnnounce(_ text: String?) -> some View {
         return onChange(of: text) { _, new in

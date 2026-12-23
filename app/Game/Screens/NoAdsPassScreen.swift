@@ -55,6 +55,8 @@ struct NoAdsPassScreen: View {
                 closeButton
             }
         }
+        // Prices and periods must stay readable with large text (R01 B-022).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onAppear {
             app.services.analytics.log(.paywallShown(from: from))
         }
@@ -80,6 +82,7 @@ struct NoAdsPassScreen: View {
 
     private var closeButton: some View {
         Button {
+            SpikyFeedback.press()
             app.back()
         } label: {
             Image(systemName: "xmark")
@@ -93,6 +96,7 @@ struct NoAdsPassScreen: View {
                 )
         }
         .accessibilityLabel(app.text("common.close"))
+        .disabled(isBusy)
         .padding(.trailing, 16)
         .padding(.top, 8)
     }
@@ -166,7 +170,7 @@ struct NoAdsPassScreen: View {
                     Text(app.text(key))
                         .font(theme.font(.bodyBold, size: compact ? 15 : 17))
                         .foregroundStyle(theme.color(.text))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.75)
                     Spacer(minLength: 0)
                 }
@@ -210,7 +214,10 @@ struct NoAdsPassScreen: View {
         let green = theme.color(.success)
         let edge = theme.color(path: "color.paperEdge") ?? theme.color(.card)
         return Button {
+            guard plan != item else { return }
+            SpikyFeedback.press()
             plan = item
+            app.services.analytics.log(.custom(name: "paywall_plan", params: ["plan": item.kind.rawValue]))
         } label: {
             VStack(spacing: 2) {
                 Text(title)
@@ -220,9 +227,9 @@ struct NoAdsPassScreen: View {
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
                 Text(note)
-                    .font(theme.font(.body, size: compact ? 12 : 14))
+                    .font(theme.font(.body, size: compact ? 13 : 14))
                     .foregroundStyle(theme.color(.textSoft))
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.9)
                     .lineLimit(1)
             }
             .foregroundStyle(theme.color(.text))
@@ -272,7 +279,7 @@ struct NoAdsPassScreen: View {
             .disabled(isBusy || store.isPurchasing || store.products[plan.kind] == nil)
 
             Text(termsText)
-                .font(theme.font(.body, size: compact ? 12 : 14))
+                .font(theme.font(.body, size: compact ? 13 : 14))
                 .foregroundStyle(theme.color(.textSoft))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -324,7 +331,7 @@ struct NoAdsPassScreen: View {
             if store.isLoadingProducts {
                 ProgressView()
             } else {
-                Text(app.text("money.offline"))
+                Text(app.text("store.offline"))
                     .font(theme.font(.bodyBold, size: 16))
                     .foregroundStyle(theme.color(.text))
                     .multilineTextAlignment(.center)
@@ -409,8 +416,9 @@ struct NoAdsPassScreen: View {
         if let line = line {
             closesAfterMessage = false
             message = line
-        } else if store.isAdFree {
+        } else if (kind.isPass ? store.isPass : store.hasRemoveAds) && app.isPassOpen {
             // Bought: the banner is gone at once, forced ads stop loading. Back to where the player was.
+            // Asked for this product, not for "no ads" in general: an owner of Remove Ads who cancels stays (B-043).
             app.back()
         }
     }
@@ -420,7 +428,8 @@ struct NoAdsPassScreen: View {
         isBusy = true
         let line = await app.restorePurchases()
         isBusy = false
-        closesAfterMessage = store.isAdFree
+        // Nil: the player closed Apple's sign-in window. Nothing to say, and nothing closes (R01 B-051).
+        closesAfterMessage = store.isAdFree && line != nil
         message = line
     }
 }

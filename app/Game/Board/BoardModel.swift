@@ -98,9 +98,16 @@ final class BoardModel: ObservableObject {
 
     /// First touch on a cell. Returns true when the touch may go on as a drag, and whether the drag removes pebbles.
     func touchDown(_ cell: Int, isSecondTap: Bool) -> (canDrag: Bool, removes: Bool) {
-        guard isOpen, allowedCells?.contains(cell) ?? true else { return (false, false) }
+        guard isOpen else { return (false, false) }
+        // One tap places in Hedgehog mode. A second tap out of habit must not cost a second heart (R01 B-008).
+        if mode == .hedgehog, isSecondTap { return (false, false) }
         if state.cells[cell] == .hedgehog {
             onOutcome?(.petted(neighbor(at: cell)))
+            return (false, false)
+        }
+        if let allowed = allowedCells, !allowed.contains(cell) {
+            // The tutorial waits for another spot: a wiggle and a soft click (R01 B-036).
+            refuse(cell)
             return (false, false)
         }
         if state.cells[cell] == .pond || (autoPebbles && blocked[cell]) {

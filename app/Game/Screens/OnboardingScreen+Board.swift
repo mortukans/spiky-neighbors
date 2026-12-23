@@ -39,7 +39,8 @@ enum TutorialBoards {
         plantSeed: UInt32,
         theme: Theme,
         isCalm: Bool,
-        strongLines: Bool
+        strongLines: Bool,
+        autoPebbles: Bool = false
     ) -> RunningGame {
         let model = BoardModel(
             level: level,
@@ -48,7 +49,7 @@ enum TutorialBoards {
             chapter: chapter,
             isPractice: true,
             hearts: 3,
-            autoPebbles: false
+            autoPebbles: autoPebbles
         )
         let scene = BoardScene(model: model, world: WorldColors(theme: theme, chapter: chapter))
         scene.isCalm = isCalm
@@ -93,7 +94,7 @@ private struct GlowRing: View {
     let height: CGFloat
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {
@@ -150,22 +151,28 @@ private struct TutorialAccessibleBoard: View {
     }
 
     private func label(_ cell: Int) -> String {
+        let text = GameText.shared
         let bed = model.level.beds[cell]
         let bedName: String
         if bed < 0 {
-            bedName = "pond"
+            bedName = text("play.a11y.pond")
         } else if model.fogged[cell] {
-            bedName = "fog"
+            bedName = text("play.a11y.fog")
         } else {
-            bedName = GameText.shared(model.plants[bed].nameKey) + " bed"
+            bedName = text("play.a11y.bed", ["bed": text(model.plants[bed].nameKey)])
         }
         let content: String
         switch model.state.cells[cell] {
-        case .hedgehog: content = "hedgehog"
-        case .pebble: content = "pebble"
-        case .pond: content = "nobody can live here"
-        case .empty: content = model.autoPebbles && model.blocked[cell] ? "taken" : "empty"
+        case .hedgehog: content = text("play.a11y.hog")
+        case .pebble: content = text("play.a11y.pebble")
+        case .pond: content = text("why.pond")
+        case .empty: content = text(model.autoPebbles && model.blocked[cell] ? "play.a11y.taken" : "play.a11y.empty")
         }
-        return "Row \(cell / model.level.n + 1), column \(cell % model.level.n + 1), \(bedName), \(content)"
+        return text("play.a11y.cell", [
+            "r": String(cell / model.level.n + 1),
+            "c": String(cell % model.level.n + 1),
+            "bed": bedName,
+            "what": content
+        ])
     }
 }

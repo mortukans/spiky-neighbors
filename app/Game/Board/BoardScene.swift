@@ -495,8 +495,16 @@ final class BoardScene: SKScene {
         run(.wait(forDuration: 0.3)) { [weak self] in
             guard let self = self else { return }
             self.redrawBase()
+            // A finished bed that was partly in fog lights up as a whole.
+            for bed in Array(self.glowNodes.keys) where self.isFinished(bed) { self.addGlow(bed, isNew: false) }
             for cell in cells {
                 self.pebbleNodes[cell]?.zPosition = Layer.pebbles
+                if self.model.state.cells[cell] == .pebble, let plant = self.plantNodes[cell] {
+                    // Stays out of sight under the pebble, and grows back when the pebble goes.
+                    plant.isHidden = false
+                    plant.alpha = 0
+                    continue
+                }
                 guard self.model.state.cells[cell] == .empty, let plant = self.plantNodes[cell] else { continue }
                 plant.isHidden = false
                 if self.pebbleNodes[cell] == nil {
@@ -761,12 +769,17 @@ final class BoardScene: SKScene {
     /// Each step is a little bigger; from the third on sparks fly, and the fifth brings petals.
     func showWord(_ word: String, at cell: Int, step: Int = 1) {
         let center = geometry.center(cell)
-        let limit = max(0, geometry.side / 2 - 80)
+        let size = max(22, min(30, geometry.side * 0.07)) * (0.92 + CGFloat(step) * 0.06)
+        let picture = SKSpriteNode(texture: Self.wordTexture(word, font: UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black)))
+        // The whole word stays on the board, also at its biggest moment (1.1) and a little turned (R01 B-053).
+        let full = picture.size.width * 1.1
+        let fit = min(1, (geometry.side - 8) / full)
+        picture.setScale(fit)
+        let limit = max(0, (geometry.side - full * fit) / 2 - 4)
         let node = SKNode()
         node.position = CGPoint(x: min(limit, max(-limit, center.x)), y: min(geometry.side / 2 - 40, center.y + geometry.cell * 0.5))
         node.zPosition = Layer.words
-        let size = max(22, min(30, geometry.side * 0.07)) * (0.92 + CGFloat(step) * 0.06)
-        node.addChild(SKSpriteNode(texture: Self.wordTexture(word, font: UIFont(name: displayFontName, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black))))
+        node.addChild(picture)
         board.addChild(node)
         node.setScale(0)
         node.zRotation = isCalm ? 0 : -0.06
@@ -1032,13 +1045,14 @@ final class BoardScene: SKScene {
 
     // MARK: Touches
 
-    /// A second tap counts for the cell of the first tap when it lands within 0.8 cell of its middle, so a slightly
-    /// shifted double tap on a 10 x 10 board on an iPhone SE still moves the hedgehog into the right cell.
+    /// A second tap counts for the cell of the first tap when it lands in it or just over its edge (12 % of a cell,
+    /// about 4 pt on a 10 x 10 board). Further out it is a tap on the next spot (R01 B-010).
     private func cell(for touch: UITouch) -> (cell: Int, isSecond: Bool)? {
         let point = touch.location(in: board)
         if let last = lastTap, touch.timestamp - last.time < 0.28 {
             let center = geometry.center(last.cell)
-            if hypot(point.x - center.x, point.y - center.y) < geometry.cell * 0.8 {
+            let reach = geometry.cell * 0.62
+            if abs(point.x - center.x) < reach, abs(point.y - center.y) < reach {
                 return (last.cell, true)
             }
         }
@@ -1049,7 +1063,8 @@ final class BoardScene: SKScene {
     /// Acts on touch down. The second tap within 280 ms on the same cell moves a hedgehog in.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let hit = cell(for: touch) else { return }
-        lastTap = hit.isSecond ? nil : (cell: hit.cell, time: touch.timestamp)
+        // In Hedgehog mode every quick tap that follows is still the same tap.
+        lastTap = hit.isSecond && model.mode == .pebble ? nil : (cell: hit.cell, time: touch.timestamp)
         if model.isOpen, model.state.cells[hit.cell] == .hedgehog { hop(hit.cell) }
         let result = model.touchDown(hit.cell, isSecondTap: hit.isSecond)
         drag = result.canDrag ? (removes: result.removes, seen: Set([hit.cell])) : nil

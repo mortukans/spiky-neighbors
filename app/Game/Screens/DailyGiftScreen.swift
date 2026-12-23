@@ -7,7 +7,7 @@ struct DailyGiftScreen: View {
     @EnvironmentObject private var economy: Economy
     @EnvironmentObject private var store: Store
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
 
     @State private var note: String?
     @State private var isBusy = false
@@ -41,12 +41,13 @@ struct DailyGiftScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 rewards(factor: 1)
                 if store.isPass {
-                    Text(app.text("gift.pass", ["n": String(app.services.config.values.economy.passDailyCoins)]))
+                    // The 50 Coins are normally paid when the app opens (R01 B-019).
+                    Text(app.text(economy.isPassGiftPaid() ? "gift.pass.paid" : "gift.pass", ["n": String(app.services.config.values.economy.passDailyCoins)]))
                         .font(theme.font(.bodyBold, size: 15))
                         .foregroundStyle(palette.color("plum", .accent))
                 }
                 if let got = got {
-                    Text(app.text("gift.got", ["coins": String(got.coins), "hints": String(got.hints)]))
+                    Text(app.text(got.hints == 1 ? "gift.got.one" : "gift.got", ["coins": String(got.coins), "hints": String(got.hints)]))
                         .font(theme.font(.display, size: 19))
                         .foregroundStyle(palette.color("greenDeep", .success))
                         .multilineTextAlignment(.center)

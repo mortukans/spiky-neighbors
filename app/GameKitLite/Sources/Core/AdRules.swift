@@ -21,7 +21,8 @@ struct AdRules: Codable, Equatable {
 
     var bannerFromLevel: Int = 6
 
-    var appOpenAwaySeconds: Double = 14_400
+    /// Google's app open ads run out after 4 hours, so a loaded one must be used before that (R01 B-007).
+    var appOpenAwaySeconds: Double = 7_200
     /// Day 1 is the install day.
     var appOpenFromDay: Int = 2
 

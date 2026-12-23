@@ -88,7 +88,6 @@ struct GardenPathScreen: View {
     private func switchTo(_ number: Int) {
         let next = min(6, max(1, number))
         guard next != shown else { return }
-        SpikyFeedback.tap(app.services)
         withAnimation(.easeInOut(duration: theme.seconds("screen"))) { shown = next }
     }
 
@@ -264,7 +263,7 @@ private struct StoneView: View {
 
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     @State private var pulse = false
 
     private enum Phase {
@@ -282,7 +281,12 @@ private struct StoneView: View {
         let isHard = record?.isHard ?? false
         let stars = app.stars(level: level)
         let size: CGFloat = state == .now ? 66 : 60
-        let tone: SpikyTone = state == .done ? .green : (state == .now ? .honey : .paper)
+        let tone: SpikyTone = state == .done ? .green : .honey
+        // Closed stones are sand, not white, so the open ones stand out (06_SCREENS/06).
+        let isLater = state == .later
+        let faceTop = isLater ? SpikyShade.hex(0xECE0CE) : tone.top(theme)
+        let faceLow = isLater ? SpikyShade.hex(0xDBCAB4) : tone.face(theme)
+        let edge = isLater ? SpikyShade.hex(0xA58E74) : tone.lip(theme)
         return Button(action: open) {
             ZStack {
                 if isHard { Thorns(color: theme.paint("coralLip")).frame(width: size + 16, height: size + 16) }
@@ -293,11 +297,11 @@ private struct StoneView: View {
                         .scaleEffect(pulse ? 1.08 : 0.96)
                 }
                 Circle()
-                    .fill(tone.lip(theme))
+                    .fill(edge)
                     .frame(width: size, height: size)
                     .offset(y: 5)
                 Circle()
-                    .fill(LinearGradient(colors: [tone.top(theme), tone.face(theme)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [faceTop, faceLow], startPoint: .top, endPoint: .bottom))
                     .frame(width: size, height: size)
                 Text(String(level))
                     .font(theme.font(.display, size: 24))
@@ -314,17 +318,17 @@ private struct StoneView: View {
             .overlay(alignment: .top) {
                 if isHard && state != .done {
                     Text(app.text("common.hard"))
-                        .font(theme.font(.display, size: 12))
+                        .font(theme.font(.display, size: 13))
                         .foregroundStyle(theme.paint("white"))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(theme.paint("coral")))
+                        .background(Capsule().fill(theme.paint("coralLip")))
                         .offset(y: -6)
                 }
             }
             .overlay(alignment: meOnRight ? .trailing : .leading) {
                 if state == .now {
-                    Image(app.progress.favourite.assetName(.idle))
+                    Image(app.frontNeighbor.assetName(.idle))
                         .resizable()
                         .scaledToFit()
                         .frame(width: 70, height: 70)
@@ -355,7 +359,7 @@ private struct StoneView: View {
         switch state {
         case .done: parts.append("\(stars) / 3")
         case .now: parts.append(app.text("home.play"))
-        case .later: parts.append("locked")
+        case .later: parts.append(app.text("map.a11y.locked"))
         }
         return parts.joined(separator: ", ")
     }

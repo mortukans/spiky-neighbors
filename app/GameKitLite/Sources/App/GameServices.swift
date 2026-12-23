@@ -25,6 +25,8 @@ final class GameServices: ObservableObject {
 
     private let gameSounds: [SoundName]
     private var isStarted = false
+    /// The game says when no app open ad may come: on the pass screen and in Settings.
+    var allowsAppOpenAd: () -> Bool = { true }
     private var watchers: Set<AnyCancellable> = []
 
     init(mode: Mode = .live, gameSounds: [SoundName] = []) {
@@ -126,7 +128,8 @@ final class GameServices: ObservableObject {
                 audio.resume()
             }
             Task {
-                await director.appDidBecomeActive()
+                await director.appDidBecomeActive(isAllowed: allowsAppOpenAd())
+                director.ads.refreshExpired()
                 await store.refreshEntitlements()
                 if isStarted { payPassGiftIfDue() }
             }
@@ -144,7 +147,9 @@ final class GameServices: ObservableObject {
 
     /// The consent questions come once the player has finished `consentAfterLevel`, before the first ad is possible.
     func askConsentIfDue(currentLevel: Int?) async {
-        guard director.progressLevel(currentLevel: currentLevel) >= config.values.consentAfterLevel else { return }
+        // Daily Gardens count too, or somebody who only plays those is never asked.
+        let played = max(director.progressLevel(currentLevel: currentLevel), save.data.dailyDoneKeys.count)
+        guard played >= config.values.consentAfterLevel else { return }
         await consent.runFlowIfDue()
     }
 
@@ -155,6 +160,9 @@ final class GameServices: ObservableObject {
         if !wasStarted, consent.isFinished {
             // The SDK has only just started (QA C-04: form first, then the ad): give the first ad a moment to load.
             await director.waitForRewarded(seconds: 8)
+        } else if consent.isFinished, !director.ads.isReady(.rewarded) {
+            // R01 B-020: the last ad was just used or got too old. A new one usually loads within a few seconds.
+            await director.waitForRewarded(seconds: 5)
         }
         return await director.watchRewarded(placement)
     }

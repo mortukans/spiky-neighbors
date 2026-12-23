@@ -35,6 +35,9 @@ final class PlaySession: ObservableObject {
         self.seed = seed
     }
 
+    /// The board is won or lost. From this moment nothing may open over it but the result.
+    var isOver: Bool { return report != nil }
+
     /// Call on every accepted move.
     func reportMove() {
         onMove?()

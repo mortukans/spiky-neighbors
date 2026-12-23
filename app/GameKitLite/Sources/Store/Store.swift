@@ -141,12 +141,26 @@ final class Store: ObservableObject {
         return outcome
     }
 
+    enum RestoreProblem {
+        /// The player closed Apple's sign-in window: say nothing.
+        case cancelled
+        /// The App Store did not answer, so nobody can say what was bought.
+        case noAnswer
+    }
+
+    /// Why the last restore did not look at Apple's list. Nil when it did.
+    private(set) var restoreProblem: RestoreProblem?
+
     /// For the Restore button. Apple may ask for the password. Returns true if something was found.
     func restore() async -> Bool {
+        restoreProblem = nil
         do {
             try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            restoreProblem = .cancelled
         } catch {
-            // The player closed the password window. Still check what this phone knows.
+            // Still check what this phone knows.
+            restoreProblem = .noAnswer
         }
         await finishOpenTransactions()
         await refreshEntitlements()

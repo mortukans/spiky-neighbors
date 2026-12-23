@@ -82,7 +82,7 @@ enum PlayTarget: Hashable {
 }
 
 /// One Quick Game run. Hearts carry over from garden to garden (GAME-DESIGN.md, Quick Game).
-struct QuickRun: Hashable {
+struct QuickRun: Hashable, Codable {
     var size: Int = 7
     var difficulty: BoardPlan.Difficulty = .medium
     var twoPerRow: Bool = false
@@ -134,7 +134,7 @@ struct WinResult: Hashable {
     var heartsLeft: Int = 3
     /// Ad seen just before the panel (for the rating rule).
     var sawAd: Bool = false
-    /// The hedgehogs of the board just won (BoardModel.cast), filled by PlayScreen.
+    /// The hedgehogs that stood on the board just won, filled by PlayScreen.
     var cast: [Neighbor] = []
     /// False when a journey level was finished before (a replay) or the daily garden was already done today.
     var isFirstWin: Bool = true

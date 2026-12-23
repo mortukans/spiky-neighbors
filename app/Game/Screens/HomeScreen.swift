@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 05 Home. Logo, Coins, streak, settings, neighbors, No-ads sign, gift, chapter progress, Play, four tiles.
-/// The eye goes logo, hedgehogs, Play; everything else is quieter. "Continue" resumes `SpikyProgress.openBoard`.
+/// The eye goes logo, hedgehogs, Play; everything else is quieter. "Continue" resumes `AppModel.openBoardTarget`.
 struct HomeScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var economy: Economy
@@ -101,45 +101,34 @@ struct HomeScreen: View {
     }
 
     private func playButton(level: Int, isShort: Bool) -> some View {
-        let record = app.record(level: level)
-        let isHard = record?.isHard ?? false
-        let resumesJourney: Bool
-        if let saved = app.progress.openBoard, saved.kind == .journey, saved.number == level {
-            resumesJourney = true
-        } else {
-            resumesJourney = false
-        }
+        // After level 300 the big button leads to what keeps growing (R01-10). Every level stays open on the path.
+        let isDone = app.isJourneyDone
+        let isHard = !isDone && (app.record(level: level)?.isHard ?? false)
+        let resumesJourney = app.savedBoard(for: .journey(level: level)) != nil
+        var title = app.text(resumesJourney ? "common.continue" : "home.play")
         var subtitle = app.text("home.level", ["n": String(level)])
         if isHard { subtitle += " · " + app.text("common.hard") }
+        if isDone {
+            title = app.text("home.quick")
+            subtitle = app.text("home.alldone", ["n": String(app.levels.count)])
+        }
         return Button {
-            app.go(.play(.journey(level: level)))
+            app.go(isDone ? .quickGame : .play(.journey(level: level)))
         } label: {
-            SpikyButtonLabel(
-                title: resumesJourney ? app.text("common.continue") : app.text("home.play"),
-                subtitle: subtitle
-            )
+            SpikyButtonLabel(title: title, subtitle: subtitle)
         }
         .buttonStyle(SpikyButtonStyle(tone: isHard ? .coral : .green, height: isShort ? 74 : 86, fontSize: isShort ? 32 : 38))
     }
 
     // MARK: Continue
 
-    /// A half-finished Daily Garden of today or Quick Game garden. A journey board resumes through Play.
+    /// The board that was left last. The level of the Play button resumes through Play.
     private var resumeOther: (route: AppRoute, title: String)? {
-        guard let saved = app.progress.openBoard else { return nil }
-        switch saved.kind {
-        case .journey:
-            if saved.number == app.nextLevel { return nil }
-            guard saved.number >= 1, saved.number <= app.nextLevel else { return nil }
-            return (.play(.journey(level: saved.number)), app.text("home.level", ["n": String(saved.number)]))
-        case .daily:
-            let today = DayClock.seed(for: Date())
-            guard UInt32(clamping: saved.number) == today else { return nil }
-            return (.play(.daily(seed: today)), app.text("home.daily"))
-        case .quick:
-            // The same rebuild as AppModel.target(of:), so the target matches the save (SavedBoard.belongs(to:)).
-            guard let target = AppModel.target(of: saved) else { return nil }
-            return (.play(target), app.text("quick.run", ["n": String(saved.garden)]))
+        guard let target = app.openBoardTarget else { return nil }
+        switch target {
+        case .journey(let level): return (.play(target), app.text("home.level", ["n": String(level)]))
+        case .daily: return (.play(target), app.text("home.daily"))
+        case .quick(let run): return (.play(target), app.text("quick.run", ["n": String(run.garden)]))
         }
     }
 

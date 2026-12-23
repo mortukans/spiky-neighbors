@@ -72,6 +72,7 @@ final class AdDirector: ObservableObject {
     /// Waits for one, at most `seconds`. Returns at once when one is ready (or ads are switched off remotely).
     func waitForRewarded(seconds: Double) async {
         let deadline = Date().addingTimeInterval(seconds)
+        ads.loadRewardedIfNeeded()
         // Give the SDK a moment to make its first request before a failure counts.
         try? await Task.sleep(nanoseconds: 300_000_000)
         while !ads.isReady(.rewarded), !ads.lastLoadFailed(.rewarded), config.values.ads.rewardedEnabled,
@@ -168,10 +169,11 @@ final class AdDirector: ObservableObject {
     }
 
     /// Call when the scene becomes active. Does nothing on a cold launch, because `backgroundedAt` is then empty.
-    func appDidBecomeActive() async {
+    /// - Parameter isAllowed: false while a screen is open that no ad may cover (the pass, Settings).
+    func appDidBecomeActive(isAllowed: Bool = true) async {
         guard let leftAt = backgroundedAt else { return }
         backgroundedAt = nil
-        guard !ads.isShowingFullScreenAd else { return }
+        guard isAllowed, !ads.isShowingFullScreenAd else { return }
         let now = Date()
         let context = makeContext(currentLevel: nil)
         history.clampFutureTimes(now: context.now)

@@ -43,6 +43,25 @@ extension Theme {
     }
 }
 
+extension Theme {
+    /// The dark plum layer behind panels: 62 % behind most of them, 72 % behind the win panel (style.css).
+    func scrim(isWin: Bool = false) -> Color {
+        return paint("scrim").opacity(isWin ? 0.72 : 0.62)
+    }
+}
+
+/// Reduce Motion of iOS or "Less motion" in Settings (R01 B-032). Set once in SpikyRootView.
+private struct SpikyCalmKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var spikyCalm: Bool {
+        get { return self[SpikyCalmKey.self] }
+        set { self[SpikyCalmKey.self] = newValue }
+    }
+}
+
 /// Shades of wood and paper that only style.css names (.sign, .panel, .seg), not tokens.json.
 enum SpikyShade {
     static func hex(_ value: UInt32) -> Color {

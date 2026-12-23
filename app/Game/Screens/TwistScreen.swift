@@ -5,7 +5,7 @@ import SwiftUI
 struct TwistScreen: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     let intro: TwistIntro
 
     @State private var demo: RunningGame?
@@ -63,7 +63,9 @@ struct TwistScreen: View {
             plantSeed: 5,
             theme: theme,
             isCalm: reduceMotion || progress.lessMotion,
-            strongLines: progress.strongLines
+            strongLines: progress.strongLines,
+            // The hedgehog lands and the spots it rules out get their pebbles (R01 B-029).
+            autoPebbles: true
         )
         demo = game
         guard intro.key != "sleeper" else { return }

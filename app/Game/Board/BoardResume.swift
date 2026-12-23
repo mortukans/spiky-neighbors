@@ -59,6 +59,7 @@ extension SavedBoard {
         case .quick(let run):
             self.init(kind: .quick, number: Int(run.seed), garden: run.garden, level: level, state: state)
             difficulty = run.difficulty
+            keepGoingUsed = run.keepGoingUsed
         }
     }
 }

@@ -13,6 +13,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var stack: [AppRoute]
     /// Drawn over the top screen. Only one at a time.
     @Published private(set) var overlay: AppRoute?
+    /// A screen on top of an open panel: the No-Ads Pass opened from the win panel. Closing it shows the same panel
+    /// again, with everything that was already done on it (R01 B-003).
+    @Published private(set) var cover: AppRoute?
+    /// A reward ad is being fetched. SpikyRootView shows a short line, so the button does not look dead.
+    @Published var isFetchingAd = false
+    /// Today as "2026-12-22". Changes at midnight and when the app comes back on another day (R01 B-014).
+    @Published private(set) var today = DayClock.key(for: Date())
+    /// The banner space of the open board, so a purchase in the middle of a level moves nothing (R01 B-039).
+    private var bannerSpace: (target: PlayTarget, height: CGFloat)?
     /// The session of the board that is open. Set when a `.play` route opens.
     @Published private(set) var session: PlaySession?
     /// Changes on every screen change, so the new screen starts with fresh @State even when its route is the same
@@ -33,6 +42,8 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &watchers)
         giveStartHelpers()
+        SpikyFeedback.services = services
+        services.allowsAppOpenAd = { [weak self] in self?.allowsAppOpenAd ?? true }
         // The daily reminder's words, before GameServices.start() reschedules it at launch (else the kit's English
         // default would be scheduled until Daily or Settings opens).
         services.notifications.title = text("remind.title")
@@ -45,6 +56,54 @@ final class AppModel: ObservableObject {
         return stack.last ?? .home
     }
 
+    var isWinOpen: Bool {
+        if case .win? = overlay { return true }
+        return false
+    }
+
+    /// The pass screen is open, on the stack or over the win panel.
+    var isPassOpen: Bool {
+        if case .noAdsPass? = cover { return true }
+        if case .noAdsPass = current { return true }
+        return false
+    }
+
+    /// Never an ad over the pass, Settings or the first steps.
+    private var allowsAppOpenAd: Bool {
+        if isPassOpen { return false }
+        switch current {
+        case .settings, .splash, .onboarding: return false
+        default: return true
+        }
+    }
+
+    func refreshDay() {
+        let key = DayClock.key(for: Date())
+        if key != today { today = key }
+    }
+
+    /// The banner space a board opened with, or nil when it opens for the first time.
+    func keptBannerSpace(for target: PlayTarget) -> CGFloat? {
+        guard let kept = bannerSpace, kept.target.isSameBoard(as: target) else { return nil }
+        return kept.height
+    }
+
+    func keepBannerSpace(_ height: CGFloat, for target: PlayTarget) {
+        guard keptBannerSpace(for: target) == nil else { return }
+        bannerSpace = (target, height)
+    }
+
+    /// The neighbor on the front page. A pass skin goes back to its box when the pass ends (R01 B-017).
+    var frontNeighbor: Neighbor {
+        let favourite = progress.favourite
+        return favourite.seedsNeeded == nil && !services.store.isPass ? .bramble : favourite
+    }
+
+    /// Every journey level is finished.
+    var isJourneyDone: Bool {
+        return levels.count > 0 && services.save.data.highestLevelFinished >= levels.count
+    }
+
     // MARK: Moving around
 
     /// Opens a screen on top of the current one, or shows an overlay.
@@ -53,6 +112,11 @@ final class AppModel: ObservableObject {
             overlay = route
             return
         }
+        if case .noAdsPass = route, case .win? = overlay {
+            cover = route
+            return
+        }
+        cover = nil
         overlay = nil
         prepare(route)
         stack.append(route)
@@ -64,8 +128,9 @@ final class AppModel: ObservableObject {
         guard !route.isOverlay else { return go(route) }
         if case .play(let again) = route, case .play(let open) = current, again.isSameBoard(as: open) {
             // Start again / Try again: the same board starts fresh instead of resuming.
-            saveOpenBoard(nil)
+            dropBoard(of: open)
         }
+        cover = nil
         overlay = nil
         prepare(route)
         if stack.isEmpty {
@@ -78,6 +143,10 @@ final class AppModel: ObservableObject {
 
     /// Closes the overlay if one is open, otherwise the top screen. Home is never closed.
     func back() {
+        if cover != nil {
+            cover = nil
+            return
+        }
         if overlay != nil {
             overlay = nil
             return
@@ -99,7 +168,9 @@ final class AppModel: ObservableObject {
 
     /// Starts a new stack, for example splash to home or onboarding to level 1.
     func reset(to route: AppRoute) {
+        cover = nil
         overlay = nil
+        bannerSpace = nil
         prepare(route)
         stack = [route.isOverlay ? .home : route]
         screenID = UUID()
@@ -175,33 +246,52 @@ final class AppModel: ObservableObject {
         services.economy.addBooster(Economy.hintKey, count: rules.startHints)
     }
 
-    // MARK: Open board (SpikyBoardView saves it after every move and restores it when the same board opens again)
+    // MARK: Open boards (SpikyBoardView saves them after every move and restores one when the same board opens again)
 
-    /// Where the saved open board belongs, for a "Continue" button on Home. Nil when no board was left open.
+    /// The board the player left last, for the "Continue" button on Home: a Quick Game run, today's Daily Garden or a
+    /// journey level other than the one Play opens. Nil when there is none.
     var openBoardTarget: PlayTarget? {
-        guard let saved = progress.openBoard else { return nil }
-        return AppModel.target(of: saved)
+        let saved = progress
+        if let run = saved.nextRun { return .quick(run) }
+        for board in saved.boards.reversed() {
+            switch board.kind {
+            case .journey:
+                if board.number != nextLevel, board.number >= 1, board.number < nextLevel { return AppModel.target(of: board) }
+            case .daily:
+                if UInt32(clamping: board.number) == DayClock.seed(for: Date()), !services.economy.isDailyDone() {
+                    return AppModel.target(of: board)
+                }
+            case .quick:
+                return AppModel.target(of: board)
+            }
+        }
+        return nil
     }
 
-    /// Opens the board the player left, with the same pebbles, hearts and hedgehogs. False when there is none.
-    /// Opening `.play` with the same target does the same; this only finds the target.
-    @discardableResult
-    func resumeOpenBoard() -> Bool {
-        guard let target = openBoardTarget else { return false }
-        go(.play(target))
-        return true
+    /// The Quick Game run that can go on: a half-finished garden, or the next one after a won garden.
+    var openQuickRun: QuickRun? {
+        let saved = progress
+        if let run = saved.nextRun { return run }
+        guard let board = saved.boards.last(where: { $0.kind == .quick }),
+              case .quick(let run)? = AppModel.target(of: board) else { return nil }
+        return run
     }
 
     /// The saved state for the board of `target`, if the player left exactly that board.
     func savedBoard(for target: PlayTarget) -> SavedBoard? {
-        guard let saved = progress.openBoard, saved.belongs(to: target) else { return nil }
-        return saved
+        return progress.boards.last { $0.belongs(to: target) }
     }
 
-    /// Nil when the board was won or lost.
+    /// Nil forgets every open board (a new player, the test tours). See `dropBoard(of:)` for one board.
     func saveOpenBoard(_ board: SavedBoard?) {
         guard progress.openBoard != board else { return }
         updateProgress { $0.openBoard = board }
+    }
+
+    /// The board was won, lost or started again.
+    func dropBoard(of target: PlayTarget) {
+        guard savedBoard(for: target) != nil else { return }
+        updateProgress { progress in progress.boards.removeAll { $0.belongs(to: target) } }
     }
 
     static func target(of saved: SavedBoard) -> PlayTarget? {
@@ -218,6 +308,7 @@ final class AppModel: ObservableObject {
             run.garden = saved.garden
             run.hearts = saved.hearts
             run.seed = UInt32(truncatingIfNeeded: saved.number)
+            run.keepGoingUsed = saved.keepGoingUsed ?? 0
             return .quick(run)
         }
     }
@@ -240,21 +331,37 @@ final class AppModel: ObservableObject {
                 data.stars[number] = max(stars, data.stars[number] ?? 0)
                 data.highestLevelFinished = max(number, data.highestLevelFinished)
             }
-        case .daily:
-            let wasDone = services.economy.isDailyDone()
+        case .daily(let seed):
+            // The day of the garden, not of the clock: it may be after midnight by now (R01 B-004).
+            let day = DayClock.key(seed: seed)
+            let wasDone = services.economy.isDailyDone(key: day)
             isFirstWin = !wasDone
-            services.economy.recordDailyWin()
+            services.economy.recordDailyWin(key: day)
             coins = wasDone ? 0 : rules.dailyCoins
             services.notifications.reschedule()
         case .quick(let run):
             coins = SpikyRewards.quickCoins(garden: run.garden, rules: rules)
+            // The run is safe from here on: best result now, and where it goes on (R01 B-005).
+            let best = services.save.data.bestScores[QuickRunRules.bestScoreKey] ?? 0
+            let next = run.nextGarden(heartsLeft: heartsLeft, revivesThisGarden: session?.revives ?? 0, rules: rules)
+            updateProgress { progress in
+                if run.garden == 1 { progress.quickBestBefore = best }
+                progress.nextRun = next
+            }
+            services.economy.keepBest(mode: QuickRunRules.bestScoreKey, score: run.garden)
         }
         services.economy.addCoins(coins, source: "win")
+        for neighbor in GardenCatalog.arrivals(from: progress.seeds, to: progress.seeds + seeds) {
+            services.analytics.log(.custom(name: "neighbor_unlock", params: ["id": neighbor.rawValue]))
+        }
         updateProgress { progress in
             progress.seeds += seeds
+            progress.boards.removeAll { $0.belongs(to: target) }
             // A pass skin tried out for one level ("Try for one level" on the neighbor card) leaves after this win.
             progress.tryOut = nil
         }
+        // On disk at once: closing the app during the celebration must not lose the win (R01 B-002).
+        services.save.flush()
         var result = WinResult(target: target, stars: stars, coins: coins, seeds: seeds, heartsLeft: heartsLeft)
         result.isFirstWin = isFirstWin
         return result
@@ -262,24 +369,39 @@ final class AppModel: ObservableObject {
 
     // MARK: Ends of a board (MONETIZATION.md section 1)
 
-    /// After the 2.3 s celebration: pays the win, then the interstitial if the rules allow it, then consent if due.
-    /// Returns the win panel's facts; show them with `go(.win(result))`. Quick Game gardens never show an ad.
-    func finishWin(_ target: PlayTarget, level: SpikyLevel, stars: Int, heartsLeft: Int) async -> WinResult {
-        var result = recordWin(target, level: level, stars: stars, heartsLeft: heartsLeft)
-        if case .quick = target { return result }
-        result.sawAd = await services.director.levelEnded(.levelWon, level: journeyLevel(target))
+    /// After the 2.3 s celebration: the interstitial, if the rules allow it. The win is already paid (`recordWin`).
+    /// Returns true when an ad was seen. Quick Game gardens never show one.
+    func showAdAfterWin(_ target: PlayTarget) async -> Bool {
+        if case .quick = target { return false }
+        return await services.director.levelEnded(.levelWon, level: journeyLevel(target))
+    }
+
+    /// When the player leaves the win panel: the consent questions, if they are due (R01-05). They come after the
+    /// result, not between the last hedgehog and the stars.
+    func askConsentAfterWin(_ target: PlayTarget) async {
+        if case .quick = target { return }
         await services.askConsentIfDue(currentLevel: journeyLevel(target))
-        return result
     }
 
     /// The player gave up a lost board (Try again or Home on the fail panel, or the end of a Quick Game run).
-    /// Shows the interstitial if the rules allow it, then consent if due. Navigate after it returns.
+    /// Saves a Quick Game run first, so it counts for the ad rules (R01 B-040). Then the interstitial if the rules
+    /// allow it, then consent if due. Navigate after it returns.
     func finishFail(_ target: PlayTarget) async {
+        if case .quick(let run) = target {
+            let gardens = RunSummary(endOf: run, rules: rules).gardens
+            services.economy.recordEndlessRun(mode: QuickRunRules.bestScoreKey, score: gardens)
+            services.analytics.log(.custom(name: "quick_over", params: ["gardens": String(gardens)]))
+        }
         let session = self.session
         services.analytics.log(.levelFailed(
             mode: session?.mode.rawValue ?? "journey", level: target.level, seconds: session?.secondsPlayed ?? 0))
         let trigger: AdTrigger
-        if case .quick = target { trigger = .endlessGameOver } else { trigger = .levelFailed }
+        if case .quick = target {
+            trigger = .endlessGameOver
+        } else {
+            // MONETIZATION 2: after a fail only when the player did not take the extra heart (R01-23).
+            trigger = (session?.revives ?? 0) > 0 ? .levelRevived : .levelFailed
+        }
         await services.director.levelEnded(trigger, level: journeyLevel(target))
         await services.askConsentIfDue(currentLevel: nil)
     }

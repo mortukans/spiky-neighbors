@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 22 Run over. This run, best run, New run, Home. The interstitial (if the rules allow one) already ran in
-/// AppModel.finishFail before this screen opened. Saves the run once (SaveData.bestScores["quick"]).
+/// AppModel.finishFail before this screen opened. finishFail also saved the run.
 struct RunOverScreen: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
@@ -9,7 +9,7 @@ struct RunOverScreen: View {
 
     @State private var best = 0
     @State private var isBest = false
-    @State private var isSaved = false
+    @State private var didBegin = false
 
     init(summary: RunSummary) {
         self.summary = summary
@@ -21,7 +21,7 @@ struct RunOverScreen: View {
             SceneBackground(asset: "scene_pumpkin", dim: 0.4)
             SpikyOverlayContainer {
                 SpikyPanel(title: app.text("quick.over"), topper: "hog_bramble_asleep", topperHeight: 150) {
-                    Text(app.text("quick.over.text", ["n": String(summary.gardens)]))
+                    Text(app.text(summary.gardens == 1 ? "quick.over.text.one" : "quick.over.text", ["n": String(summary.gardens)]))
                         .font(theme.font(.bodyBold, size: 18))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -57,21 +57,18 @@ struct RunOverScreen: View {
                 }
             }
         }
-        .onAppear(perform: save)
+        .onAppear(perform: begin)
     }
 
     private var coins: Int {
         return summary.coins > 0 ? summary.coins : QuickRunRules.runCoins(gardens: summary.gardens, rules: app.rules)
     }
 
-    private func save() {
-        guard !isSaved else { return }
-        isSaved = true
-        let economy = app.services.economy
-        let newBest = economy.recordEndlessRun(mode: QuickRunRules.bestScoreKey, score: summary.gardens)
-        isBest = newBest || summary.isBest
-        best = app.services.save.data.bestScores[QuickRunRules.bestScoreKey] ?? summary.gardens
-        app.services.analytics.log(.custom(name: "quick_over", params: ["gardens": String(summary.gardens)]))
+    private func begin() {
+        guard !didBegin else { return }
+        didBegin = true
+        isBest = summary.isBest
+        best = max(summary.gardens, app.services.save.data.bestScores[QuickRunRules.bestScoreKey] ?? 0)
         if isBest && summary.gardens > 0 {
             app.services.audio.play(.unlock)
             app.services.haptics.success()
@@ -80,7 +77,6 @@ struct RunOverScreen: View {
 
     /// Back to the options if they are right below, otherwise open them here.
     private func newRun() {
-        app.services.haptics.tap()
         if case .quickGame? = app.stack.dropLast().last {
             app.back()
         } else {

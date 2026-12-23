@@ -89,15 +89,15 @@ final class AdPacerTests: XCTestCase {
         XCTAssertFalse(AdPacer.reservesBannerSpace(isPass: true, hasRemoveAds: false))
     }
 
-    func testAppOpenAfterFourHoursFromDay2() {
+    func testAppOpenAfterTwoHoursFromDay2() {
         func open(_ away: TimeInterval?, day: Int) -> AdDecision {
             return AdPacer.appOpen(
                 awaySeconds: away, dayNumber: day, context: context(10), history: AdHistory(), rules: rules)
         }
         XCTAssertEqual(open(nil, day: 9), .skip(.appLaunch))
-        XCTAssertEqual(open(14_400, day: 1), .skip(.tooEarlyInLife))
-        XCTAssertEqual(open(14_399, day: 2), .skip(.notAwayLongEnough))
-        XCTAssertEqual(open(14_400, day: 2), .show)
+        XCTAssertEqual(open(7_200, day: 1), .skip(.tooEarlyInLife))
+        XCTAssertEqual(open(7_199, day: 2), .skip(.notAwayLongEnough))
+        XCTAssertEqual(open(7_200, day: 2), .show)
     }
 
     func testPassAndRemoveAdsStopForcedAdsOnly() {

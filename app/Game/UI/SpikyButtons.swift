@@ -5,14 +5,25 @@ import SwiftUI
 enum SpikyTone: String, CaseIterable {
     case green, honey, coral, sky, plum, wood, paper
 
+    /// Sky, coral, plum and wood are the darker button shades of style.css (.btn.sky ...). The flat colours of
+    /// tokens.json are too light under white text: 2.55:1 on sky, 2.78:1 on coral (R01 B-045).
     func face(_ theme: Theme) -> Color {
-        return theme.paint(rawValue)
+        switch self {
+        case .sky: return SpikyShade.hex(0x2F7FC8)
+        case .coral: return SpikyShade.hex(0xD6414F)
+        case .plum: return SpikyShade.hex(0x7E53C9)
+        case .wood: return SpikyShade.hex(0x9A6237)
+        default: return theme.paint(rawValue)
+        }
     }
 
     /// The lighter top third of the face.
     func top(_ theme: Theme) -> Color {
         switch self {
-        case .wood: return theme.paint("wood").opacity(0.82)
+        case .sky: return SpikyShade.hex(0x6CB8F5)
+        case .coral: return SpikyShade.hex(0xFF8A80)
+        case .plum: return SpikyShade.hex(0xB08BF0)
+        case .wood: return SpikyShade.hex(0xC98B52)
         case .paper: return theme.paint("white")
         default: return theme.paint(rawValue + "Hi")
         }
@@ -21,9 +32,24 @@ enum SpikyTone: String, CaseIterable {
     /// The darker 6 pt lip below.
     func lip(_ theme: Theme) -> Color {
         switch self {
-        case .wood: return theme.paint("woodDark")
+        case .sky: return SpikyShade.hex(0x1F568F)
+        case .coral: return SpikyShade.hex(0x97222F)
+        case .plum: return SpikyShade.hex(0x53329A)
+        case .wood: return SpikyShade.hex(0x6A3C1C)
         case .paper: return theme.paint("paperEdge")
         default: return theme.paint(rawValue + "Lip")
+        }
+    }
+
+    /// The dark edge under white button text. Clear on honey and paper, their text is dark.
+    func textShade(_ theme: Theme) -> Color {
+        switch self {
+        case .green: return theme.paint("greenDeep")
+        case .sky: return SpikyShade.hex(0x17446F)
+        case .coral: return SpikyShade.hex(0x7C1624)
+        case .plum: return SpikyShade.hex(0x40237C)
+        case .wood: return SpikyShade.hex(0x54300F)
+        case .honey, .paper: return .clear
         }
     }
 
@@ -73,6 +99,7 @@ private struct SpikyButtonBody: View {
         return configuration.label
             .font(theme.font(.display, size: size))
             .foregroundStyle(tone.ink(theme))
+            .shadow(color: tone.textShade(theme), radius: 0, x: 0, y: 2)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
@@ -103,6 +130,10 @@ private struct SpikyButtonBody: View {
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(isDown ? 0.985 : 1)
             .animation(.easeOut(duration: theme.seconds("tapDown")), value: isDown)
+            // Every button of this style sounds and taps by itself (R01 B-016).
+            .onChange(of: isDown) { _, down in
+                if down { SpikyFeedback.press() }
+            }
             .contentShape(Rectangle())
     }
 }
@@ -117,6 +148,7 @@ struct SpikyButtonLabel: View {
     /// Asset name, for example "heart_full" or "coin".
     var asset: String?
     var isAd = false
+    var isOneLine = false
 
     @Environment(\.theme) private var theme
 
@@ -143,6 +175,7 @@ struct SpikyButtonLabel: View {
                 VStack(spacing: 0) {
                     if !title.isEmpty {
                         Text(title)
+                            .lineLimit(isOneLine ? 1 : 2)
                     }
                     if let subtitle = subtitle {
                         Text(subtitle)
@@ -176,9 +209,18 @@ struct SpikyIconButton: View {
     }
 }
 
-/// Plays the button sound and a light tap for any action.
+/// Plays the button sound and a light tap. `SpikyButtonStyle` calls `press` itself; use it only for touchable things
+/// without that style (cards, pills, stones, tabs).
 @MainActor
 enum SpikyFeedback {
+    /// Set once by AppModel.
+    static weak var services: GameServices?
+
+    static func press() {
+        guard let services = services else { return }
+        tap(services)
+    }
+
     static func tap(_ services: GameServices) {
         services.audio.play(.button, volume: 0.6)
         services.haptics.tap()

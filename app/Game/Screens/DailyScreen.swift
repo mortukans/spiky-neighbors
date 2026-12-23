@@ -8,7 +8,7 @@ struct DailyScreen: View {
     @EnvironmentObject private var economy: Economy
     @Environment(\.theme) private var theme
 
-    /// The day the screen opened, so the calendar does not jump at midnight while it is open.
+    /// The day this screen shows. A new day brings a new garden, also while the screen is open (R01 B-014).
     @State private var now = Date()
     @State private var asksReminder = false
 
@@ -36,6 +36,7 @@ struct DailyScreen: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .onAppear(perform: appear)
+        .onChange(of: app.today) { _, _ in appear() }
     }
 
     // MARK: Parts
@@ -118,7 +119,7 @@ struct DailyScreen: View {
     }
 
     private func play() {
-        app.services.haptics.tap()
+        now = Date()
         app.services.analytics.log(.custom(name: "daily_start", params: [
             "seed": String(DayClock.seed(for: now)),
             "n": String(todaySpec.n),

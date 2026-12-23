@@ -89,6 +89,45 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(economy.recordDailyWin(now: muchLater), 1)
     }
 
+    /// R01 B-004: opened at 23:58, finished after midnight.
+    func testDailyFinishedAfterMidnightCountsForItsOwnDay() {
+        let save = SaveStore(folder: makeFolder())
+        let economy = makeEconomy(save)
+        for day in 18...21 { economy.recordDailyWin(key: "2026-12-\(day)") }
+        XCTAssertEqual(economy.recordDailyWin(key: DayClock.key(seed: 20_261_222)), 5)
+        XCTAssertFalse(economy.isDailyDone(key: "2026-12-23"))
+        XCTAssertTrue(economy.isDailyDone(key: "2026-12-22"))
+    }
+
+    /// R01 B-042: a missed day finished later joins the days around it.
+    func testStreakIsCountedFromTheCalendar() {
+        XCTAssertEqual(DayClock.streak(endingOn: "2027-01-01", doneKeys: ["2027-01-01", "2026-12-30", "2026-12-31"]), 3)
+        XCTAssertEqual(DayClock.streak(endingOn: "2026-12-31", doneKeys: ["2026-12-30"]), 0)
+        XCTAssertEqual(DayClock.keyBefore("2024-03-01"), "2024-02-29")
+        XCTAssertNil(DayClock.keyBefore("today"))
+    }
+
+    /// R01 B-041: the date set one day back.
+    func testGiftIsNotPaidAgainWhenTheClockGoesBack() {
+        let save = SaveStore(folder: makeFolder())
+        let economy = makeEconomy(save)
+        let now = Date()
+        let dayBefore = DayClock.calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        XCTAssertGreaterThan(economy.claimDailyGift(now: now), 0)
+        XCTAssertEqual(economy.claimDailyGift(now: dayBefore), 0)
+        XCTAssertGreaterThan(economy.claimPassGift(isPass: true, now: now), 0)
+        XCTAssertEqual(economy.claimPassGift(isPass: true, now: dayBefore), 0)
+    }
+
+    func testBestOfAnUnfinishedRunIsKept() {
+        let save = SaveStore(folder: makeFolder())
+        let economy = makeEconomy(save)
+        economy.keepBest(mode: "quick", score: 2)
+        economy.keepBest(mode: "quick", score: 1)
+        XCTAssertEqual(save.data.bestScores["quick"], 2)
+        XCTAssertEqual(save.data.endlessRunsFinished, 0)
+    }
+
     func testDayNumbers() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Riga"))

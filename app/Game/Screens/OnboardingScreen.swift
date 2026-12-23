@@ -8,7 +8,7 @@ import SwiftUI
 struct OnboardingScreen: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
 
     @State private var flow: OnboardingFlow?
 
@@ -72,13 +72,21 @@ private struct OnboardingContent: View {
                 topBar
                     .padding(.horizontal, theme.space("screen"))
                     .padding(.top, 6)
-                SpeechBubble(text: flow.text, title: flow.title)
-                    .modifier(Jiggle(amount: CGFloat(flow.jiggles)))
-                    .animation(.linear(duration: 0.3), value: flow.jiggles)
-                    .padding(.horizontal, theme.space("screen"))
-                    .padding(.top, 10)
-                    .animation(.spring(response: 0.26, dampingFraction: 0.6), value: flow.step)
-                    .accessibilitySortPriority(2)
+                ZStack(alignment: .bottom) {
+                    // Room for the longest text, so Bramble and the board never move (R01 B-054).
+                    ForEach(1...3, id: \.self) { step in
+                        SpeechBubble(text: app.text("onb.\(step).text"), title: app.text("onb.\(step).title"))
+                            .hidden()
+                    }
+                    .accessibilityHidden(true)
+                    SpeechBubble(text: flow.text, title: flow.title)
+                }
+                .modifier(Jiggle(amount: CGFloat(flow.jiggles)))
+                .animation(.linear(duration: 0.3), value: flow.jiggles)
+                .padding(.horizontal, theme.space("screen"))
+                .padding(.top, 10)
+                .animation(.spring(response: 0.26, dampingFraction: 0.6), value: flow.step)
+                .accessibilitySortPriority(2)
                 Spacer(minLength: 14)
                 Image(flow.face)
                     .resizable()
@@ -155,7 +163,9 @@ final class OnboardingFlow: ObservableObject {
         self.services = services
         game = TutorialBoards.make(
             TutorialBoards.tutorial,
-            cast: [.bramble, .fern, .granny, .drizzle],
+            // Bramble is the one who moves in at the glowing spot, as the text says (R01 B-037): the third home of the
+            // answer takes cast[(2 + plantSeed) % 4].
+            cast: [.fern, .bramble, .granny, .drizzle],
             chapter: .grandma,
             plantSeed: 11,
             theme: theme,

@@ -44,7 +44,7 @@ struct FailScreen: View {
                     Button {
                         Task { await leave(again: true) }
                     } label: {
-                        SpikyButtonLabel(title: isQuick ? app.text("common.done") : app.text("fail.retry"), systemImage: "arrow.counterclockwise")
+                        SpikyButtonLabel(title: isQuick ? app.text("common.done") : app.text("fail.retry"), systemImage: isQuick ? "checkmark" : "arrow.counterclockwise")
                     }
                     .buttonStyle(SpikyButtonStyle(tone: canRevive ? .sky : .green, height: 56, fontSize: 24))
                     if !isQuick {
@@ -143,7 +143,8 @@ struct FailScreen: View {
     }
 
     private func reviveWithCoins() {
-        guard !isBusy else { return }
+        // The panel fades out for a moment after the first tap: only a lost board can be paid for (R01 B-024).
+        guard !isBusy, canRevive, case .failed? = app.session?.report else { return }
         guard economy.spendCoins(app.rules.reviveCoins, item: "revive") else {
             note = app.text("shop.notenough")
             return
@@ -168,7 +169,9 @@ struct FailScreen: View {
         await app.finishFail(target)
         isBusy = false
         if case .quick(let run) = target {
-            app.replace(with: .runOver(RunSummary(endOf: run, rules: app.rules)))
+            var summary = RunSummary(endOf: run, rules: app.rules)
+            summary.isBest = summary.gardens > app.progress.quickBestBefore
+            app.replace(with: .runOver(summary))
         } else if again {
             app.replace(with: .play(target))
         } else {

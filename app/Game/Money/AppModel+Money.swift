@@ -20,7 +20,9 @@ extension AppModel {
     /// the reward itself when `isEarned` is true (`session.revive()`, continue the run, set the try-out skin).
     /// The consent questions come first if they have not been asked yet (QA C-04).
     func watchReward(_ offer: RewardOffer) async -> RewardResult {
+        isFetchingAd = !services.director.ads.isReady(.rewarded)
         let outcome = await services.watchRewarded(offer.placement)
+        isFetchingAd = false
         let grant = MoneyRules.grant(for: offer, outcome: outcome, rules: rules)
         if let grant = grant {
             pay(grant, source: "reward_\(offer.placement.rawValue)")
@@ -44,7 +46,7 @@ extension AppModel {
 
     /// "Take it twice" on the daily gift: once a day.
     var canOfferDailyGiftDouble: Bool {
-        return moneyProgress.giftDoubleKey != DayClock.key(for: Date())
+        return DayClock.key(for: Date()) > moneyProgress.giftDoubleKey
     }
 
     /// The "Prefer no ads?" button under the win panel: only right after an interstitial, and never for someone who
@@ -89,13 +91,19 @@ extension AppModel {
         return MoneyRules.messageKey(for: outcome).map { text($0) }
     }
 
-    /// For every Restore button. Returns "Your purchases are back." or "No earlier purchase was found."
-    func restorePurchases() async -> String {
+    /// For every Restore button. Returns the line to show, or nil when the player closed Apple's sign-in window.
+    func restorePurchases() async -> String? {
         let found = await services.store.restore()
+        services.analytics.log(.custom(name: "restore", params: ["found": found ? "1" : "0"]))
         if found {
             services.payPassGiftIfDue()
+            return text(MoneyRules.restoreMessageKey(found: true))
         }
-        return text(MoneyRules.restoreMessageKey(found: found))
+        switch services.store.restoreProblem {
+        case .some(.cancelled): return nil
+        case .some(.noAnswer): return text("money.offline")
+        case .none: return text(MoneyRules.restoreMessageKey(found: false))
+        }
     }
 
     // MARK: Privacy

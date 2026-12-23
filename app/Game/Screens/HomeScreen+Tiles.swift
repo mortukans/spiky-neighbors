@@ -49,7 +49,7 @@ struct HomeNeighbors: View {
 
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
 
     @State private var line: String?
     @State private var hop = false
@@ -101,7 +101,7 @@ struct HomeNeighbors: View {
     private var people: [Neighbor] {
         let progress = app.progress
         return Neighbor.movedIn(seeds: progress.seeds, hasPass: app.services.store.isPass)
-            .filter { $0 != progress.favourite && $0 != .snooze }
+            .filter { $0 != app.frontNeighbor && $0 != .snooze }
     }
 
     @ViewBuilder
@@ -120,7 +120,7 @@ struct HomeNeighbors: View {
     }
 
     private func favourite(size: CGFloat) -> some View {
-        let neighbor = app.progress.favourite
+        let neighbor = app.frontNeighbor
         return Button {
             pet()
         } label: {

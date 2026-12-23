@@ -8,7 +8,7 @@ struct MyGardenScreen: View {
     @EnvironmentObject private var economy: Economy
     @EnvironmentObject private var store: Store
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     let tab: GardenTab
 
     @State private var hopping: Neighbor?
@@ -219,7 +219,7 @@ struct MyGardenScreen: View {
                 let isOn = item == tab
                 Button {
                     guard item != tab else { return }
-                    app.services.haptics.tap()
+                    SpikyFeedback.press()
                     app.replace(with: .myGarden(item))
                 } label: {
                     Text(app.text(item == .neighbors ? "garden.neighbors" : "garden.decor"))
@@ -242,7 +242,7 @@ struct MyGardenScreen: View {
     private var progressRow: some View {
         let palette = MetaPalette(theme: theme)
         let next = GardenCatalog.nextProgress(seeds: seeds)
-        let text = next.next == nil ? app.text("garden.all") : app.text("garden.next", ["n": next.seedsLeft.formatted()])
+        let text = next.next == nil ? app.text("garden.all") : app.text(next.seedsLeft == 1 ? "garden.next.one" : "garden.next", ["n": next.seedsLeft.formatted()])
         return HStack(spacing: 10) {
             Image("seed").resizable().scaledToFit().frame(width: 30, height: 30).accessibilityHidden(true)
             GeometryReader { bar in
@@ -275,7 +275,7 @@ struct MyGardenScreen: View {
                         status: status,
                         isNew: status == .movedIn && !met.contains(neighbor)
                     ) {
-                        app.services.haptics.tap()
+                        SpikyFeedback.press()
                         app.go(.neighborCard(neighbor))
                     }
                 }

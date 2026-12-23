@@ -4,7 +4,7 @@ import SwiftUI
 struct SplashScreen: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
 
     @State private var loaded = 0.0
     @State private var hogsIn = false

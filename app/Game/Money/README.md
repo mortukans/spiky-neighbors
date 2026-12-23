@@ -32,10 +32,11 @@ if result.isEarned { /* already paid: +1 hint */ } else { note = result.message 
 
 ## Interstitials and the end of a level
 
-Already wired by the foundation: `AppModel.finishWin` / `finishFail` call `director.levelEnded(...)`, then
-`services.askConsentIfDue(...)`. `PlayScreen` calls `director.notePlay()` on start and every move. Keep that order.
+Already wired by the foundation: `AppModel.recordWin` pays and saves in the moment of the last hedgehog,
+`showAdAfterWin` / `finishFail` call `director.levelEnded(...)`. `services.askConsentIfDue(...)` comes when the player
+leaves the win panel (`askConsentAfterWin`) or after the ad of a lost board. `PlayScreen` calls `director.notePlay()` on start and every move. Keep that order.
 
-- Never between Quick Game gardens (finishWin skips it), never after "1 more heart" (the board goes on).
+- Never between Quick Game gardens (showAdAfterWin skips it), never after "1 more heart" (the board goes on).
 - `app.showsPreferNoAds(after: result)`: show the "Prefer no ads?" (`ad.buy`) button under the win panel only
   then; it opens `app.openNoAdsPass(from: "after_ad")`.
 
@@ -52,7 +53,7 @@ the banner at once and the space stays until the level ends.
 | `app.openNoAdsPass(from: "home")` | The No-Ads Pass screen (27). Only from: home "No ads" sign, shop card, locked pass skin, "Prefer no ads?" |
 | `app.coinPackOffers` | `[CoinPackOffer]`: Pocketful 600, Basketful 1,800, Barrowful 4,500, `name`, `coins`, `price` (StoreKit only; nil offline: show `app.text("money.offline")` and disable) |
 | `await app.buy(.coinsSmall)` | Any product. Returns the line to show, or nil (success or a cancel; a cancel shows nothing). Coins are paid once per transaction, also after a crash |
-| `await app.restorePurchases()` | Returns "Your purchases are back." or "No earlier purchase was found." |
+| `await app.restorePurchases()` | Returns the line to show, or nil when the player closed Apple's sign-in window |
 | `app.entitlements` | `.hasNoForcedAds` (pass or Remove Ads), `.hasDailyExtras` (pass only: 3 hints + 50 Coins a day), `.hasPassSkins` (pass only) |
 | `app.services.store.displayPrice(.removeAds)` | A price for a shop card, nil while the App Store has not answered |
 | `app.services.economy.unseenPassGift` / `passGiftShown()` | Home: show `app.text("money.pass.gift", ["n": ...])` once, then call `passGiftShown()` |

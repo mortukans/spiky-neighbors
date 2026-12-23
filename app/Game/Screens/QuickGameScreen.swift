@@ -39,6 +39,12 @@ struct QuickGameScreen: View {
                             .foregroundStyle(palette.ink)
                     }
                     .accessibilityElement(children: .combine)
+                    if let run = app.openQuickRun {
+                        Button(app.text("common.continue") + ": " + app.text("quick.run", ["n": String(run.garden)])) {
+                            app.go(.play(.quick(run)))
+                        }
+                        .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 50, fontSize: 21))
+                    }
                     Button(app.text("quick.start"), action: start)
                         .buttonStyle(MetaButtonStyle(theme: theme, tone: .green, height: SpikyPhone.isShort ? 56 : 62, fontSize: 28))
                 }
@@ -112,7 +118,7 @@ struct QuickGameScreen: View {
         edit(&copy)
         copy = copy.normalized
         guard copy != options else { return }
-        app.services.haptics.tap()
+        SpikyFeedback.press()
         options = copy
         app.services.save.setValue(metaProgress(with: copy), key: MetaProgress.key)
         dig(after: 0.35)
@@ -147,7 +153,6 @@ struct QuickGameScreen: View {
 
     private func start() {
         let run = QuickRun(options: options, seed: runSeed)
-        app.services.haptics.tap()
         app.services.analytics.log(.custom(name: "quick_start", params: [
             "n": String(run.size),
             "difficulty": String(run.difficulty.rawValue),

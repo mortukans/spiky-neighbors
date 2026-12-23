@@ -5,7 +5,7 @@ import SwiftUI
 /// the garden, the rule line, the tools and the live hint card.
 /// PlayScreen (Game/Screens) puts the header above it, the banner below it, and AppModel shows the panels over it.
 ///
-/// It loads or resumes the board, saves it after every move (`SpikyProgress.openBoard`), plays the sounds and
+/// It loads or resumes the board, saves it after every move (`SpikyProgress.boards`), plays the sounds and
 /// vibrations of GAME-DESIGN.md section 13 for the events of the engine, and reports the end to the PlaySession.
 struct SpikyBoardView: View {
     @EnvironmentObject private var app: AppModel
@@ -67,7 +67,8 @@ struct SpikyBoardView: View {
                     metrics: metrics,
                     isCalm: isCalm,
                     askForHint: { askForHint(game) },
-                    askForSniff: { askForSniff(game) }
+                    askForSniff: { askForSniff(game) },
+                    saveBoard: { save(game.model) }
                 )
             } else {
                 digging
@@ -167,11 +168,23 @@ struct SpikyBoardView: View {
         ScreenTour.board = running
         #endif
         onReady?(model)
-        save(model)
+        // A paid hint that was open when the player left opens again (R01 B-012).
+        let hint = saved?.hasOpenHint == true ? model.findHint() : nil
+        if let hint = hint {
+            model.open(hint)
+            scene.showHint(hint)
+        }
+        // A new board is only saved with its first move, so a look at another level deletes nothing (R01 B-011).
+        // A Quick Game garden is saved at once: it is the next step of a run.
+        if saved != nil || session.mode == .endless { save(model) }
         services.audio.play(.leafRustle, volume: 0.8)
         coach.mood(coach.restingFace(), for: nil)
         noteMove()
-        greet(model, record: board.record)
+        if hint == nil {
+            greet(model, record: board.record)
+        } else {
+            coach.mood("think", for: nil)
+        }
         runLaunchScript(running)
     }
 
@@ -189,14 +202,20 @@ struct SpikyBoardView: View {
 
     // MARK: Save and resume
 
-    /// After every move, so killing the app shows the same board. A won or lost board is cleared.
+    /// After every move, so killing the app shows the same board. A lost board is cleared here. A won board is
+    /// cleared by AppModel.recordWin together with the reward, so there is no moment without either (R01 B-002).
     private func save(_ model: BoardModel) {
         guard let target = target else { return }
-        guard model.state.status == .playing else {
-            app.saveOpenBoard(nil)
-            return
+        switch model.state.status {
+        case .playing:
+            var board = SavedBoard(target: target, level: model.level, state: model.state)
+            if let hint = model.openHint, hint.kind != .fix { board.hasOpenHint = true }
+            app.saveOpenBoard(board)
+        case .lost:
+            app.dropBoard(of: target)
+        case .won:
+            break
         }
-        app.saveOpenBoard(SavedBoard(target: target, level: model.level, state: model.state))
     }
 
     // MARK: Sound, vibration, Bramble, result
@@ -211,7 +230,9 @@ struct SpikyBoardView: View {
         case .refused(let reason):
             // A blocked spot costs nothing: it wiggles and Bramble says why.
             services.audio.play(.markX, volume: 0.4)
-            coach.say(why(reason, model: model))
+            let words = why(reason, model: model)
+            coach.say(words)
+            announce(words)
             coach.mood("smug")
             noteMove()
         case .undone:
@@ -252,9 +273,12 @@ struct SpikyBoardView: View {
             }
             coach.mood("ouch", for: 1.2)
             coach.say(text("say.ouch"), for: 1.3)
-            announce(text("play.a11y.ouch", ["n": String(hearts)]))
+            announce(text(hearts == 1 ? "play.a11y.ouch.one" : "play.a11y.ouch", ["n": String(hearts)]))
+            services.analytics.log(.custom(name: "mistake", params: ["id": String(session.level), "hearts": String(hearts)]))
             if hearts == 1, !model.isPractice, model.state.status == .playing {
                 after(1.5) {
+                    // The board may be won or lost by now (R01 B-027).
+                    guard model.state.status == .playing, model.state.hearts == 1 else { return }
                     coach.mood("worried", for: nil)
                     coach.say(text("say.last"), for: 2.6)
                 }
@@ -274,7 +298,8 @@ struct SpikyBoardView: View {
         case .lost:
             coach.stopIdle()
             coach.mood("worried", for: nil)
-            after(1.5) { session.reportFail(score: model.level.solution.count - model.hedgehogsLeft) }
+            // At once: from now on nothing else may open. PlayScreen waits 1.5 s before the fail panel.
+            session.reportFail(score: model.level.solution.count - model.hedgehogsLeft)
         case .won:
             let stars = SpikyEngine.stars(model.state)
             coach.stopIdle()
@@ -285,8 +310,8 @@ struct SpikyBoardView: View {
                 services.audio.play(.win)
                 services.haptics.success()
             }
-            // 1.1 s here plus the 1.2 s pause in PlayScreen gives the 2.3 s of GAME-DESIGN.md.
-            after(1.1) { session.reportWin(stars: stars, score: 1) }
+            // At once, so the win is saved before the celebration. PlayScreen waits the 2.3 s of GAME-DESIGN.md.
+            session.reportWin(stars: stars, score: 1)
         case .revive:
             services.audio.play(.unlock, volume: 0.7)
             coach.mood("happy")
@@ -345,6 +370,7 @@ struct SpikyBoardView: View {
         coach.mood("think", for: nil)
         game.model.open(hint)
         game.scene.showHint(hint)
+        save(game.model)
         announce(HintWriter(text: GameText.shared, plants: game.model.plants, fog: game.model.fogged).sentence(for: hint))
     }
 
@@ -357,8 +383,6 @@ struct SpikyBoardView: View {
             return
         }
         guard let cell = game.model.findSniff() else { return }
-        app.updateProgress { $0.sniffs = max(0, $0.sniffs - 1) }
-        services.analytics.log(.boosterUsed(name: "sniff", level: session.level))
         services.audio.play(.snuffle)
         services.haptics.tap()
         coach.mood("smug", for: 1.5)
@@ -366,7 +390,11 @@ struct SpikyBoardView: View {
         announce(GameText.shared("play.a11y.sniffing"))
         game.model.beginSniff()
         game.scene.playSniff(to: cell) { [weak model = game.model] in
-            model?.endSniff(at: cell)
+            guard let model = model, model.isSniffing else { return }
+            // Paid when the hedgehog moves in: leaving while the nose still runs costs nothing (R01 B-025).
+            app.updateProgress { $0.sniffs = max(0, $0.sniffs - 1) }
+            services.analytics.log(.boosterUsed(name: "sniff", level: session.level))
+            model.endSniff(at: cell)
         }
     }
 
@@ -375,6 +403,7 @@ struct SpikyBoardView: View {
     /// With `-preview` only: `-autoplay <n>` moves the first n hedgehogs in, `-openhint` then opens a hint.
     /// For the CI screenshots of 06_SCREENS 07 to 13.
     private func runLaunchScript(_ game: RunningGame) {
+        #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("-preview") else { return }
         var count = 0
@@ -396,6 +425,7 @@ struct SpikyBoardView: View {
                 askForHint(game)
             }
         }
+        #endif
     }
 }
 
@@ -433,6 +463,7 @@ private struct RunningGameView: View {
     private let isCalm: Bool
     private let askForHint: () -> Void
     private let askForSniff: () -> Void
+    private let saveBoard: () -> Void
 
     @State private var cardHeight: CGFloat = 190
 
@@ -443,7 +474,8 @@ private struct RunningGameView: View {
         metrics: PlayMetrics,
         isCalm: Bool,
         askForHint: @escaping () -> Void,
-        askForSniff: @escaping () -> Void
+        askForSniff: @escaping () -> Void,
+        saveBoard: @escaping () -> Void
     ) {
         _model = ObservedObject(wrappedValue: game.model)
         _coach = ObservedObject(wrappedValue: coach)
@@ -453,6 +485,7 @@ private struct RunningGameView: View {
         self.isCalm = isCalm
         self.askForHint = askForHint
         self.askForSniff = askForSniff
+        self.saveBoard = saveBoard
     }
 
     private let text = GameText.shared
@@ -465,18 +498,25 @@ private struct RunningGameView: View {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     hud
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .frame(height: metrics.hud)
+                        .opacity(app.isWinOpen ? 0 : 1)
+                        .animation(.easeOut(duration: 0.2), value: app.isWinOpen)
                         .zIndex(2)
                     board(side: side)
                         .scaleEffect(scale, anchor: .top)
                         .padding(.top, -6)
                         .zIndex(1)
+                    // Over the board's soft shadow, which made this strip look dirty (R01-09).
                     rulesLine
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .padding(.top, 2)
                         .padding(.horizontal, 10)
+                        .zIndex(2)
                         .opacity(model.openHint == nil ? 1 : 0)
                     Spacer(minLength: 6)
                     tools
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .opacity(model.openHint == nil ? 1 : 0)
                         .allowsHitTesting(model.openHint == nil)
                     Spacer(minLength: metrics.isCompact ? 4 : 8)
@@ -485,6 +525,7 @@ private struct RunningGameView: View {
 
                 if let hint = model.openHint {
                     hintCard(hint)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .background(GeometryReader { card in
                             Color.clear.preference(key: CardHeightKey.self, value: card.size.height)
                         })
@@ -508,7 +549,8 @@ private struct RunningGameView: View {
         guard model.openHint != nil else { return 1 }
         let missing = cardHeight + 10 - below
         guard missing > 0 else { return 1 }
-        return max(0.6, (side - missing) / side)
+        // 0.5 only with large text: the row the hint talks about must stay visible (R01 B-022).
+        return max(0.5, (side - missing) / side)
     }
 
     // MARK: HUD
@@ -522,7 +564,8 @@ private struct RunningGameView: View {
                     .opacity(metrics.isCompact && coach.line != nil ? 0 : 1)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, metrics.isCompact ? 12 : 18)
+            // Bramble is taller than this row and pushes it down by 16 pt; the pills must not touch the board.
+            .padding(.bottom, metrics.isCompact ? 26 : 34)
 
             BramblePeek(coach: coach, metrics: metrics, isCalm: isCalm)
                 .offset(y: metrics.isCompact ? 3 : 5)
@@ -561,7 +604,7 @@ private struct RunningGameView: View {
             SpriteView(scene: game.scene, isPaused: isPaused, options: [.allowsTransparency])
                 .frame(width: side, height: side + 6)
                 .accessibilityHidden(true)
-            AccessibleBoard(model: model, side: side)
+            AccessibleBoard(model: model, side: side, isActive: !isPaused && model.openHint == nil)
         }
         .frame(width: side, height: side + 6)
     }
@@ -586,9 +629,9 @@ private struct RunningGameView: View {
                 Text(text("play.rule.hose"))
             }
         }
-        .font(theme.playFont("bodyBold", size: (metrics.isCompact ? 13 : 14) - (hasHose ? 1 : 0)))
+        .font(theme.playFont("bodyBold", size: metrics.isCompact || hasHose ? 13 : 14))
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.9)
         .padding(.leading, hasHose ? 13 : 7)
         .padding(.trailing, hasHose ? 11 : 14)
         .padding(.vertical, metrics.isCompact ? 4 : 6)
@@ -693,6 +736,7 @@ private struct RunningGameView: View {
     private func carryOut() {
         services.audio.play(.button, volume: 0.6)
         let moves = model.closeHint()
+        saveBoard()
         game.scene.clearHint()
         coach.mood(coach.restingFace(), for: nil)
         Task { @MainActor in
@@ -801,7 +845,7 @@ private struct ModeSwitch: View {
                 Image(image).resizable().scaledToFit()
                     .frame(width: metrics.isCompact ? 36 : 46, height: metrics.isCompact ? 32 : 43)
                 Text(label)
-                    .font(theme.playFont("display", size: metrics.isCompact ? 12.5 : 13.5))
+                    .font(theme.playFont("display", size: metrics.isCompact ? 13 : 13.5))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(isOn ? theme.playColor("ink") : PlayTone.modeText)
@@ -821,6 +865,8 @@ private struct ModeSwitch: View {
 private struct AccessibleBoard: View {
     @ObservedObject var model: BoardModel
     let side: CGFloat
+    /// False under a panel or an open hint card: nothing can be played there (R01 B-034).
+    let isActive: Bool
 
     var body: some View {
         let geometry = BoardGeometry(side: side, n: model.level.n)
@@ -834,14 +880,17 @@ private struct AccessibleBoard: View {
                     .accessibilityElement()
                     .accessibilityLabel(label(cell))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { _ = model.touchDown(cell, isSecondTap: false) }
-                    .accessibilityAction(named: Text(GameText.shared("play.a11y.move"))) { model.play(.place(cell)) }
+                    .accessibilityAction { if isActive { _ = model.touchDown(cell, isSecondTap: false) } }
+                    .accessibilityAction(named: Text(GameText.shared("play.a11y.move"))) {
+                        if isActive, model.isOpen { model.play(.place(cell)) }
+                    }
             }
         }
         .frame(width: side, height: height)
         .allowsHitTesting(false)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(GameText.shared("play.a11y.board"))
+        .accessibilityHidden(!isActive)
     }
 
     private func label(_ cell: Int) -> String {

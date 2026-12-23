@@ -60,7 +60,10 @@ struct CoinPill: View {
     var body: some View {
         let label = "\(amount.spikyFormatted) \(GameText.shared("common.coins"))"
         if let onAdd = onAdd {
-            Button(action: onAdd) { content(showsPlus: true) }
+            Button {
+                SpikyFeedback.press()
+                onAdd()
+            } label: { content(showsPlus: true) }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
@@ -109,7 +112,7 @@ struct StarRow: View {
     var arched = false
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     @State private var shown = 0
 
     var body: some View {
@@ -137,7 +140,8 @@ struct StarRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(stars) / 3")
         .task {
-            guard animated else { return }
+            // `task` runs again when a full-screen ad closes: the stars must not fly in a second time (R01-02).
+            guard animated, shown == 0 else { return }
             let gap = theme.seconds("starGap")
             for index in 1...max(1, stars) {
                 try? await Task.sleep(nanoseconds: UInt64(gap * 1_000_000_000))
@@ -229,11 +233,14 @@ struct TokenButton: View {
     let action: () -> Void
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     @State private var tilt = false
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            SpikyFeedback.press()
+            action()
+        } label: {
             VStack(spacing: 2) {
                 ZStack(alignment: .topTrailing) {
                     Circle()

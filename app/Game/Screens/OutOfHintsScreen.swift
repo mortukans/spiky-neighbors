@@ -123,6 +123,8 @@ struct OutOfHintsScreen: View {
     }
 
     private func buy() {
+        // The panel fades out for a moment after buying: a second tap must not pay again (R01-03).
+        guard !isBusy else { return }
         app.services.audio.play(.button, volume: 0.6)
         let item = helper == .hint ? "hints_3" : "sniffs_3"
         guard economy.spendCoins(price, item: item) else {
@@ -130,6 +132,7 @@ struct OutOfHintsScreen: View {
             app.services.haptics.mistake()
             return
         }
+        isBusy = true
         app.services.audio.play(.coin)
         give(3)
     }

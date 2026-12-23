@@ -22,9 +22,6 @@ struct ShopScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     passCard
-                    if let note = note {
-                        MetaCard(padding: 12) { MetaNote(text: note) }
-                    }
                     sectionTitle(app.text("shop.coins"))
                     if store.products.isEmpty && !store.isLoadingProducts {
                         offline
@@ -58,7 +55,7 @@ struct ShopScreen: View {
             }
         }
         .disabled(isBusy)
-        .metaAnnounce(note)
+        .metaToast($note)
         .task {
             if store.products.isEmpty { await store.loadProducts() }
         }
@@ -94,7 +91,6 @@ struct ShopScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !store.isPass {
                     Button(app.text("shop.pass.cta")) {
-                        app.services.haptics.tap()
                         app.openNoAdsPass(from: "shop")
                     }
                     .buttonStyle(MetaButtonStyle(theme: theme, tone: .honey, height: 48, fontSize: 19))
@@ -180,7 +176,8 @@ struct ShopScreen: View {
     private var removeAdsCard: some View {
         let palette = MetaPalette(theme: theme)
         let price = store.displayPrice(.removeAds)
-        let owned = app.entitlements.hasNoForcedAds
+        // Its own product: a pass holder does not own it, and it stays when the pass ends (R01 B-018).
+        let owned = store.hasRemoveAds
         return MetaCard(padding: 14) {
             HStack(spacing: 12) {
                 Image("noads").resizable().scaledToFit().frame(width: 64, height: 64).accessibilityHidden(true)
@@ -231,13 +228,12 @@ struct ShopScreen: View {
         defer { isBusy = false }
         note = nil
         let coinsBefore = economy.coins
-        let hadNoAds = app.entitlements.hasNoForcedAds
         // nil for success and for a cancel (a cancel shows nothing); otherwise the line to show.
         if let line = await app.buy(kind) {
             note = line
             return
         }
-        let gotIt = kind.isCoinPack ? economy.coins > coinsBefore : (!hadNoAds && app.entitlements.hasNoForcedAds)
+        let gotIt = kind.isCoinPack ? economy.coins > coinsBefore : store.hasRemoveAds
         guard gotIt else { return }
         note = app.text("shop.thanks")
         app.services.audio.play(.unlock)

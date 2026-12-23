@@ -3,9 +3,10 @@ import SwiftUI
 /// 07 to 12 Play. Scene picture, header (pause, title, Coins), the board (SpikyBoardView), banner space.
 /// Win and fail open as overlays over it.
 ///
-/// Order at the end of a board (MONETIZATION.md section 1, Screens/README.md): the board celebrates 1.1 s and
-/// reports the win, this screen waits 1.2 s more, AppModel.finishWin pays and runs the interstitial and consent,
-/// then the win panel opens.
+/// Order at the end of a board (MONETIZATION.md section 1): the board reports the win in the moment of the last
+/// hedgehog, AppModel.recordWin pays and saves at once, the celebration runs 2.3 s, then the interstitial, then the
+/// win panel. The consent questions come when the player leaves the win panel. From the report on, Pause and the
+/// shop stay closed (R01 B-001, B-002, B-009).
 struct PlayScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var director: AdDirector
@@ -19,6 +20,11 @@ struct PlayScreen: View {
     @State private var bannerHeight: CGFloat?
     @State private var board: BoardModel?
     @State private var isSpeaking = false
+    @State private var didBegin = false
+    /// Coins of this win that the header does not show yet: they arrive with the win panel.
+    @State private var heldCoins = 0
+    /// Dims the finished board while an ad covers it, so it does not flash back between the ad and the win panel.
+    @State private var isCurtainDown = false
 
     init(target: PlayTarget, session: PlaySession) {
         self.target = target
@@ -44,10 +50,16 @@ struct PlayScreen: View {
             let fullHeight = geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
             let metrics = PlayMetrics(screenHeight: fullHeight)
             // Fixed when the screen opens, so buying "Remove ads" in the middle of a level moves nothing.
-            let reserved = bannerHeight ?? director.reservedBannerHeight(width: geometry.size.width)
+            // AppModel remembers it for this board, because the shop closes this screen (R01 B-039).
+            let reserved = bannerHeight ?? app.keptBannerSpace(for: target)
+                ?? director.reservedBannerHeight(width: geometry.size.width)
             VStack(spacing: 0) {
                 header(metrics)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .frame(height: metrics.header)
+                    // The win title stands here (R01 B-023).
+                    .opacity(app.isWinOpen ? 0 : 1)
+                    .animation(.easeOut(duration: 0.2), value: app.isWinOpen)
                     .zIndex(1)
                 SpikyBoardView(
                     session: session,
@@ -63,21 +75,31 @@ struct PlayScreen: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(2)
-                BannerSlot(level: session.journeyLevel, width: geometry.size.width, height: reserved)
+                BannerSlot(level: session.journeyLevel, width: geometry.size.width, height: reserved,
+                           isCovered: app.overlay != nil || app.cover != nil)
             }
             .padding(.top, metrics.isCompact ? 0 : 4)
             .onAppear {
-                if geometry.size.width > 0 { bannerHeight = reserved }
+                if geometry.size.width > 0 {
+                    bannerHeight = reserved
+                    app.keepBannerSpace(reserved, for: target)
+                }
             }
         }
         .background { backdrop }
+        .overlay {
+            if isCurtainDown { theme.scrim(isWin: true).ignoresSafeArea() }
+        }
+        .onChange(of: director.isShowingAd) { _, isShowing in
+            if isShowing, session.isOver, app.overlay == nil { isCurtainDown = true }
+        }
         .onAppear(perform: begin)
         .onChange(of: session.report) { _, report in
             guard let report = report else { return }
             Task { await handle(report) }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background, app.overlay == nil, session.report == nil {
+            if phase == .background, app.overlay == nil, !session.isOver {
                 app.go(.pause)
             }
         }
@@ -128,7 +150,10 @@ struct PlayScreen: View {
             Button {
                 app.services.audio.play(.button, volume: 0.6)
                 app.services.haptics.tap()
-                if app.overlay == nil, session.report == nil { app.go(.pause) }
+                if app.overlay == nil, !session.isOver {
+                    app.services.audio.play(.popup, volume: 0.8)
+                    app.go(.pause)
+                }
             } label: {
                 Image(systemName: "pause.fill")
                     .font(.system(size: metrics.isCompact ? 19 : 21, weight: .black))
@@ -162,7 +187,7 @@ struct PlayScreen: View {
                 HStack(spacing: 6) {
                     Image("coin").resizable().scaledToFit()
                         .frame(width: metrics.pill * 0.74, height: metrics.pill * 0.74)
-                    Text(economy.coins.formatted())
+                    Text((economy.coins - heldCoins).formatted())
                         .font(theme.playFont("display", size: metrics.isCompact ? 17 : 19))
                         .foregroundStyle(theme.playColor("ink"))
                         .monospacedDigit()
@@ -193,13 +218,16 @@ struct PlayScreen: View {
 
     /// The board is saved after every move, so Back from the shop shows it exactly as it was.
     private func openShop() {
-        guard app.overlay == nil, session.report == nil, !(board?.isSniffing ?? false) else { return }
+        guard app.overlay == nil, !session.isOver, !(board?.isSniffing ?? false) else { return }
         app.services.audio.play(.button, volume: 0.6)
         app.services.haptics.tap()
         app.go(.shop)
     }
 
+    /// `onAppear` comes again when a full-screen ad closes; a level starts only once (R01-01).
     private func begin() {
+        guard !didBegin else { return }
+        didBegin = true
         let director = app.services.director
         session.onMove = { [weak director] in director?.notePlay() }
         director.notePlay()
@@ -215,7 +243,7 @@ struct PlayScreen: View {
               !app.progress.seenIntros.contains(intro) else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 650_000_000)
-            guard app.overlay == nil, case .play(let open) = app.current, open == target else { return }
+            guard app.overlay == nil, !session.isOver, case .play(let open) = app.current, open == target else { return }
             app.services.audio.play(.popup, volume: 0.8)
             app.go(.twist(TwistIntro(key: intro, level: level)))
         }
@@ -227,16 +255,33 @@ struct PlayScreen: View {
             // The board already played the win sound and the success vibration during its celebration.
             app.services.analytics.log(.levelWon(
                 mode: session.mode.rawValue, level: session.level, stars: stars, seconds: session.secondsPlayed))
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
             guard let model = board else { return }
-            var result = await app.finishWin(target, level: model.level, stars: stars, heartsLeft: model.state.hearts)
-            result.cast = model.cast
+            // First the save, then the show.
+            var result = app.recordWin(target, level: model.level, stars: stars, heartsLeft: model.state.hearts)
+            heldCoins = result.coins
+            result.cast = model.level.solution.map { model.neighbor(at: $0) }
+            try? await Task.sleep(nanoseconds: 2_300_000_000)
+            await untilActive()
+            result.sawAd = await app.showAdAfterWin(target)
+            guard case .play(let open) = app.current, open == target else { return }
             app.services.audio.play(.popup, volume: 0.8)
             app.go(.win(result))
+            heldCoins = 0
+            withAnimation(.easeOut(duration: 0.3)) { isCurtainDown = false }
         case .failed:
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await untilActive()
+            guard case .play(let open) = app.current, open == target, case .failed? = session.report else { return }
             app.services.audio.play(.fail)
             app.services.haptics.mistake()
             app.go(.fail)
+        }
+    }
+
+    /// The player may have left the app during the celebration: no ad and no panel behind the Home Screen.
+    private func untilActive() async {
+        while UIApplication.shared.applicationState != .active {
+            try? await Task.sleep(nanoseconds: 200_000_000)
         }
     }
 }

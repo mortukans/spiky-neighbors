@@ -251,7 +251,7 @@ enum ReviewTour {
         app.reset(to: .home)
         await ScreenTour.overlay(app, .outOfHints(.sniff), "state-out-of-sniffs")
         app.dismissOverlay()
-        await ScreenTour.open(app, .runOver(RunSummary(gardens: 9)), "state-run-over-new-best")
+        await ScreenTour.open(app, .runOver(RunSummary(gardens: 9, isBest: true)), "state-run-over-new-best")
         await ScreenTour.open(app, .runOver(RunSummary(gardens: 0)), "state-run-over-no-garden")
         await ScreenTour.open(app, .neighborCard(.cosmo), "state-neighbor-locked")
         await ScreenTour.open(app, .neighborCard(.quillam), "state-neighbor-pass-skin")

@@ -62,7 +62,8 @@ final class ConsentManager: ObservableObject {
         if !didUpdateInfo {
             await updateInfo()
         }
-        if let presenter = TopViewController.find() {
+        // Without an answer from Google there is no form to show, and the player may be waiting on "Next".
+        if didUpdateInfo, let presenter = TopViewController.find() {
             do {
                 try await ConsentForm.loadAndPresentIfRequired(from: presenter)
             } catch {

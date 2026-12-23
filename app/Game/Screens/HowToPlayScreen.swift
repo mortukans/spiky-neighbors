@@ -21,6 +21,7 @@ struct HowToPlayScreen: View {
                 .padding(.top, 4)
             }
         }
+        .onAppear { app.services.audio.play(.popup, volume: 0.8) }
     }
 
     private func rule<Picture: View>(_ number: Int, @ViewBuilder picture: () -> Picture) -> some View {

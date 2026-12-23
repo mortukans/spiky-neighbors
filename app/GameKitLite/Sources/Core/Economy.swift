@@ -93,6 +93,12 @@ final class Economy: ObservableObject {
         return isBest
     }
 
+    /// Keeps the best score of a run that is still going on, so leaving or closing the app never loses it (R01 B-005).
+    func keepBest(mode: String, score: Int) {
+        guard score > (save.data.bestScores[mode] ?? 0) else { return }
+        save.update { $0.bestScores[mode] = score }
+    }
+
     // MARK: Boosters and hints
 
     func count(of booster: String) -> Int {
@@ -114,7 +120,8 @@ final class Economy: ObservableObject {
 
     func freeHintsLeft(isPass: Bool, now: Date = Date()) -> Int {
         guard isPass else { return 0 }
-        let usedToday = save.data.freeHintsKey == DayClock.key(for: now) ? save.data.freeHintsUsed : 0
+        // Keys are "2026-12-22": later days compare as greater. A clock set back brings nothing (R01 B-041).
+        let usedToday = save.data.freeHintsKey >= DayClock.key(for: now) ? save.data.freeHintsUsed : 0
         return max(0, rules.passFreeHintsPerDay - usedToday)
     }
 
@@ -124,7 +131,7 @@ final class Economy: ObservableObject {
         if freeHintsLeft(isPass: isPass, now: now) > 0 {
             let today = DayClock.key(for: now)
             save.update { data in
-                if data.freeHintsKey != today {
+                if today > data.freeHintsKey {
                     data.freeHintsKey = today
                     data.freeHintsUsed = 0
                 }
@@ -146,7 +153,7 @@ final class Economy: ObservableObject {
     // MARK: Gifts
 
     func isDailyGiftReady(now: Date = Date()) -> Bool {
-        return save.data.lastGiftKey != DayClock.key(for: now)
+        return DayClock.key(for: now) > save.data.lastGiftKey
     }
 
     var nextGiftCoins: Int {
@@ -172,11 +179,16 @@ final class Economy: ObservableObject {
     /// The pass holder's daily coins. Returns 0 if not a pass holder or already paid today.
     func claimPassGift(isPass: Bool, now: Date = Date()) -> Int {
         let today = DayClock.key(for: now)
-        guard isPass, save.data.lastPassGiftKey != today else { return 0 }
+        guard isPass, today > save.data.lastPassGiftKey else { return 0 }
         save.update { $0.lastPassGiftKey = today }
         addCoins(rules.passDailyCoins, source: "pass_gift")
         unseenPassGift += rules.passDailyCoins
         return rules.passDailyCoins
+    }
+
+    /// True when today's pass Coins are already in the player's pocket.
+    func isPassGiftPaid(now: Date = Date()) -> Bool {
+        return save.data.lastPassGiftKey >= DayClock.key(for: now)
     }
 
     func passGiftShown() {
@@ -186,24 +198,35 @@ final class Economy: ObservableObject {
     // MARK: Daily puzzle
 
     func isDailyDone(now: Date = Date()) -> Bool {
-        return save.data.dailyDoneKeys.contains(DayClock.key(for: now))
+        return isDailyDone(key: DayClock.key(for: now))
     }
 
-    /// The streak to show: it is broken when neither today nor yesterday was solved.
+    func isDailyDone(key: String) -> Bool {
+        return save.data.dailyDoneKeys.contains(key)
+    }
+
+    /// The streak to show: finished days in a row that end today or yesterday. Counted from the calendar, so the
+    /// order in which days were finished does not matter (R01 B-042).
     func currentStreak(now: Date = Date()) -> Int {
         let done = save.data.dailyDoneKeys
-        let alive = done.contains(DayClock.key(for: now)) || done.contains(DayClock.yesterdayKey(before: now))
-        return alive ? save.data.dailyStreak : 0
+        let today = DayClock.key(for: now)
+        let last = done.contains(today) ? today : DayClock.yesterdayKey(before: now)
+        return DayClock.streak(endingOn: last, doneKeys: done)
     }
 
     @discardableResult
     func recordDailyWin(now: Date = Date()) -> Int {
-        guard !isDailyDone(now: now) else { return save.data.dailyStreak }
-        let today = DayClock.key(for: now)
-        let yesterday = DayClock.yesterdayKey(before: now)
+        return recordDailyWin(key: DayClock.key(for: now))
+    }
+
+    /// `key` is the day of the garden, not of the clock: a garden finished after midnight counts for its own day
+    /// (R01 B-004).
+    @discardableResult
+    func recordDailyWin(key: String) -> Int {
+        guard !isDailyDone(key: key) else { return DayClock.streak(endingOn: key, doneKeys: save.data.dailyDoneKeys) }
         save.update { data in
-            data.dailyStreak = data.dailyDoneKeys.contains(yesterday) ? data.dailyStreak + 1 : 1
-            data.dailyDoneKeys.append(today)
+            data.dailyDoneKeys.append(key)
+            data.dailyStreak = DayClock.streak(endingOn: key, doneKeys: data.dailyDoneKeys)
         }
         analytics.log(.dailyFinished(streak: save.data.dailyStreak))
         return save.data.dailyStreak

@@ -6,7 +6,7 @@ struct NeighborCardScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var store: Store
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.spikyCalm) private var reduceMotion
     let neighbor: Neighbor
 
     @State private var note: String?
@@ -23,7 +23,7 @@ struct NeighborCardScreen: View {
             SpikyOverlayContainer {
                 SpikyPanel(title: app.text(neighbor.nameKey), onClose: { app.back() }) {
                     Button(action: pet) {
-                        Image(isHappy ? neighbor.assetName(.happy) : neighbor.assetName(.idle))
+                        Image(isHappy || status == .movedIn ? neighbor.assetName(.happy) : neighbor.assetName(.idle))
                             .resizable().scaledToFit()
                             .frame(height: 210)
                             .saturation(status == .movedIn ? 1 : 0.15)

@@ -63,9 +63,6 @@ struct SettingsScreen: View {
                             row(app.text("settings.policy"), symbol: "lock.shield.fill") { openURL(privacy) }
                         }
                     }
-                    if let note = note {
-                        MetaNote(text: note)
-                    }
                     Text(app.text("settings.version.n", ["n": version]))
                         .font(theme.font(.body, size: 14))
                         .foregroundStyle(palette.inkSoft)
@@ -79,7 +76,7 @@ struct SettingsScreen: View {
             }
         }
         .disabled(isBusy)
-        .metaAnnounce(note)
+        .metaToast($note)
         .manageSubscriptionsSheet(isPresented: $showsManage)
     }
 
@@ -110,7 +107,7 @@ struct SettingsScreen: View {
     private func row(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         let palette = MetaPalette(theme: theme)
         return Button {
-            app.services.haptics.tap()
+            SpikyFeedback.press()
             action()
         } label: {
             HStack(spacing: 12) {
@@ -180,7 +177,7 @@ struct SettingsScreen: View {
     }
 
     private func log(_ key: String, _ value: Bool) {
-        app.services.haptics.tap()
+        SpikyFeedback.press()
         app.services.analytics.log(.custom(name: "setting", params: ["key": key, "value": value ? "1" : "0"]))
     }
 
@@ -189,7 +186,12 @@ struct SettingsScreen: View {
     private func writeToUs() {
         let email = app.services.appConfig.supportEmail
         guard !email.isEmpty, let url = URL(string: "mailto:\(email)") else { return }
-        openURL(url)
+        openURL(url) { accepted in
+            // No mail app on this iPhone: the row must not look dead (R01-11).
+            guard !accepted else { return }
+            UIPasteboard.general.string = email
+            note = app.text("settings.help.copied", ["mail": email])
+        }
     }
 
     private func restore() async {

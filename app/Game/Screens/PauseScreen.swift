@@ -51,7 +51,7 @@ struct PauseScreen: View {
     }
 
     /// Same board from the start. Quick Game keeps the hearts of this moment (GAME-DESIGN section 8): the board saves
-    /// itself after every move (`SpikyProgress.openBoard`), so they are read from there before the restart clears it.
+    /// itself after every move (`SpikyProgress.boards`), so they are read from there before the restart clears it.
     /// A "Keep going" used in this garden stays used for the run.
     private func restart() {
         if case .play(let target) = app.current {

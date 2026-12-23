@@ -1,13 +1,17 @@
+import StoreKit
 import SwiftUI
 import UIKit
 
 /// 16 Win. Title, stars, three hedgehogs of this board, Coins, seeds, progress to the next neighbor,
-/// Next, Double Coins (reward ad), Home. The interstitial already ran before this opens (AppModel.finishWin).
+/// Next, Double Coins (reward ad), Home. The interstitial already ran before this opens (AppModel.showAdAfterWin).
 /// Three beats: stars, characters, reward. Coins and seeds are the ones `AppModel.recordWin` paid (SpikyRewards).
 struct WinScreen: View {
     @EnvironmentObject private var app: AppModel
+    /// Observed, so "Prefer no ads?" goes away after a purchase on the pass screen over this panel.
+    @EnvironmentObject private var store: Store
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.spikyCalm) private var reduceMotion
     let result: WinResult
 
     @State private var title = ""
@@ -16,6 +20,9 @@ struct WinScreen: View {
     @State private var barValue = 0.0
     @State private var doubled = false
     @State private var isBusy = false
+    /// On the way out, maybe behind the consent questions: no second tap.
+    @State private var isLeaving = false
+    @State private var coinFlights = 0
     @State private var note: String?
 
     init(result: WinResult) {
@@ -44,6 +51,9 @@ struct WinScreen: View {
                 }
                 .frame(maxWidth: 420)
             }
+            // While a reward ad is on its way nothing else may be tapped, or it opens over the next level (B-006).
+            .disabled(isBusy)
+            .allowsHitTesting(!isLeaving)
         }
         .onAppear(perform: begin)
     }
@@ -94,7 +104,6 @@ struct WinScreen: View {
             if app.showsPreferNoAds(after: result) {
                 // "Prefer no ads?": only right after an interstitial, never for someone without forced ads.
                 Button {
-                    SpikyFeedback.tap(app.services)
                     app.openNoAdsPass(from: "after_ad")
                 } label: {
                     SpikyButtonLabel(title: app.text("ad.buy"), asset: "noads")
@@ -125,6 +134,9 @@ struct WinScreen: View {
     private func reward(asset: String, amount: Int, label: String) -> some View {
         HStack(spacing: 8) {
             Image(asset).resizable().scaledToFit().frame(width: 40, height: 40)
+                .overlay {
+                    if asset == "coin", !reduceMotion { CoinShower(flights: coinFlights) }
+                }
             Text("+\(amount.spikyFormatted)")
                 .font(theme.font(.display, size: theme.typeSize("h1")))
                 .contentTransition(.numericText())
@@ -180,18 +192,19 @@ struct WinScreen: View {
                     Button {
                         Task { await doubleCoins() }
                     } label: {
-                        SpikyButtonLabel(title: app.text("win.double") + "  +\(result.coins.spikyFormatted)", isAd: true)
+                        SpikyButtonLabel(title: app.text("win.double"), isAd: true, isOneLine: true)
                     }
-                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: isShort ? 48 : 54, fontSize: isShort ? 17 : 19))
-                    .disabled(doubled || isBusy)
+                    .buttonStyle(SpikyButtonStyle(tone: .honey, height: isShort ? 48 : 54, fontSize: isShort ? 16 : 17))
+                    .disabled(doubled)
+                    .accessibilityLabel(app.text("win.double") + ", +\(result.coins.spikyFormatted)")
                 }
                 if case .journey = result.target {
                     SpikyIconButton(systemImage: "arrow.counterclockwise", label: app.text("win.replay"), tone: .sky, size: isShort ? 48 : 54) {
-                        app.replace(with: .play(result.target))
+                        leave { app.replace(with: .play(result.target)) }
                     }
                 }
                 SpikyIconButton(systemImage: "house.fill", label: app.text("pause.home"), tone: .wood, size: isShort ? 48 : 54) {
-                    app.goHome()
+                    leave { app.goHome() }
                 }
             }
         }
@@ -207,7 +220,7 @@ struct WinScreen: View {
             board.append(neighbor)
         }
         if board.count >= 3 {
-            let favourite = app.progress.favourite
+            let favourite = app.frontNeighbor
             if let index = board.firstIndex(of: favourite), index > 0 {
                 board.remove(at: index)
                 board.insert(favourite, at: 0)
@@ -215,7 +228,7 @@ struct WinScreen: View {
             return [board[1], board[0], board[2]]
         }
         let progress = app.progress
-        var people = [progress.favourite]
+        var people = [app.frontNeighbor]
         for neighbor in Neighbor.movedIn(seeds: progress.seeds, hasPass: app.services.store.isPass)
         where !people.contains(neighbor) && neighbor != .snooze {
             people.append(neighbor)
@@ -305,6 +318,7 @@ struct WinScreen: View {
             }
         }
         countCoins(from: 0, to: result.coins, delay: 0.5)
+        later(2.6) { askForReviewIfRight() }
         UIAccessibility.post(notification: .announcement, argument: "\(title) \(result.stars) / 3")
     }
 
@@ -314,9 +328,11 @@ struct WinScreen: View {
             shownCoins = end
             return
         }
+        // 8 coins fly to the number while it counts up (GAME-DESIGN 12).
+        later(delay) { coinFlights += 1 }
         let steps = min(20, end - start)
         for index in 1...steps {
-            later(delay + Double(index) * 0.035) {
+            later(delay + 0.3 + Double(index) * 0.035) {
                 withAnimation(.easeOut(duration: 0.05)) {
                     shownCoins = start + (end - start) * index / steps
                 }
@@ -326,18 +342,56 @@ struct WinScreen: View {
     }
 
     private func goOn() {
-        SpikyFeedback.tap(app.services)
-        switch result.target {
-        case .daily:
-            app.goHome()
-            app.go(.daily)
-        default:
-            if let next = nextRoute {
-                app.replace(with: next)
-            } else {
+        leave {
+            switch result.target {
+            case .daily:
                 app.goHome()
+                app.go(.daily)
+            default:
+                if let next = nextRoute {
+                    app.replace(with: next)
+                } else {
+                    app.goHome()
+                }
             }
         }
+    }
+
+    /// Every way out: the consent questions first if they are due (after level 3), then where the player wanted to go.
+    private func leave(_ go: @escaping @MainActor () -> Void) {
+        guard !isLeaving, !isBusy else { return }
+        isLeaving = true
+        Task { @MainActor in
+            await app.askConsentAfterWin(result.target)
+            go()
+        }
+    }
+
+    /// Apple's rating question: only on the panel of a good win, never right after an ad (R01-04). ReviewPrompt and
+    /// the "review" block of remote_config.json decide.
+    private func askForReviewIfRight() {
+        guard case .journey(let level) = result.target, app.overlay == .win(result), app.cover == nil,
+              !isBusy, !isLeaving, !app.services.director.isShowingAd else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let save = app.services.save
+        let facts = ReviewPrompt.Facts(
+            didWin: true,
+            stars: result.stars,
+            level: level,
+            dayNumber: DayClock.dayNumber(of: Date(), installedAt: save.data.installedAt),
+            adWasJustShown: result.sawAd || doubled,
+            lastAskedAt: save.data.lastReviewAskAt,
+            lastAskedVersion: save.data.lastReviewVersion,
+            currentVersion: version,
+            now: Date()
+        )
+        guard ReviewPrompt.shouldAsk(facts, rules: app.services.config.values.review) else { return }
+        save.update { data in
+            data.lastReviewAskAt = Date()
+            data.lastReviewVersion = version
+        }
+        app.services.analytics.log(.reviewAsked(level: level))
+        requestReview()
     }
 
     /// Reward ad through the money API, which pays this win's Coins once more. Once per win (`doubled`).
@@ -360,6 +414,52 @@ struct WinScreen: View {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             action()
         }
+    }
+}
+
+/// Eight coins fly from above into the coin beside the number. Each change of `flights` starts them once.
+private struct CoinShower: View {
+    let flights: Int
+
+    private struct Flight {
+        var way: CGFloat = 0
+        var alpha: Double = 0
+    }
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<8, id: \.self) { index in
+                coin(index)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func coin(_ index: Int) -> some View {
+        let startX = CGFloat(index) * 26 - 60
+        let startY: CGFloat = index.isMultiple(of: 2) ? -120 : -84
+        let wait = 0.01 + Double(index) * 0.04
+        return Image("coin")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 26, height: 26)
+            .keyframeAnimator(initialValue: Flight(), trigger: flights) { content, value in
+                content
+                    .offset(x: startX * (1 - value.way), y: startY * (1 - value.way))
+                    .opacity(value.alpha)
+            } keyframes: { _ in
+                KeyframeTrack(\.way) {
+                    LinearKeyframe(CGFloat(0), duration: wait)
+                    CubicKeyframe(CGFloat(1), duration: 0.42)
+                }
+                KeyframeTrack(\.alpha) {
+                    LinearKeyframe(0.0, duration: wait)
+                    LinearKeyframe(1.0, duration: 0.06)
+                    LinearKeyframe(1.0, duration: 0.32)
+                    LinearKeyframe(0.0, duration: 0.04)
+                }
+            }
     }
 }
 
