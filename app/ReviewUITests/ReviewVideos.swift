@@ -14,11 +14,16 @@ final class ReviewVideos: ReviewCase {
         pause(2.5)
         var places = spots(4)
         guard places.count == 16 else { return host.note("PROBLEM tutorial board not found") }
+        host.note("RESULT B-054 tutorial board, step 1: \(places[0])")
+        host.mark("a spot that does not glow (B-036)")
+        touch(places[3])
+        pause(1.5)
         doubleTouch(places[8])
         _ = waitForText("No touching", 12)
         host.mark("tutorial step 2: one tap, one drag, one tap")
         pause(2.5)
         places = spots(4)
+        host.note("RESULT B-054 tutorial board, step 2: \(places[0])")
         touch(places[4])
         pause(0.8)
         if !DirectTouch.drag([places[5], places[9], places[13]], seconds: 0.6) {
@@ -30,33 +35,41 @@ final class ReviewVideos: ReviewCase {
         host.mark("tutorial step 3")
         pause(2.5)
         places = spots(4)
+        host.note("RESULT B-054 tutorial board, step 3: \(places[0])")
         for cell in [1, 7, 14] {
             doubleTouch(places[cell])
             pause(1.6)
         }
-        for level in 1...3 {
-            guard waitFor("Pause", 30) else { return host.note("PROBLEM level \(level) did not open") }
-            pause(3)
+        for level in 1...5 {
+            guard waitForBoard() else { return host.note("PROBLEM level \(level) did not open") }
+            pause(level <= 3 ? 3 : 1)
             host.mark("level \(level) open")
             solve(level, every: 1.7)
             guard waitForWin("level \(level)") else { return }
+            if level > 3 { host.note("RESULT ad between level \(level) and its win panel: \(lastSawAd ? "yes" : "no")") }
             pause(1)
-            if level < 3 { tap("Next", then: 1.5) }
+            if level < 5 { leaveWin() }
         }
         pause(1.5)
     }
 
-    /// Goes on with the player of the first recording: level 3 is won and the consent questions were asked.
+    /// The board, with a rule card over it read and closed.
+    private func waitForBoard() -> Bool {
+        guard waitThroughAds(["Pause", "Got it"], 40, adName: "board opens") != nil else { return false }
+        pause(1.5)
+        if button("Got it").exists { host.mark("rule card"); pause(2.5); tap("Got it") }
+        return waitFor("Pause", 10)
+    }
+
+    /// Goes on with the player of the first recording: the consent questions were asked. Starts at level 4 again.
     func test02AdsLevels4To8() {
         host.record("02-ads-levels-4-to-8")
-        launch()
+        launch(["-reviewstart", "4"])
         _ = waitFor("Quick Game", 40)
         pause(2)
         if button("Play").exists { tap("Play") } else { tap("Continue") }
         for level in 4...8 {
-            guard waitFor("Pause", 30) else { return host.note("PROBLEM level \(level) did not open") }
-            pause(1.5)
-            if waitFor("Got it", 3) { host.mark("rule card"); pause(2.5); tap("Got it") }
+            guard waitForBoard() else { return host.note("PROBLEM level \(level) did not open") }
             host.mark("level \(level) open")
             pause(level >= 6 ? 3 : 1)
             if level == 6 { host.picture("ad-banner-level-6") }
@@ -68,7 +81,13 @@ final class ReviewVideos: ReviewCase {
                 }
                 pause(3)
             }
-            if level < 8 { tap("Next", then: 1.5) }
+            if level < 8 { leaveWin() }
+            if level == 7, waitForBoard() {
+                host.picture("R01-06-level-8")
+                tap("Pause", then: 2)
+                host.picture("R01-06-level-8-paused")
+                tap("Keep playing", then: 1.5)
+            }
         }
         pause(2)
     }
@@ -145,7 +164,7 @@ final class ReviewVideos: ReviewCase {
         host.mark("daily board")
         if solveScreen(every: 1.3) {
             _ = waitForWin("daily garden")
-            tap("Done", then: 2)
+            leaveWin("Done", to: ["Play today", "Done for today", "No thanks"])
             pause(2)
             host.picture("daily-after-win")
             if waitFor("No thanks", 1) { host.mark("reminder question"); tap("No thanks") }
@@ -159,7 +178,7 @@ final class ReviewVideos: ReviewCase {
         tap("Start", then: 1)
         host.mark("quick game, garden 1")
         if solveScreen(every: 1.2), waitForWin("quick garden 1") {
-            tap("Next", then: 2)
+            leaveWin()
             host.mark("quick game, garden 2")
             _ = text("Row 1, column 1,").waitForExistence(timeout: 60)
             pause(1.5)
@@ -213,6 +232,7 @@ final class ReviewVideos: ReviewCase {
         tap("Restore", then: 1)
         for _ in 0..<6 where !answerAlert() { pause(1) }
         host.picture("menu-pass-restore")
+        host.note("RESULT B-051 pass, Restore and Apple's window closed: \(text("No earlier purchase").exists ? "says nothing was found" : "says nothing")")
         if waitFor("Got it", 2) { tap("Got it") }
         outside("Terms")
         outside("Privacy")
@@ -254,7 +274,9 @@ final class ReviewVideos: ReviewCase {
         for _ in 0..<6 where !answerAlert() { pause(1) }
         host.picture("menu-settings-restore")
         if waitFor("Got it", 1) { tap("Got it") }
-        outside("Help and feedback")
+        tap("Help and feedback", then: 1.5)
+        host.note("RESULT R01-11 help without a mail app: \(text("No mail app found").exists ? text("No mail app found").label.components(separatedBy: ":")[0] : "nothing shown")")
+        host.picture("menu-help-no-mail")
         outside("Terms of use")
         outside("Privacy policy")
         tap("Back")
@@ -400,7 +422,7 @@ final class ReviewVideos: ReviewCase {
         while Date() < end {
             guard solveScreen(every: 1.4), waitForWin("endless") else { break }
             gardens += 1
-            tap("Next", then: 1.5)
+            leaveWin()
         }
         host.note("RESULT endless: \(gardens) gardens in a row in 5.5 minutes")
         host.run("pull", "perf-endless.csv")

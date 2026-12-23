@@ -102,7 +102,8 @@ enum ReviewTour {
         await ScreenTour.pause(1.6)
         await ScreenTour.shoot("05_home")
         await ScreenTour.open(app, .gardenPath(chapter: 1), "06_garden_path")
-        for level in [1, 140, 300] {
+        await board(app, 12, left: 3, "07_play_first_beds")
+        for level in [1, 140, 151, 300] {
             await board(app, level, left: 99, String(format: "level-%03d", level))
         }
         await hint(app)
@@ -111,7 +112,32 @@ enum ReviewTour {
         await ScreenTour.overlay(app, .pause, "15_paused")
         await win(app, 12, mistakes: 0, "16_win", first: true)
         await fail(app, 37, left: 3, "17_fail")
+        await board(app, 37, left: 3, nil)
+        await ScreenTour.overlay(app, .outOfHints(.hint), "18_out_of_hints")
         await meta(app)
+        await win(app, 50, mistakes: 0, "state-win-chapter-done", first: true)
+        await wideWord(app)
+        app.services.save.update { $0.highestLevelFinished = 299 }
+        await win(app, 300, mistakes: 0, "state-win-last-level", first: true)
+        app.goHome()
+        await ScreenTour.pause(1.4)
+        await ScreenTour.shoot("state-home-everything-finished")
+        app.services.save.update { $0.highestLevelFinished = 36 }
+        app.reset(to: .home)
+        app.go(.play(.quick(QuickRun(size: 5, difficulty: .easy, seed: 3))))
+        _ = await ready()
+        app.goHome()
+        await ScreenTour.pause(1.2)
+        await ScreenTour.shoot("state-home-continue")
+    }
+
+    /// The longest word at the left edge of a 10 x 10 board (R01 B-053).
+    private static func wideWord(_ app: AppModel) async {
+        await board(app, 240, left: 99, nil)
+        guard let game = ScreenTour.board else { return }
+        game.scene.showWord(app.text("combo.5"), at: 40, step: 5)
+        await ScreenTour.freeze(game, after: 0.4, "state-word-at-the-edge")
+        await ScreenTour.pause(1.2)
     }
 
     private static func bigText(_ app: AppModel) async {
@@ -159,6 +185,7 @@ enum ReviewTour {
             for _ in 0..<2 { await placeWrong(model); await ScreenTour.pause(2.6) }
             await ScreenTour.shoot("state-last-heart")
         }
+        await wideWord(app)
         await board(app, 45, left: 2, nil)
         if let game = ScreenTour.board, let cell = nextCell(game.model) {
             game.model.play(.place(cell))

@@ -7,8 +7,8 @@ final class ReviewBugs: ReviewCase {
     // MARK: Helpers
 
     /// Opens the next level from Home and moves in all hedgehogs but `keep`. Returns the spots still to do.
-    private func almostSolve(_ level: Int, keep: Int = 1, places: inout [CGPoint]) -> [Int] {
-        tap("Play", then: 1.5)
+    func almostSolve(_ level: Int, keep: Int = 1, places: inout [CGPoint]) -> [Int] {
+        if button("Play").exists { tap("Play", then: 1.5) } else { tap("Continue", then: 1.5) }
         if waitFor("Got it", 2) { tap("Got it") }
         let info = Self.level(level)
         places = spots(info.n)
@@ -18,16 +18,16 @@ final class ReviewBugs: ReviewCase {
         return Array(cells.suffix(keep))
     }
 
-    private func hearts() -> String {
-        return text("0 hearts").exists ? "0" : ["1", "2", "3"].first { text("\($0) hearts left").exists } ?? "?"
+    func hearts() -> String {
+        return ["0", "1", "2", "3"].first { text("\($0) heart").exists } ?? "?"
     }
 
-    private func playLabel() -> String {
+    func playLabel() -> String {
         return button("Play").exists ? button("Play").label : (button("Continue").exists ? button("Continue").label : "?")
     }
 
     /// The app sees this time zone, in which midnight is `seconds` away.
-    private func launchBeforeMidnight(_ seconds: Int, _ arguments: [String]) {
+    func launchBeforeMidnight(_ seconds: Int, _ arguments: [String]) {
         let now = Int(Date().timeIntervalSince1970)
         let target = 86_400 - seconds
         var offset = (target - now % 86_400 + 86_400) % 86_400
@@ -96,15 +96,21 @@ final class ReviewBugs: ReviewCase {
         guard waitForWin("B-003 first level") else { return }
         if !button("Prefer no ads?").exists {
             pause(45)
-            tap("Next", then: 2)
+            leaveWin()
             solve(22, every: 0.9)
             _ = waitForWin("B-003 second level")
         }
         guard button("Prefer no ads?").exists else { return host.note("RESULT B-003 not shown: no interstitial came") }
         host.record("B-003")
         pause(2)
+        tap("Double Coins", then: 0.5)
+        throughAd(leaving: "Next", back: ["Next"], adName: "B-003-double")
+        pause(2)
+        let before = button("Double Coins").exists ? button("Double Coins").isEnabled : false
         tap("Prefer no ads?", then: 2.5)
         tap("Close", then: 3)
+        let after = button("Double Coins").exists ? button("Double Coins").isEnabled : false
+        host.note("RESULT B-003 Double Coins can be tapped: after the ad \(before ? "yes" : "no"), after closing the pass \(after ? "yes" : "no")")
         host.note("RESULT B-003 win panel after closing the pass: \(button("Next").exists ? "yes" : "no"), board open: \(button("Pause").exists ? "yes" : "no"), hedgehogs on it: \(read().filter { $0.what.contains("hedgehog") }.count)")
         pause(2)
     }
@@ -130,7 +136,9 @@ final class ReviewBugs: ReviewCase {
         host.mark("after midnight: last hedgehog")
         doubleTouch(places[last])
         _ = waitForWin("B-004")
-        tap("Done", then: 2.5)
+        leaveWin("Done", to: ["Play today", "Done for today", "No thanks"])
+        host.note("RESULT B-004 the new day's button: \(button("Play today").exists ? "Play today" : "Done for today")")
+        pause(1.5)
         host.note("RESULT B-004 \(text("Day streak").label) after winning (it was 4 before)")
         host.picture("B-004")
         pause(2)
@@ -144,17 +152,29 @@ final class ReviewBugs: ReviewCase {
         tap("Easy")
         tap("Start", then: 1)
         guard solveScreen(every: 0.9), waitForWin("B-005 garden 1") else { return }
-        tap("Next", then: 1.5)
+        leaveWin()
         guard solveScreen(every: 0.9), waitForWin("B-005 garden 2") else { return }
         host.record("B-005")
         pause(2)
         host.mark("two gardens won, house button")
-        tap("Home", then: 2)
-        host.mark("Continue on Home: \(button("Continue: Garden 3").exists ? "yes" : "no")")
+        leaveWin("Home", to: ["Quick Game"])
+        host.note("RESULT B-005 Continue on Home: \(button("Continue: Garden 3").exists ? "yes" : "no")")
         tap("Quick Game", then: 2)
         host.note("RESULT B-005 after a run of 2 gardens: \(text("Best run").label)")
         host.picture("B-005")
+        tap("Continue: Garden 3", then: 1)
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return }
+        pause(1.5)
+        host.note("RESULT B-005 garden 3 opens with \(hearts()) hearts (3 before)")
+        let cells = answer(read(), k: 1)
+        for _ in 0..<3 { wrong(cells) }
+        guard waitThroughAds(["Done"], 30, adName: "B-005 fail") != nil else { return }
+        tap("Done", then: 0.3)
+        throughAd(leaving: "Done", back: ["New run"], adName: "B-005 run over")
         pause(2)
+        host.note("RESULT B-005 run over: new best run shown: \(text("New best run!").exists ? "yes" : "no")")
+        host.picture("B-005-run-over")
+        pause(1.5)
     }
 
     func testB006AdInsideTheNextLevel() {
@@ -172,18 +192,24 @@ final class ReviewBugs: ReviewCase {
         for _ in 0..<30 where answers < 2 {
             if answerAlert() { answers += 1 } else { pause(0.2) }
         }
-        host.mark("Next, while the ad is awaited")
-        tap("Next", wait: 2, then: 1)
-        let isOnLevel = button("Pause").exists
-        host.mark("level 2 open: \(isOnLevel ? "yes" : "no")")
+        host.mark("Next again and again, while the ad is awaited")
+        var isOnLevel = false
         var covered = false
-        for _ in 0..<24 where !covered {
-            pause(0.5)
-            covered = !button("Pause").exists && !button("Next").exists
+        for _ in 0..<60 where !covered && !isOnLevel {
+            if button("Next").exists, let place = place(of: button("Next")) { touch(place) }
+            pause(0.4)
+            isOnLevel = button("Pause").exists
+            covered = !isOnLevel && !button("Next").exists
         }
-        host.note("RESULT B-006 level 2 was open: \(isOnLevel ? "yes" : "no"), then an ad covered it: \(covered ? "yes" : "no")")
+        host.note("RESULT B-006 level 2 opened under the ad: \(isOnLevel ? "yes" : "no"), the ad came over the win panel: \(covered ? "yes" : "no")")
         host.picture("B-006")
-        pause(3)
+        let back = waitThroughAds(["Next"], 110, adName: "B-006")
+        pause(1.5)
+        host.note("RESULT B-006 after the ad: \(back == nil ? "win panel NOT there" : "win panel is there")")
+        host.picture("B-006-after")
+        leaveWin()
+        host.mark("level 2 opens with the next tap")
+        pause(1.5)
     }
 
     // MARK: P2
@@ -228,9 +254,11 @@ final class ReviewBugs: ReviewCase {
             .init(place: places[bad], time: 0), .init(place: places[bad], time: 0.15),
             .init(place: stop, time: 0.5), .init(place: again, time: 1.15)
         ])
-        host.mark("taps: wrong spot twice, Pause 0.35 s later, Start again 0.65 s after that")
+        host.mark("taps: wrong spot twice, Pause 0.35 s later, where Start again was 0.65 s after that, then Pause")
+        for _ in 0..<4 { touch(stop); pause(0.2) }
+        let isPaused = button("Keep playing").exists
         pause(3)
-        host.note("RESULT B-009 hearts after Pause and Start again in Quick Game: \(hearts()) (0 were left)")
+        host.note("RESULT B-009 pause panel over the lost board: \(isPaused ? "yes" : "no"), fail panel: \(button("Done").exists ? "yes" : "no")")
         pause(2)
     }
 
@@ -298,7 +326,17 @@ final class ReviewBugs: ReviewCase {
         pause(2)
         tap("Back", then: 3)
         let card = text("Bramble's hint").exists
-        host.note("RESULT B-012 hint card after the shop: \(card ? "open" : "gone"). Hint button before \(before), now \(button("Hint").label)")
+        host.note("RESULT B-012 hint card after the shop: \(card ? "open" : "gone")")
+        host.mark("app closed with the hint open, opened again")
+        app.terminate()
+        pause(1)
+        launch()
+        _ = waitFor("Quick Game", 40)
+        pause(1)
+        tap("Continue", then: 3)
+        host.note("RESULT B-012 hint card after closing the app: \(text("Bramble's hint").exists ? "open" : "gone")")
+        for name in ["Put pebbles", "Move in", "Take it away"] where button(name).exists { tap(name, then: 2) }
+        host.note("RESULT B-012 Hint button before: \(before), now: \(button("Hint").exists ? button("Hint").label : "?")")
         pause(1.5)
     }
 
@@ -315,7 +353,7 @@ final class ReviewBugs: ReviewCase {
         guard waitFor("1 heart for 120", 20) else { return host.note("RESULT B-013 not shown: no fail panel") }
         tap("1 heart for 120", then: 3)
         guard solveScreen(every: 0.9), waitForWin("B-013 garden 1") else { return }
-        tap("Next", then: 2)
+        leaveWin()
         _ = text("Row 1, column 1,").waitForExistence(timeout: 60)
         host.record("B-013")
         pause(2)
@@ -338,7 +376,7 @@ final class ReviewBugs: ReviewCase {
         tap("Daily Garden", then: 1.5)
         tap("Play today", then: 1)
         guard solveScreen(every: 0.8), waitForWin("B-014") else { return }
-        tap("Done", then: 1.5)
+        leaveWin("Done", to: ["Play today", "Done for today", "No thanks"])
         if waitFor("No thanks", 2) { tap("No thanks") }
         host.record("B-014")
         host.mark("daily garden done, app to the background until after midnight")
@@ -396,7 +434,7 @@ final class ReviewBugs: ReviewCase {
         launchHome(at: 20)
         host.record("check-consent-refused")
         for level in 20...22 {
-            tap(level == 20 ? "Play" : "Next", then: 2)
+            if level == 20 { tap("Play", then: 2) } else { leaveWin() }
             solve(level, every: 0.9)
             guard waitForWin("consent refused, level \(level)") else { return }
             pause(level == 20 ? 30 : 20)

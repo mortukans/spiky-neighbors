@@ -432,6 +432,23 @@ class ReviewCase: XCTestCase {
         return true
     }
 
+    /// Leaves the win panel. The consent questions come here when they are due (R01-05): answers them until one of
+    /// `next` is there.
+    @discardableResult
+    func leaveWin(_ label: String = "Next", to next: [String] = ["Pause", "Got it"], _ seconds: Double = 60) -> Bool {
+        guard tap(label, then: 0.4) else { return false }
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if next.contains(where: { button($0).exists }), !button(label).exists { pause(1); return true }
+            if !answerAlert() { pause(0.3) }
+        }
+        host.note("PROBLEM \"\(label)\" on the win panel did not lead to \(next.joined(separator: " or "))")
+        host.picture("stuck-leaving-win")
+        return false
+    }
+
+    /// True when the last `waitThroughAds` met a full-screen ad.
+    private(set) var lastSawAd = false
     private var adPictures = 0
 
     /// Waits for one of `labels`. While something else covers the game (an ad), closes it with its own close button.
@@ -439,6 +456,7 @@ class ReviewCase: XCTestCase {
     func waitThroughAds(_ labels: [String], _ seconds: Double, adName: String) -> String? {
         let start = Date()
         var sawAd = false
+        defer { lastSawAd = sawAd }
         while Date().timeIntervalSince(start) < seconds {
             for label in labels where button(label).exists {
                 if sawAd { host.mark("ad closed") }

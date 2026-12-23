@@ -1,6 +1,6 @@
 #!/bin/bash
 # Review recordings on the owner's Mac mini. The part to run is the first word of .github/mac-part.txt:
-#   smoke | videos-a | videos-b | clips-a | clips-b | tests
+#   tests | screens | start | videos-a | videos-b | clips-a | clips-b | retest | extra <tests>
 # Uses only simulators made here (by ID) and removes them, its helper processes and /tmp/sn-review at the end.
 # Everything in $RESULTS_DIR becomes public: only this app's log lines are kept and the home folder is cut out.
 set -uo pipefail
@@ -19,6 +19,7 @@ cleanup() {
     pkill -f "simctl io $id recordVideo" 2>/dev/null
     xcrun simctl shutdown "$id" >/dev/null 2>&1; xcrun simctl delete "$id" >/dev/null 2>&1
   done
+  git worktree remove --force "$R/old" 2>/dev/null
   rm -rf "$R" "$OUT/raw"
   find "$OUT" -type f \( -name '*.txt' -o -name '*.csv' \) -exec sed -i '' "s#$HOME#~#g" {} \; 2>/dev/null
 }
@@ -39,6 +40,46 @@ xcodebuild build-for-testing "${BUILD[@]}" -scheme Review -destination "id=$SIMU
 [ "${PIPESTATUS[0]}" = 0 ] || { say "build failed"; exit 1; }
 APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app"
 
+# The app of round R01 (9883c9c), to update from and to compare with.
+build_old() {
+  say "build of round R01"
+  git fetch -q --depth 1 origin 9883c9c132fea8864c165b7b75a6303ae10bbe44 && git worktree add -q --detach "$R/old" FETCH_HEAD || return 1
+  (cd "$R/old/app" && xcodegen generate > /dev/null && xcodebuild build -project SpikyNeighbors.xcodeproj -configuration Debug -derivedDataPath "$R/old-data" \
+    -clonedSourcePackagesDirPath "$PACKAGES_DIR" CODE_SIGNING_ALLOWED=NO -scheme SpikyNeighbors -destination "id=$SIMULATOR_ID" 2>&1 | tail -5) | tee "$OUT/logs/build-old.txt"
+  cp -R "$R/old-data/Build/Products/Debug-iphonesimulator/SpikyNeighbors.app" "$R/old.app"
+}
+make_sim() { # name, device types...
+  local name=$1 id type; shift
+  for type in "$@"; do
+    id=$(xcrun simctl create "$name-$$" "com.apple.CoreSimulator.SimDeviceType.$type" "$RUNTIME" 2>/dev/null) && { echo "$name: $type" >> "$OUT/logs/machine.txt"; echo "$id"; return; }
+  done
+}
+if [ "$PART" = screens ]; then
+  A=$(make_sim SN-390 iPhone-16e iPhone-17e iPhone-14); B=$(make_sim SN-375 iPhone-SE-3rd-generation); C=$(make_sim SN-440 iPhone-17-Pro-Max iPhone-16-Pro-Max)
+  SIMS+=("$A" "$B" "$C")
+  shoot_all() { # id, width, sets...
+    local id=$1 w=$2 set; shift 2
+    [ -n "$id" ] || { echo "no simulator for $w"; return; }
+    xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null; sleep 20
+    for set in "$@"; do
+      [ "$set" = bigtext ] && xcrun simctl ui "$id" content_size accessibility-extra-large
+      bash Scripts/review-tour.sh "$id" "$APP" "$OUT/screens/$w" "$set"
+    done
+    # The first pictures after a tap on the icon.
+    xcrun simctl ui "$id" content_size large
+    xcrun simctl terminate "$id" $ID; xcrun simctl uninstall "$id" $ID; xcrun simctl install "$id" "$APP"
+    xcrun simctl launch "$id" $ID > /dev/null &
+    for i in 1 2 3 4 5 6 7 8; do xcrun simctl io "$id" screenshot --type=png "$OUT/screens/$w/launch-$i.png" > /dev/null 2>&1; done
+    xcrun simctl shutdown "$id"
+  }
+  shoot_all "$A" 390 main levels states bigtext & P1=$!
+  (shoot_all "$B" 375 key bigtext; shoot_all "$C" 440 key) & P2=$!
+  wait $P1 $P2
+  find "$OUT/screens" -name '*.png' | wc -l
+  grep -hiE "FAIL|stopped" "$OUT"/screens/log-*.txt
+  say "done"; exit 0
+fi
+
 U=""
 for type in iPhone-16e iPhone-17e iPhone-14 iPhone-13; do
   U=$(xcrun simctl create "SN-390-$$" "com.apple.CoreSimulator.SimDeviceType.$type" "$RUNTIME" 2>/dev/null) && { echo "390 x 844: $type $RUNTIME" >> "$OUT/logs/machine.txt"; break; }
@@ -52,6 +93,23 @@ xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'pro
 mkdir -p "$OUT/raw"
 bash Scripts/review-host.sh "$U" "$APP" "$OUT/raw" > "$OUT/logs/host.txt" 2>&1 & HOST=$!
 say "simulator ready"
+
+if [ "$PART" = retest ] || [ "$PART" = start ]; then build_old || say "no old build"; fi
+if [ "$PART" = start ]; then
+  # Cold starts, old and new in turn on the same machine: seconds from the start of the process to Home.
+  for round in 1 2 3 4 5 6; do
+    for which in old new; do
+      [ $which = old ] && A="$R/old.app" || A="$APP"
+      xcrun simctl terminate "$U" $ID 2>/dev/null; xcrun simctl uninstall "$U" $ID; xcrun simctl install "$U" "$A"
+      xcrun simctl launch "$U" $ID -reviewstart 40 > /dev/null; sleep 8; xcrun simctl terminate "$U" $ID; sleep 2
+      xcrun simctl launch "$U" $ID -reviewprobe > /dev/null; sleep 10
+      F="$(xcrun simctl get_app_container "$U" $ID data)/Documents/review-perf.csv"
+      echo "$round $which $(grep OPENED "$F" | tr '\n' ' ')" | tee -a "$OUT/logs/start-times.txt"
+      cp "$F" "$OUT/logs/start-$which-$round.csv"
+    done
+  done
+  cp "$R/console.txt" "$OUT/logs/console.txt"; say "done"; exit 0
+fi
 
 BAD=0
 play() { # class, tests...
@@ -84,9 +142,10 @@ case "$PART" in
     play ReviewBugs testB008TwoHeartsForOneDoubleTap ;;
   videos-a) play ReviewVideos test01FirstStart test02AdsLevels4To8 test03NewRules test04HardLevel test05FailAndRevive ;;
   videos-b) play ReviewVideos test06Modes test07AllMenus test08Stress test09Performance ;;
-  clips-a) play ReviewBugs testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
+  retest) play ReviewBugs testR01CoinsTenTimes testR02PauseTenTimes testR03KillFiveTimes testR04ThreeOpenBoards testR05UpdateFromTheOldBuild testR06NoAdAfterTheExtraHeart testR07DoubleTapsOnPaidButtons testR08SniffLeftHalfWay ;;
+  clips-a) play ReviewBugs testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
     play ReviewVideos test07AllMenus ;;
-  clips-b) play ReviewBugs testB009PauseEscapesTheLoss testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
+  clips-b) play ReviewBugs testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;
 esac

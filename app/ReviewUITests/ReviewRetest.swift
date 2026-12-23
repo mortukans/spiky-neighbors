@@ -1,0 +1,204 @@
+import XCTest
+
+/// Round R02: the lines of RETEST.md part A that need more than the clips of ReviewBugs.
+extension ReviewBugs {
+
+    private var coinsPill: XCUIElement {
+        return app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch
+    }
+
+    private func hedgehogs() -> Int {
+        return read().filter { $0.what.contains("hedgehog") }.count
+    }
+
+    /// The last hedgehog, and 0.65 s later a tap on Coins or Pause. The first two rounds are filmed.
+    private func lastHedgehogThen(_ name: String, rounds: Int) {
+        var wins = 0
+        var opened = 0
+        for round in 1...rounds {
+            launchHome(at: 12)
+            var places: [CGPoint] = []
+            guard let cell = almostSolve(12, places: &places).first else { continue }
+            let target = name == "Coins" ? coinsPill : button("Pause")
+            guard let spot = place(of: target) else { continue }
+            if round == 1 { host.record("B-001-\(name)") }
+            _ = DirectTouch.taps([.init(place: places[cell], time: 0), .init(place: places[cell], time: 0.15), .init(place: spot, time: 0.8)])
+            pause(1)
+            if button("Back").exists || button("Keep playing").exists { opened += 1 }
+            if waitForWin("B-001 \(name) \(round)") { wins += 1 }
+            if round == 2 { host.stop() }
+        }
+        host.note("RESULT B-001 last hedgehog, then \(name) at once: \(wins) of \(rounds) times the win panel, \(opened) times something else opened")
+    }
+
+    func testR01CoinsTenTimes() { lastHedgehogThen("Coins", rounds: 10) }
+
+    func testR02PauseTenTimes() { lastHedgehogThen("Pause", rounds: 10) }
+
+    func testR03KillFiveTimes() {
+        host.record("B-002-five-times")
+        var kept = 0
+        for round in 1...5 {
+            launchHome(at: 12, coins: 1_000)
+            var places: [CGPoint] = []
+            guard let cell = almostSolve(12, places: &places).first else { continue }
+            host.mark("round \(round): last hedgehog, app closed half a second later")
+            doubleTouch(places[cell])
+            pause(0.35)
+            app.terminate()
+            pause(0.7)
+            launch()
+            _ = waitFor("Quick Game", 40)
+            pause(1)
+            let home = playLabel()
+            let coins = coinsPill.label
+            if home.contains("13"), coins != "1,000 Coins" { kept += 1 }
+            host.mark("Home: \(home), \(coins)")
+        }
+        host.note("RESULT B-002 app closed 0.5 s after the last hedgehog: level 12 finished and paid \(kept) of 5 times")
+    }
+
+    /// Level 45, the Daily Garden and a Quick Game run, all half done, all still there.
+    func testR04ThreeOpenBoards() {
+        launchHome(at: 45)
+        host.record("B-011-three-boards")
+        tap("Play", then: 2)
+        let info = Self.level(45)
+        place(Array(info.q.filter { !info.s.contains($0) }.prefix(3)), on: spots(info.n), every: 0.9)
+        let level = hedgehogs()
+        tap("Pause")
+        tap("Home", then: 1.5)
+        tap("Daily Garden", then: 1.5)
+        tap("Play today", then: 1)
+        let daily = placeTwo()
+        tap("Pause")
+        tap("Home", then: 1.5)
+        tap("Quick Game")
+        tap("Size 5 x 5")
+        tap("Easy")
+        tap("Start", then: 1)
+        let quick = placeTwo()
+        tap("Pause")
+        tap("Home", then: 1.5)
+        host.picture("B-011-home")
+        host.mark("all three are half done; now each again")
+        tap("Continue", then: 3)
+        let levelAgain = hedgehogs()
+        tap("Pause")
+        tap("Home", then: 1.5)
+        tap("Daily Garden", then: 1.5)
+        tap("Play today", then: 3)
+        let dailyAgain = hedgehogs()
+        tap("Pause")
+        tap("Home", then: 1.5)
+        tap("Quick Game")
+        tap("Continue: Garden 1", then: 3)
+        let quickAgain = hedgehogs()
+        host.note("RESULT B-011 hedgehogs before and after: level 45 \(level)/\(levelAgain), daily \(daily)/\(dailyAgain), quick \(quick)/\(quickAgain)")
+        pause(1)
+        tap("Pause")
+        tap("Home", then: 1.5)
+        launchHome(at: 60)
+        tap("Play", then: 2.5)
+        if waitFor("Got it", 1) { tap("Got it") }
+        tap("Pause")
+        tap("Home", then: 1.5)
+        host.note("RESULT board that was only looked at: Home says \(playLabel())")
+    }
+
+    private func placeTwo() -> Int {
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return -1 }
+        pause(1.5)
+        let board = read()
+        let n = Int(Double(board.count).squareRoot())
+        let cells = answer(board, k: text("2 per row").exists ? 2 : 1)
+        place(Array(cells.prefix(2)), on: spots(n), every: 0.9)
+        return hedgehogs()
+    }
+
+    /// The build of round R01 leaves a half-finished board, then this build is installed over it.
+    func testR05UpdateFromTheOldBuild() {
+        host.run("old")
+        launchHome(at: 45)
+        host.record("B-011-update")
+        tap("Play", then: 2)
+        let info = Self.level(45)
+        place(Array(info.q.filter { !info.s.contains($0) }.prefix(3)), on: spots(info.n), every: 0.9)
+        let before = hedgehogs()
+        app.terminate()
+        host.mark("new build installed over the old one")
+        host.run("new")
+        launch()
+        _ = waitFor("Quick Game", 40)
+        pause(1)
+        host.mark("Home: \(playLabel())")
+        tap("Continue", then: 3)
+        host.note("RESULT update from the R01 build: hedgehogs on level 45 before \(before), after \(hedgehogs()); \(coinsPill.label)")
+        pause(1.5)
+    }
+
+    func testR06NoAdAfterTheExtraHeart() {
+        launchHome(at: 27)
+        tap("Play", then: 2)
+        let answer = Self.level(27).q
+        host.record("R01-23")
+        for _ in 0..<3 { wrong(answer) }
+        guard waitFor("1 heart for 120", 20) else { return }
+        pause(1)
+        tap("1 heart for 120", then: 1)
+        host.mark("extra heart taken, playing for 65 seconds")
+        pause(65)
+        wrong(answer)
+        guard waitFor("Try again", 20) else { return }
+        pause(1)
+        tap("Try again", then: 0.3)
+        let back = waitThroughAds(["Pause", "Got it"], 40, adName: "R01-23")
+        host.note("RESULT R01-23 lost again after the extra heart, Try again: ad \(lastSawAd ? "SHOWN" : "not shown"), board open: \(back == nil ? "no" : "yes")")
+        pause(1.5)
+    }
+
+    func testR07DoubleTapsOnPaidButtons() {
+        var hearts: [String] = []
+        for _ in 0..<3 {
+            launchHome(at: 27, coins: 500)
+            tap("Play", then: 2)
+            for _ in 0..<3 { wrong(Self.level(27).q) }
+            guard waitFor("1 heart for 120", 20), let spot = place(of: button("1 heart for 120")) else { continue }
+            pause(0.8)
+            doubleTouch(spot)
+            pause(2)
+            hearts.append(coinsPill.label)
+        }
+        host.note("RESULT B-024 500 Coins, double tap on 1 heart for 120: \(hearts.joined(separator: ", "))")
+        var hints: [String] = []
+        for _ in 0..<3 {
+            launchHome(at: 45, coins: 500)
+            tap("Play", then: 2)
+            let buy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Buy'")).firstMatch
+            for _ in 0..<8 where !buy.exists {
+                tap("Hint", wait: 3, then: 1.5)
+                for name in ["Put pebbles", "Move in", "Take it away"] where button(name).exists { tap(name, then: 1.5) }
+            }
+            guard buy.exists, let spot = place(of: buy) else { continue }
+            pause(0.8)
+            doubleTouch(spot)
+            pause(2)
+            hints.append("\(coinsPill.label) and \(button("Hint").exists ? button("Hint").label : "?")")
+        }
+        host.note("RESULT R01-03 500 Coins, double tap on Buy hints: \(hints.joined(separator: "; "))")
+    }
+
+    func testR08SniffLeftHalfWay() {
+        launchHome(at: 45)
+        tap("Play", then: 2)
+        let before = button("Sniff").label
+        guard let sniff = place(of: button("Sniff")), let stop = place(of: button("Pause")) else { return }
+        host.record("B-025")
+        _ = DirectTouch.taps([.init(place: sniff, time: 0), .init(place: stop, time: 0.35)])
+        pause(1)
+        tap("Home", wait: 4, then: 1.5)
+        tap(button("Continue").exists ? "Continue" : "Play", then: 2.5)
+        host.note("RESULT B-025 Sniff button before: \(before), after leaving during the sniff: \(button("Sniff").label), hedgehogs on the board: \(hedgehogs())")
+        pause(1)
+    }
+}

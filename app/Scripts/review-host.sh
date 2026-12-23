@@ -14,6 +14,9 @@ while [ ! -f "$R/quit" ]; do
       stop) [ -n "$REC" ] && { kill -INT "$REC"; wait "$REC"; REC=""; } ;;
       shot) for _ in 1 2 3; do xcrun simctl io "$UDID" screenshot --type=png "$OUT/screens/$ARG.png" >/dev/null 2>&1; [ -s "$OUT/screens/$ARG.png" ] && break; done ;;
       reinstall) xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl uninstall "$UDID" $ID; xcrun simctl install "$UDID" "$APPFILE" ;;
+      # The build of round R01, and this build installed over it.
+      old) xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl uninstall "$UDID" $ID; xcrun simctl install "$UDID" "$R/old.app" ;;
+      new) xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl install "$UDID" "$APPFILE" ;;
       pull) cp "$(xcrun simctl get_app_container "$UDID" $ID data)/Documents/review-perf.csv" "$OUT/perf/$ARG" ;;
       offline|online) echo "$VERB: not done, it needs the firewall of the Mac" ;;
     esac
