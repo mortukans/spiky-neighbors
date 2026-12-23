@@ -276,16 +276,25 @@ final class ReviewBugs: ReviewCase {
         host.record("B-010")
         pause(2)
         let step = places[cell + 1].x - places[cell].x
-        host.mark("two quick taps: one in the middle of a spot, one inside the next spot near their edge")
-        let beside = CGPoint(x: places[cell].x + step * 0.62, y: places[cell].y)
-        if !DirectTouch.taps([.init(place: places[cell], time: 0), .init(place: beside, time: 0.18)]) {
-            host.mark("exact times are not possible here")
-            touch(places[cell])
-            touch(beside)
+        host.mark("20 times two quick taps: one in the middle of a spot, one on the left side of the next spot")
+        // The first spot answers up to 0.62 of a cell from its middle, so 0.75 is clearly the next one.
+        let beside = CGPoint(x: places[cell].x + step * 0.75, y: places[cell].y)
+        var right = 0
+        for _ in 0..<20 {
+            if !DirectTouch.taps([.init(place: places[cell], time: 0), .init(place: beside, time: 0.18)]) {
+                host.mark("exact times are not possible here")
+                break
+            }
+            pause(0.6)
+            let after = read()
+            if after.count > cell + 1, after[cell].what == "pebble", after[cell + 1].what == "pebble" { right += 1 }
+            // Take the pebbles away again, slowly.
+            for spot in [cell, cell + 1] where after.count > spot && after[spot].what == "pebble" {
+                touch(places[spot])
+                pause(0.5)
+            }
         }
-        pause(2)
-        let after = read()
-        host.note("RESULT B-010 hearts \(hearts()), first spot: \(after.count > cell ? after[cell].what : "?"), second spot: \(after.count > cell + 1 ? after[cell + 1].what : "?") (two pebbles and 3 hearts are right)")
+        host.note("RESULT B-010 two pebbles after two quick taps on neighbouring spots: \(right) of 20, hearts \(hearts())")
         pause(1.5)
     }
 
@@ -308,7 +317,7 @@ final class ReviewBugs: ReviewCase {
         tap("Pause")
         tap("Home", then: 1.5)
         host.mark("only looked into the daily garden. Home now says: \(playLabel())")
-        tap("Play", then: 3)
+        tap("Continue", then: 3)
         host.note("RESULT B-011 hedgehogs on level 45 after looking into the Daily Garden: \(read().filter { $0.what == "hedgehog" }.count) (\(before) before)")
         pause(1.5)
     }
