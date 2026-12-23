@@ -1,0 +1,393 @@
+import XCTest
+
+/// One short clip per bug of BUGS.md that a simulator can show. A clip starts a few seconds before the bug.
+/// Each test also writes in words what happened (results.txt), so a bug that does not show up is reported as such.
+final class ReviewBugs: ReviewCase {
+
+    // MARK: Helpers
+
+    /// Opens the next level from Home and moves in all hedgehogs but `keep`. Returns the spots still to do.
+    private func almostSolve(_ level: Int, keep: Int = 1, places: inout [CGPoint]) -> [Int] {
+        tap("Play", then: 1.5)
+        if waitFor("Got it", 2) { tap("Got it") }
+        let info = Self.level(level)
+        places = spots(info.n)
+        let cells = info.q.filter { !info.s.contains($0) }
+        guard !places.isEmpty else { return [] }
+        place(Array(cells.dropLast(keep)), on: places, every: 0.9)
+        return Array(cells.suffix(keep))
+    }
+
+    private func hearts() -> String {
+        return text("0 hearts").exists ? "0" : ["1", "2", "3"].first { text("\($0) hearts left").exists } ?? "?"
+    }
+
+    private func playLabel() -> String {
+        return button("Play").exists ? button("Play").label : (button("Continue").exists ? button("Continue").label : "?")
+    }
+
+    /// The app sees this time zone, in which midnight is `seconds` away.
+    private func launchBeforeMidnight(_ seconds: Int, _ arguments: [String]) {
+        let now = Int(Date().timeIntervalSince1970)
+        let target = 86_400 - seconds
+        var offset = (target - now % 86_400 + 86_400) % 86_400
+        if offset > 43_200 { offset -= 86_400 }
+        // Whole minutes only: round so that midnight is never nearer than asked.
+        let minutes = Int((Double(offset) / 60).rounded(.down))
+        app.launchEnvironment["TZ"] = String(format: "GMT%@%02d%02d", minutes < 0 ? "-" : "+", abs(minutes) / 60, abs(minutes) % 60)
+        launch(arguments)
+        app.launchEnvironment["TZ"] = nil
+        _ = waitFor("Quick Game", 40)
+        pause(0.5)
+    }
+
+    // MARK: P1
+
+    func testB001CoinsTapLosesTheWin() {
+        launchHome(at: 12)
+        var places: [CGPoint] = []
+        let last = almostSolve(12, places: &places)
+        guard let cell = last.first else { return }
+        let shop = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch.frame
+        host.record("B-001")
+        pause(2)
+        host.mark("last hedgehog, then the Coins pill at once")
+        point(places[cell]).doubleTap()
+        touch(CGPoint(x: shop.midX, y: shop.midY))
+        pause(2)
+        host.note("RESULT B-001 shop open after the winning move: \(button("Back").exists ? "yes" : "no")")
+        tap("Back", then: 3)
+        let isWon = button("Next").exists
+        let filled = read().filter { $0.what.contains("hedgehog") }.count
+        host.note("RESULT B-001 win panel: \(isWon ? "yes" : "no"), hedgehogs on the board now: \(filled)")
+        if !isWon { tap("Pause"); tap("Home", then: 2) }
+        host.note("RESULT B-001 Home says: \(playLabel())")
+        pause(1.5)
+    }
+
+    func testB002QuitDuringCelebration() {
+        launchHome(at: 12)
+        var places: [CGPoint] = []
+        guard let cell = almostSolve(12, places: &places).first else { return }
+        host.record("B-002")
+        pause(2)
+        host.mark("last hedgehog, app closed one second later")
+        point(places[cell]).doubleTap()
+        pause(0.8)
+        app.terminate()
+        pause(1)
+        launch()
+        _ = waitFor("Quick Game", 40)
+        pause(1.5)
+        host.note("RESULT B-002 Home says: \(playLabel()) (level 12 was solved)")
+        if button("Play").exists { tap("Play", then: 3) }
+        host.note("RESULT B-002 hedgehogs on the board: \(read().filter { $0.what.contains("hedgehog") }.count)")
+        pause(1)
+    }
+
+    /// Needs an interstitial, so ads must be running: the second win at least a minute after the first.
+    func testB003PreferNoAdsRestartsTheLevel() {
+        launchHome(at: 21)
+        tap("Play", then: 1.5)
+        solve(21, every: 0.9)
+        guard waitForWin("B-003 first level") else { return }
+        if !button("Prefer no ads?").exists {
+            pause(45)
+            tap("Next", then: 2)
+            solve(22, every: 0.9)
+            _ = waitForWin("B-003 second level")
+        }
+        guard button("Prefer no ads?").exists else { return host.note("RESULT B-003 not shown: no interstitial came") }
+        host.record("B-003")
+        pause(2)
+        tap("Prefer no ads?", then: 2.5)
+        tap("Close", then: 3)
+        host.note("RESULT B-003 win panel after closing the pass: \(button("Next").exists ? "yes" : "no"), board open: \(button("Pause").exists ? "yes" : "no"), hedgehogs on it: \(read().filter { $0.what.contains("hedgehog") }.count)")
+        pause(2)
+    }
+
+    func testB004DailyAfterMidnight() {
+        launchBeforeMidnight(95, ["-reviewstart", "40", "-reviewstreak", "4"])
+        let start = Date()
+        host.record("B-004")
+        tap("Daily Garden", then: 2)
+        host.picture("B-004-before")
+        host.mark("day streak before: \(text("Day streak").label)")
+        tap("Play today", then: 1)
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return }
+        pause(1)
+        let board = read()
+        let n = Int(Double(board.count).squareRoot())
+        let cells = answer(board, k: text("2 per row").exists ? 2 : 1)
+        let places = spots(n)
+        guard let last = cells.last, !places.isEmpty else { return host.note("RESULT B-004 not shown: no answer found") }
+        place(Array(cells.dropLast()), on: places, every: 0.8)
+        host.mark("one hedgehog left, waiting for midnight")
+        while Date().timeIntervalSince(start) < 165 { pause(1) }
+        host.mark("after midnight: last hedgehog")
+        point(places[last]).doubleTap()
+        _ = waitForWin("B-004")
+        tap("Done", then: 2.5)
+        host.note("RESULT B-004 \(text("Day streak").label) after winning (it was 4 before)")
+        host.picture("B-004")
+        pause(2)
+    }
+
+    func testB005QuickRunLostOnHome() {
+        launchHome(at: 40)
+        tap("Quick Game")
+        host.mark("best run before: \(text("Best run").label)")
+        tap("Size 5 x 5")
+        tap("Easy")
+        tap("Start", then: 1)
+        guard solveScreen(every: 0.9), waitForWin("B-005 garden 1") else { return }
+        tap("Next", then: 1.5)
+        guard solveScreen(every: 0.9), waitForWin("B-005 garden 2") else { return }
+        host.record("B-005")
+        pause(2)
+        host.mark("two gardens won, house button")
+        tap("Home", then: 2)
+        host.mark("Continue on Home: \(button("Continue: Garden 3").exists ? "yes" : "no")")
+        tap("Quick Game", then: 2)
+        host.note("RESULT B-005 after a run of 2 gardens: \(text("Best run").label)")
+        host.picture("B-005")
+        pause(2)
+    }
+
+    func testB006AdInsideTheNextLevel() {
+        host.run("reinstall")
+        launch(["-reviewstart", "1"])
+        _ = waitFor("Quick Game", 40)
+        tap("Play", then: 1.5)
+        solve(1, every: 0.9)
+        guard waitForWin("B-006") else { return }
+        host.record("B-006")
+        pause(1)
+        tap("Double Coins", then: 0.5)
+        for _ in 0..<12 where !answerAlert() { pause(0.4) }
+        host.mark("Next, while the ad is awaited")
+        tap("Next", wait: 2, then: 1)
+        let isOnLevel = button("Pause").exists
+        host.mark("level 2 open: \(isOnLevel ? "yes" : "no")")
+        var covered = false
+        for _ in 0..<24 where !covered {
+            pause(0.5)
+            covered = !button("Pause").exists && !button("Next").exists
+        }
+        host.note("RESULT B-006 level 2 was open: \(isOnLevel ? "yes" : "no"), then an ad covered it: \(covered ? "yes" : "no")")
+        host.picture("B-006")
+        pause(3)
+    }
+
+    // MARK: P2
+
+    func testB008TwoHeartsForOneDoubleTap() {
+        launchHome(at: 12)
+        tap("Play", then: 2)
+        tap("Hedgehog", then: 1)
+        host.record("B-008")
+        pause(2)
+        host.mark("Hedgehog mode, \(hearts()) hearts, one double tap on a wrong spot")
+        wrong(Self.level(12).q)
+        pause(1)
+        host.note("RESULT B-008 hearts after one double tap in Hedgehog mode: \(hearts()) of 3")
+        pause(2)
+    }
+
+    func testB009PauseEscapesTheLoss() {
+        launchHome(at: 40)
+        tap("Quick Game")
+        tap("Size 5 x 5")
+        tap("Easy")
+        tap("Start", then: 1)
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return }
+        pause(1.5)
+        let cells = answer(read(), k: 1)
+        let places = spots(5)
+        wrong(cells)
+        wrong(cells)
+        let board = read()
+        guard let bad = board.indices.first(where: { board[$0].what == "empty" && !cells.contains($0) }), let pauseButton = Optional(button("Pause").frame) else {
+            return host.note("RESULT B-009 not shown: no third wrong spot")
+        }
+        host.record("B-009")
+        pause(1.5)
+        host.mark("\(hearts()) heart left, third mistake, then Pause at once")
+        point(places[bad]).doubleTap()
+        pause(0.2)
+        touch(CGPoint(x: pauseButton.midX, y: pauseButton.midY))
+        pause(1.2)
+        host.mark("pause panel instead of the fail panel: \(button("Start again").exists ? "yes" : "no")")
+        tap("Start again", wait: 3, then: 3)
+        host.note("RESULT B-009 hearts after Pause and Start again in Quick Game: \(hearts()) (0 were left)")
+        pause(2)
+    }
+
+    func testB010NeighborTap() {
+        launchHome(at: 12)
+        tap("Play", then: 2)
+        let info = Self.level(12)
+        let places = spots(info.n)
+        guard places.count > 8 else { return }
+        // A free spot that is not part of the answer, with a free spot to its right.
+        let board = read()
+        guard let cell = board.indices.first(where: {
+            $0 % info.n < info.n - 1 && board[$0].what == "empty" && board[$0 + 1].what == "empty" && !info.q.contains($0)
+        }) else { return }
+        host.record("B-010")
+        pause(2)
+        let step = places[cell + 1].x - places[cell].x
+        host.mark("two quick taps: one in the middle of a spot, one inside the next spot near their edge")
+        // Two fingers' worth of taps close in time: double tap needs one place, so two taps are sent back to back.
+        touch(places[cell])
+        touch(CGPoint(x: places[cell].x + step * 0.62, y: places[cell].y))
+        pause(2)
+        let after = read()
+        host.note("RESULT B-010 hearts \(hearts()), first spot: \(after.count > cell ? after[cell].what : "?"), second spot: \(after.count > cell + 1 ? after[cell + 1].what : "?") (two pebbles and 3 hearts are right; the taps of a UI test may be too slow for this one)")
+        pause(1.5)
+    }
+
+    func testB011OtherBoardDeletesTheOpenOne() {
+        launchHome(at: 45)
+        tap("Play", then: 2)
+        let info = Self.level(45)
+        let places = spots(info.n)
+        guard !places.isEmpty else { return }
+        place(Array(info.q.filter { !info.s.contains($0) }.prefix(3)), on: places, every: 0.9)
+        let before = read().filter { $0.what == "hedgehog" }.count
+        host.record("B-011")
+        pause(1.5)
+        host.mark("level 45 with \(before) hedgehogs placed, Pause, Home")
+        tap("Pause")
+        tap("Home", then: 1.5)
+        host.mark("Home offers: \(playLabel())")
+        tap("Daily Garden", then: 1.5)
+        tap("Play today", then: 3)
+        tap("Pause")
+        tap("Home", then: 1.5)
+        host.mark("only looked into the daily garden. Home now says: \(playLabel())")
+        tap("Play", then: 3)
+        host.note("RESULT B-011 hedgehogs on level 45 after looking into the Daily Garden: \(read().filter { $0.what == "hedgehog" }.count) (\(before) before)")
+        pause(1.5)
+    }
+
+    func testB012ShopLosesTheHint() {
+        launchHome(at: 45)
+        tap("Play", then: 2)
+        host.record("B-012")
+        pause(1.5)
+        let before = button("Hint").label
+        tap("Hint", then: 2)
+        host.mark("hint card open. Hint button before: \(before)")
+        let shop = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch.frame
+        touch(CGPoint(x: shop.midX, y: shop.midY))
+        pause(2)
+        tap("Back", then: 3)
+        let card = text("Bramble's hint").exists
+        host.note("RESULT B-012 hint card after the shop: \(card ? "open" : "gone"). Hint button before \(before), now \(button("Hint").label)")
+        pause(1.5)
+    }
+
+    func testB013KeepGoingTwice() {
+        launchHome(at: 40)
+        tap("Quick Game")
+        tap("Size 5 x 5")
+        tap("Easy")
+        tap("Start", then: 1)
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return }
+        pause(1.5)
+        var cells = answer(read(), k: 1)
+        for _ in 0..<3 { wrong(cells) }
+        guard waitFor("1 heart for 120", 20) else { return host.note("RESULT B-013 not shown: no fail panel") }
+        tap("1 heart for 120", then: 3)
+        guard solveScreen(every: 0.9), waitForWin("B-013 garden 1") else { return }
+        tap("Next", then: 2)
+        _ = text("Row 1, column 1,").waitForExistence(timeout: 60)
+        host.record("B-013")
+        pause(2)
+        host.mark("garden 2, the one extra heart of this run is used. Pause, Home, Continue")
+        tap("Pause")
+        tap("Home", then: 1.5)
+        tap("Continue: Garden 2", then: 3)
+        cells = answer(read(), k: 1)
+        for _ in 0..<3 where !button("Done").exists { wrong(cells) }
+        _ = waitFor("Done", 15)
+        pause(1)
+        host.note("RESULT B-013 extra heart offered a second time in the run: \(button("1 heart for 120").exists ? "yes" : "no")")
+        host.picture("B-013")
+        pause(2)
+    }
+
+    func testB014DoneForTodayTomorrow() {
+        launchBeforeMidnight(100, ["-reviewstart", "40", "-reviewstreak", "2"])
+        let start = Date()
+        tap("Daily Garden", then: 1.5)
+        tap("Play today", then: 1)
+        guard solveScreen(every: 0.8), waitForWin("B-014") else { return }
+        tap("Done", then: 1.5)
+        if waitFor("No thanks", 2) { tap("No thanks") }
+        host.record("B-014")
+        host.mark("daily garden done, app to the background until after midnight")
+        XCUIDevice.shared.press(.home)
+        while Date().timeIntervalSince(start) < 172 { pause(1) }
+        app.activate()
+        pause(3)
+        host.note("RESULT B-014 on the next day the button says: \(button("Done for today").exists ? "Done for today" : (button("Play today").exists ? "Play today" : "?"))")
+        host.picture("B-014")
+        tap("Back", then: 1.5)
+        tap("Daily Garden", then: 1.5)
+        host.mark("opened again: \(button("Play today").exists ? "Play today" : "Done for today")")
+        pause(1.5)
+    }
+
+    func testB015MessageOutOfSight() {
+        launchHome(at: 12, coins: 100)
+        tap("Shop", then: 2)
+        swipeUp()
+        swipeUp()
+        host.record("B-015")
+        pause(1.5)
+        host.mark("100 Coins, tap 5 hints for 250")
+        tap("5 hints", then: 1.5)
+        let note = text("Not enough Coins")
+        host.note("RESULT B-015 message exists: \(note.exists), its place: \(note.exists ? "\(note.frame)" : "-"), screen height \(app.frame.height)")
+        pause(1.5)
+        host.mark("scroll up: the message was at the top")
+        swipeUp(from: 0.3, to: 0.8)
+        swipeUp(from: 0.3, to: 0.8)
+        pause(1.5)
+    }
+
+    // MARK: Checks without a clip of their own
+
+    func testZ1DoublePayment() {
+        launchHome(at: 27, coins: 500)
+        tap("Play", then: 2)
+        for _ in 0..<3 { wrong(Self.level(27).q) }
+        guard waitFor("1 heart for 120", 20) else { return }
+        host.record("check-double-payment")
+        pause(1)
+        let frame = button("1 heart for 120").frame
+        host.mark("double tap on the 120 Coins button")
+        point(CGPoint(x: frame.midX, y: frame.midY)).doubleTap()
+        pause(2.5)
+        let coins = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch.label
+        host.note("RESULT double tap on \"1 heart for 120\" with 500 Coins: now \(coins), hearts \(hearts())")
+    }
+
+    func testZ2LessMotion() {
+        launchHome(at: 12)
+        host.record("check-hearts-and-twist-card")
+        tap("Play", then: 2)
+        for _ in 0..<2 { wrong(Self.level(12).q) }
+        host.mark("second lost heart: does it crack like the first?")
+        pause(2)
+        app.terminate()
+        launch(["-reviewstart", "151"])
+        _ = waitFor("Quick Game", 40)
+        tap("Play", then: 1)
+        _ = waitFor("Got it", 10)
+        host.mark("hose card: do pebbles appear in the small garden?")
+        pause(6)
+    }
+}

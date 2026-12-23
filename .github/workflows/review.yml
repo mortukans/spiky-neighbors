@@ -18,6 +18,9 @@ on:
       videos_b:
         description: Tests of the second recording Mac (empty = skip)
         default: "test06Modes test07AllMenus test08Stress test09Performance test10Offline"
+      clips:
+        description: Bug clips, tests of ReviewBugs (empty = skip)
+        default: "testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion"
 
 permissions:
   contents: read
@@ -95,14 +98,15 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        part: [a, b]
-    if: ${{ inputs.videos_a != '' || inputs.videos_b != '' }}
+        part: [a, b, clips]
+    if: ${{ inputs.videos_a != '' || inputs.videos_b != '' || inputs.clips != '' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 170
     defaults: { run: { working-directory: app } }
     env:
-      TESTS: ${{ matrix.part == 'a' && inputs.videos_a || inputs.videos_b }}
+      TESTS: ${{ matrix.part == 'a' && inputs.videos_a || matrix.part == 'b' && inputs.videos_b || matrix.part == 'clips' && inputs.clips || '' }}
     steps:
       - if: ${{ env.TESTS != '' }}
         uses: actions/checkout@v4
@@ -122,8 +126,9 @@ jobs:
           bash Scripts/review-host.sh "$U" "$APP" "$OUT" > "$OUT/host.txt" 2>&1 & HOST=$!
           RUN=$(ls build/Products/*.xctestrun | head -1)
           for t in $TESTS; do
+            case "$t" in testB*|testZ*) CLASS=ReviewBugs ;; *) CLASS=ReviewVideos ;; esac
             perl -e 'alarm shift; exec @ARGV' 2100 xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$U" \
-              -parallel-testing-enabled NO -only-testing:"ReviewUITests/ReviewVideos/$t" -resultBundlePath "build/results/$t.xcresult" \
+              -parallel-testing-enabled NO -only-testing:"ReviewUITests/$CLASS/$t" -resultBundlePath "build/results/$t.xcresult" \
               > "$OUT/uitest-$t.txt" 2>&1 || true
             grep -E "REVIEW|Test Case|error:" "$OUT/uitest-$t.txt" | tail -80
           done

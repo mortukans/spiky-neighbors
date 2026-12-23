@@ -7,6 +7,7 @@ import UIKit
 ///
 ///     -reviewstart <n>   the save looks like a player who has finished levels 1 to n - 1 (3 stars each)
 ///     -reviewcoins <n>   Coins for that save, 1,240 when missing
+///     -reviewstreak <n>  Daily Garden done on the n days before today
 ///     -showtouches       a white dot under every touch, for the recordings
 ///     -reviewprobe       Documents/review-perf.csv: seconds since launch, frames per second, memory, open screen
 ///     -preview -reviewset main|levels|states|key|bigtext   see ReviewTour
@@ -24,6 +25,12 @@ enum ReviewHelper {
         let arguments = ProcessInfo.processInfo.arguments
         if let text = value("-reviewstart"), let level = Int(text) {
             fill(app, nextLevel: level, coins: value("-reviewcoins").flatMap { Int($0) } ?? 1_240)
+        }
+        if let text = value("-reviewstreak"), let days = Int(text), days > 0 {
+            app.services.save.update { $0.dailyDoneKeys = []; $0.dailyStreak = 0 }
+            for day in (1...days).reversed() {
+                _ = app.services.economy.recordDailyWin(now: Date().addingTimeInterval(-86_400 * Double(day)))
+            }
         }
         if arguments.contains("-showtouches") { ReviewTouches.turnOn() }
         if arguments.contains("-reviewprobe") {
