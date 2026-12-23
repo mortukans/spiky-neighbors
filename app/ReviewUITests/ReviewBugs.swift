@@ -52,8 +52,11 @@ final class ReviewBugs: ReviewCase {
         host.record("B-001")
         pause(2)
         host.mark("last hedgehog, then the Coins pill at once")
-        point(places[cell]).doubleTap()
-        touch(CGPoint(x: shop.midX, y: shop.midY))
+        let pill = CGPoint(x: shop.midX, y: shop.midY)
+        if !DirectTouch.taps([.init(place: places[cell], time: 0), .init(place: places[cell], time: 0.15), .init(place: pill, time: 0.8)]) {
+            doubleTouch(places[cell])
+            touch(pill)
+        }
         pause(2)
         host.note("RESULT B-001 shop open after the winning move: \(button("Back").exists ? "yes" : "no")")
         tap("Back", then: 3)
@@ -72,7 +75,7 @@ final class ReviewBugs: ReviewCase {
         host.record("B-002")
         pause(2)
         host.mark("last hedgehog, app closed one second later")
-        point(places[cell]).doubleTap()
+        doubleTouch(places[cell])
         pause(0.8)
         app.terminate()
         pause(1)
@@ -125,7 +128,7 @@ final class ReviewBugs: ReviewCase {
         host.mark("one hedgehog left, waiting for midnight")
         while Date().timeIntervalSince(start) < 165 { pause(1) }
         host.mark("after midnight: last hedgehog")
-        point(places[last]).doubleTap()
+        doubleTouch(places[last])
         _ = waitForWin("B-004")
         tap("Done", then: 2.5)
         host.note("RESULT B-004 \(text("Day streak").label) after winning (it was 4 before)")
@@ -213,9 +216,11 @@ final class ReviewBugs: ReviewCase {
         host.record("B-009")
         pause(1.5)
         host.mark("\(hearts()) heart left, third mistake, then Pause at once")
-        point(places[bad]).doubleTap()
-        pause(0.2)
-        touch(CGPoint(x: pauseButton.midX, y: pauseButton.midY))
+        let stop = CGPoint(x: pauseButton.midX, y: pauseButton.midY)
+        if !DirectTouch.taps([.init(place: places[bad], time: 0), .init(place: places[bad], time: 0.15), .init(place: stop, time: 0.9)]) {
+            doubleTouch(places[bad])
+            touch(stop)
+        }
         pause(1.2)
         host.mark("pause panel instead of the fail panel: \(button("Start again").exists ? "yes" : "no")")
         tap("Start again", wait: 3, then: 3)
@@ -238,12 +243,15 @@ final class ReviewBugs: ReviewCase {
         pause(2)
         let step = places[cell + 1].x - places[cell].x
         host.mark("two quick taps: one in the middle of a spot, one inside the next spot near their edge")
-        // Two fingers' worth of taps close in time: double tap needs one place, so two taps are sent back to back.
-        touch(places[cell])
-        touch(CGPoint(x: places[cell].x + step * 0.62, y: places[cell].y))
+        let beside = CGPoint(x: places[cell].x + step * 0.62, y: places[cell].y)
+        if !DirectTouch.taps([.init(place: places[cell], time: 0), .init(place: beside, time: 0.18)]) {
+            host.mark("exact times are not possible here")
+            touch(places[cell])
+            touch(beside)
+        }
         pause(2)
         let after = read()
-        host.note("RESULT B-010 hearts \(hearts()), first spot: \(after.count > cell ? after[cell].what : "?"), second spot: \(after.count > cell + 1 ? after[cell + 1].what : "?") (two pebbles and 3 hearts are right; the taps of a UI test may be too slow for this one)")
+        host.note("RESULT B-010 hearts \(hearts()), first spot: \(after.count > cell ? after[cell].what : "?"), second spot: \(after.count > cell + 1 ? after[cell + 1].what : "?") (two pebbles and 3 hearts are right)")
         pause(1.5)
     }
 
@@ -369,7 +377,7 @@ final class ReviewBugs: ReviewCase {
         pause(1)
         let frame = button("1 heart for 120").frame
         host.mark("double tap on the 120 Coins button")
-        point(CGPoint(x: frame.midX, y: frame.midY)).doubleTap()
+        doubleTouch(CGPoint(x: frame.midX, y: frame.midY))
         pause(2.5)
         let coins = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch.label
         host.note("RESULT double tap on \"1 heart for 120\" with 500 Coins: now \(coins), hearts \(hearts())")

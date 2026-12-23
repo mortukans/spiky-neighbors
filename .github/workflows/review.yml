@@ -127,7 +127,7 @@ jobs:
           U=$(xcrun simctl create r390 "iPhone 16e"); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
           xcrun simctl install "$U" "$APP"
           xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
-          xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'process == "SpikyNeighbors"' > "$OUT/console-raw.txt" 2>&1 & LOG=$!
+          xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'process == "SpikyNeighbors" AND NOT subsystem BEGINSWITH "com.apple.dt" AND NOT subsystem BEGINSWITH "com.apple.WebKit" AND NOT subsystem BEGINSWITH "com.apple.coreaudio" AND NOT subsystem BEGINSWITH "com.apple.network"' > "$OUT/console-raw.txt" 2>&1 & LOG=$!
           bash Scripts/review-host.sh "$U" "$APP" "$OUT" > "$OUT/host.txt" 2>&1 & HOST=$!
           RUN=$(ls build/Products/*.xctestrun | head -1)
           for t in $TESTS; do

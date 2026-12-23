@@ -14,14 +14,16 @@ final class ReviewVideos: ReviewCase {
         pause(2.5)
         var places = spots(4)
         guard places.count == 16 else { return host.note("PROBLEM tutorial board not found") }
-        point(places[8]).doubleTap()
+        doubleTouch(places[8])
         _ = waitForText("No touching", 12)
         host.mark("tutorial step 2: one tap, one drag, one tap")
         pause(2.5)
         places = spots(4)
         touch(places[4])
         pause(0.8)
-        point(places[5]).press(forDuration: 0.05, thenDragTo: point(places[13]))
+        if !DirectTouch.drag([places[5], places[9], places[13]], seconds: 0.6) {
+            point(places[5]).press(forDuration: 0.05, thenDragTo: point(places[13]))
+        }
         pause(1)
         touch(places[12])
         _ = waitForText("One per row, one per column", 12)
@@ -29,7 +31,7 @@ final class ReviewVideos: ReviewCase {
         pause(2.5)
         places = spots(4)
         for cell in [1, 7, 14] {
-            point(places[cell]).doubleTap()
+            doubleTouch(places[cell])
             pause(1.6)
         }
         for level in 1...3 {
@@ -209,6 +211,7 @@ final class ReviewVideos: ReviewCase {
         tap("Restore", then: 1)
         for _ in 0..<6 where !answerAlert() { pause(1) }
         host.picture("menu-pass-restore")
+        if waitFor("Got it", 2) { tap("Got it") }
         outside("Terms")
         outside("Privacy")
         tap("Close", then: 1.5)
@@ -248,6 +251,7 @@ final class ReviewVideos: ReviewCase {
         tap("Restore purchases", then: 1)
         for _ in 0..<6 where !answerAlert() { pause(1) }
         host.picture("menu-settings-restore")
+        if waitFor("Got it", 1) { tap("Got it") }
         outside("Help and feedback")
         outside("Terms of use")
         outside("Privacy policy")
@@ -307,7 +311,7 @@ final class ReviewVideos: ReviewCase {
         host.record("08-stress")
         let playButton = button("Play").frame
         host.mark("two quick taps on Play")
-        point(CGPoint(x: playButton.midX, y: playButton.midY)).doubleTap()
+        doubleTouch(CGPoint(x: playButton.midX, y: playButton.midY))
         guard waitFor("Pause", 30) else { return host.note("PROBLEM no board after two quick taps on Play") }
         pause(1)
         let info = Self.level(level)
@@ -317,13 +321,13 @@ final class ReviewVideos: ReviewCase {
         for cell in stride(from: 0, to: places.count, by: 3) { touch(places[cell]) }
         host.mark("two hedgehogs at once, the second during the landing of the first")
         let cells = info.q.filter { !info.s.contains($0) }
-        point(places[cells[0]]).doubleTap()
-        point(places[cells[1]]).doubleTap()
+        doubleTouch(places[cells[0]])
+        doubleTouch(places[cells[1]])
         pause(1.5)
         host.mark("pause during a wrong hedgehog's roll")
         let board = read()
         if let bad = board.indices.first(where: { board[$0].what != "taken" && !board[$0].what.contains("hedgehog") && board[$0].bed != "pond" && !info.q.contains($0) }) {
-            point(places[bad]).doubleTap()
+            doubleTouch(places[bad])
             tap("Pause", wait: 2, then: 1)
             pause(1)
             tap("Keep playing", then: 1.5)
@@ -413,6 +417,7 @@ final class ReviewVideos: ReviewCase {
         tap("Restore", then: 6)
         _ = answerAlert()
         host.picture("state-pass-restore-offline")
+        if waitFor("Got it", 2) { tap("Got it") }
         tap("Close", then: 1.5)
         tap("Play", then: 2)
         if waitFor("Got it", 2) { tap("Got it") }

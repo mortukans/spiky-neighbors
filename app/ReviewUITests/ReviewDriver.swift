@@ -192,12 +192,20 @@ class ReviewCase: XCTestCase {
     }
 
     func touch(_ place: CGPoint) {
-        point(place).tap()
+        if !DirectTouch.taps([.init(place: place, time: 0)]) { point(place).tap() }
+    }
+
+    /// Two taps 0.15 s apart, as a thumb does it (the game allows 0.28 s).
+    func doubleTouch(_ place: CGPoint) {
+        if !DirectTouch.taps([.init(place: place, time: 0), .init(place: place, time: 0.15)]) { point(place).doubleTap() }
     }
 
     func swipeUp(from: CGFloat = 0.75, to: CGFloat = 0.3) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        // 390 x 844 points, the only phone of the recordings.
+        if !DirectTouch.drag([CGPoint(x: 195, y: 844 * from), CGPoint(x: 195, y: 844 * to)], seconds: 0.35) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
         pause(0.8)
     }
 
@@ -289,7 +297,7 @@ class ReviewCase: XCTestCase {
     func place(_ cells: [Int], on places: [CGPoint], every seconds: Double) {
         guard !places.isEmpty else { return }
         for cell in cells {
-            point(places[cell]).doubleTap()
+            doubleTouch(places[cell])
             pause(seconds)
         }
     }
@@ -341,7 +349,7 @@ class ReviewCase: XCTestCase {
         let places = spots(n)
         guard !places.isEmpty else { return }
         host.mark("wrong hedgehog on row \(cell / n + 1), column \(cell % n + 1)")
-        point(places[cell]).doubleTap()
+        doubleTouch(places[cell])
         pause(1.9)
     }
 
@@ -418,18 +426,18 @@ class ReviewCase: XCTestCase {
             pause(4)
             return
         }
-        let names = ["Close", "close", "Close Advertisement", "Close ad", "Close Ad", "Skip", "Skip ad", "Skip Ad", "Done"]
-        let close = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names)).firstMatch
-        if close.exists {
-            let frame = close.frame
-            if frame.width > 0, frame.width < 200 {
-                touch(CGPoint(x: frame.midX, y: frame.midY))
-                pause(1)
-                return
-            }
-        }
-        pause(1.5)
+        // An ad can have several close buttons on top of each other, and only one of them works: try them in turn.
+        let names = ["Close Advertisement", "Close", "close", "Close ad", "Close Ad", "Skip", "Skip ad", "Skip Ad", "Done"]
+        let all = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", names)).allElementsBoundByIndex
+        var places = all.map { $0.frame }.filter { $0.width > 0 && $0.width < 200 && $0.minX >= 0 && $0.minY >= 0 }
+            .map { CGPoint(x: $0.midX, y: $0.midY) }
+        places += [CGPoint(x: 366, y: 71), CGPoint(x: 24, y: 71)]
+        touch(places[closeTries % places.count])
+        closeTries += 1
+        pause(1.2)
     }
+
+    private var closeTries = 0
 
     /// After the last hedgehog: the celebration, maybe an ad, then the win panel.
     func waitForWin(_ name: String) -> Bool {
