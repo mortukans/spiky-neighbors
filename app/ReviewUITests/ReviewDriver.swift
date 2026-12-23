@@ -51,7 +51,8 @@ final class ReviewHost {
         print("REVIEW \(recordName ?? "-") \(line)")
     }
 
-    func picture(_ name: String) {
+    func picture(_ title: String) {
+        let name = title.replacingOccurrences(of: " ", with: "-")
         run("shot", name)
         mark("picture \(name).png")
     }
@@ -358,20 +359,40 @@ class ReviewCase: XCTestCase {
     /// Apple's tracking question or any other system alert. Always the answer that shares nothing.
     @discardableResult
     func answerAlert() -> Bool {
+        if answerConsentForm() { return true }
         let alert = springboard.alerts.firstMatch
         guard alert.exists else { return false }
         let title = alert.label
         for name in ["Ask App Not to Track", "Don’t Allow", "Don't Allow", "Not Now", "Cancel", "Close", "OK"] {
-            let button = alert.buttons[name]
+            let button = alert.buttons[name].firstMatch
             if button.exists {
                 host.picture("system-alert-\(title.prefix(24).filter { $0.isLetter })")
                 host.mark("system window \"\(title)\": \(name)")
-                button.tap()
+                let frame = button.frame
+                touch(CGPoint(x: frame.midX, y: frame.midY))
                 pause(1)
                 return true
             }
         }
         return false
+    }
+
+    /// Google's form for players in the EU. The recordings need ads, so a simulator says yes; `refusesConsent` says no.
+    var refusesConsent = false
+    private var formPictures = 0
+
+    private func answerConsentForm() -> Bool {
+        let name = refusesConsent ? "Do not consent" : "Consent"
+        let choice = app.buttons[name].firstMatch
+        guard choice.exists else { return false }
+        pause(1.5)
+        formPictures += 1
+        if formPictures == 1 { host.picture("state-consent-form") }
+        host.mark("Google's consent form (EU): \(name)")
+        let frame = choice.frame
+        touch(CGPoint(x: frame.midX, y: frame.midY))
+        pause(2)
+        return true
     }
 
     private var adPictures = 0

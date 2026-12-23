@@ -167,7 +167,11 @@ final class ReviewBugs: ReviewCase {
         host.record("B-006")
         pause(1)
         tap("Double Coins", then: 0.5)
-        for _ in 0..<12 where !answerAlert() { pause(0.4) }
+        // Outside the EU only Apple's question comes, inside the EU Google's form first.
+        var answers = 0
+        for _ in 0..<30 where answers < 2 {
+            if answerAlert() { answers += 1 } else { pause(0.2) }
+        }
         host.mark("Next, while the ad is awaited")
         tap("Next", wait: 2, then: 1)
         let isOnLevel = button("Pause").exists
@@ -381,6 +385,24 @@ final class ReviewBugs: ReviewCase {
         pause(2.5)
         let coins = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch.label
         host.note("RESULT double tap on \"1 heart for 120\" with 500 Coins: now \(coins), hearts \(hearts())")
+    }
+
+    /// A player in the EU who says no: are there still ads, and does the game go on?
+    func testZ3RefuseConsent() {
+        host.run("reinstall")
+        refusesConsent = true
+        launchHome(at: 20)
+        host.record("check-consent-refused")
+        for level in 20...22 {
+            tap(level == 20 ? "Play" : "Next", then: 2)
+            solve(level, every: 0.9)
+            guard waitForWin("consent refused, level \(level)") else { return }
+            pause(level == 20 ? 30 : 20)
+        }
+        tap("Double Coins", then: 0.5)
+        let isAd = throughAd(leaving: "Next", back: ["Next"], adName: "consent-refused")
+        host.note("RESULT consent refused: three levels won, reward ad after tapping Double Coins: \(isAd ? "yes" : "no"), message: \(text("No ad is available").exists ? "No ad is available right now." : "-")")
+        pause(1.5)
     }
 
     func testZ2LessMotion() {
