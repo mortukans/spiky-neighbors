@@ -136,6 +136,10 @@ targets:
     sources:
       - path: Game/Rules
       - path: Game/Meta                     # meta logic (calendar, Quick Game rules, garden): Rules + Core only
+      - path: Game/App/AppRoute.swift       # what is saved of open boards (SavedBoardTests)
+      - path: Game/App/SpikyProgress.swift
+      - path: Game/App/BoardLoader.swift
+      - path: Game/Board/BoardResume.swift
       - path: GameKitLite/Sources/Core
       - path: GameTests
         excludes: ["*.json"]
