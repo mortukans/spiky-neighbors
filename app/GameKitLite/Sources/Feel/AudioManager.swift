@@ -67,16 +67,47 @@ final class AudioManager {
     /// Call once at launch with the game's own sounds added to the common ones.
     func prepare(sounds: [SoundName], musicFile: String? = "music_loop") {
         activateSession()
-        for sound in SoundName.common + sounds {
-            loadPool(sound)
+        // Four players for each of 21 sounds took a second on the main thread before the first screen moved (R01-16).
+        // Now they are made one after another in the background: the button and the win first, then music, then the
+        // rest. A sound that is asked for earlier is made at that moment.
+        let all = [SoundName.button, .win] + (SoundName.common + sounds).filter { $0 != .button && $0 != .win }
+        let voices = voicesPerSound
+        Task { @MainActor [weak self] in
+            for (index, sound) in all.enumerated() {
+                guard let self = self else { return }
+                if index == 2, let musicFile = musicFile, let url = self.fileURL(musicFile) {
+                    let made = await AudioManager.players(url, count: 1)
+                    self.startMusic(made.players.first)
+                }
+                guard self.pools[sound] == nil, let url = self.fileURL(sound.file) else { continue }
+                let made = await AudioManager.players(url, count: voices)
+                if self.pools[sound] == nil { self.pools[sound] = made.players }
+            }
         }
-        if let musicFile = musicFile, let url = fileURL(musicFile) {
-            music = try? AVAudioPlayer(contentsOf: url)
-            music?.numberOfLoops = -1
-            music?.volume = musicVolume
-            music?.prepareToPlay()
-        }
+    }
+
+    private func startMusic(_ player: AVAudioPlayer?) {
+        music = player
+        music?.numberOfLoops = -1
+        music?.volume = musicVolume
         updateMusic()
+    }
+
+    /// Carries players from the background to the main actor. Nobody else has them in between.
+    private struct Made: @unchecked Sendable {
+        let players: [AVAudioPlayer]
+    }
+
+    private static func players(_ url: URL, count: Int) async -> Made {
+        return await Task.detached(priority: .utility) {
+            var made: [AVAudioPlayer] = []
+            for _ in 0..<count {
+                guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
+                player.prepareToPlay()
+                made.append(player)
+            }
+            return Made(players: made)
+        }.value
     }
 
     func apply(musicOn: Bool, soundOn: Bool) {
@@ -90,6 +121,7 @@ final class AudioManager {
 
     func play(_ sound: SoundName, volume: Float = 1) {
         guard isSoundOn, !isSuspended else { return }
+        loadPool(sound)
         guard let pool = pools[sound], !pool.isEmpty else { return }
         let index = (nextVoice[sound] ?? 0) % pool.count
         nextVoice[sound] = index + 1
