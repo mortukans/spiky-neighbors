@@ -147,8 +147,8 @@ struct MetaSpeakerPanel<Content: View>: View {
                     .padding(.bottom, isShort ? 54 : 48)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // A row measured too low slides the sign over the neighbor's face.
-            .frame(minHeight: isShort ? 124 : 158)
+            // The row can be measured one text line too low, which slides the sign over the face: 141 = three lines.
+            .frame(minHeight: isShort ? 141 : 158)
             .padding(.bottom, isShort ? -46 : -52)
             SpikyPanel(title: title, spacing: isShort ? 8 : 12, content: content)
         }
