@@ -96,6 +96,7 @@ enum ReviewTour {
     // MARK: Small and large phones, and large text
 
     private static func key(_ app: AppModel) async {
+        await ScreenTour.shoot("01_splash")
         await tutorial(app)
         fill(app)
         app.reset(to: .home)

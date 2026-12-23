@@ -68,10 +68,11 @@ struct SpikyRootView: View {
     }
 
     /// The old screen stays until the new one has faded in. When both faded, the plain cream background came through
-    /// on every change (R01-13).
+    /// on every change (R01-13). It waits longer than the 0.2 s of the fade: a screen with a board can start its fade
+    /// late, and then the plain background was there again between splash and tutorial.
     private static let screenChange = AnyTransition.asymmetric(
         insertion: AnyTransition.opacity,
-        removal: AnyTransition.opacity.animation(.linear(duration: 0.02).delay(0.2))
+        removal: AnyTransition.opacity.animation(.linear(duration: 0.02).delay(0.5))
     )
 
     @ViewBuilder

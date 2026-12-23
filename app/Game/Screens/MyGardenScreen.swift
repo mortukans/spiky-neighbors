@@ -261,6 +261,8 @@ struct MyGardenScreen: View {
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
         }
+        // Larger, the line was cut to "120 seeds..." (R02).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
     }
 
