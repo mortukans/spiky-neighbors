@@ -16,13 +16,13 @@ on:
         type: boolean
         default: true
       videos_a:
-        description: Tests of the first recording Mac (empty = skip)
+        description: Tests of the first recording Mac (none = skip)
         default: "test01FirstStart test02AdsLevels4To8 test03NewRules test04HardLevel test05FailAndRevive"
       videos_b:
-        description: Tests of the second recording Mac (empty = skip)
+        description: Tests of the second recording Mac (none = skip)
         default: "test06Modes test07AllMenus test08Stress test09Performance test10Offline"
       clips:
-        description: Bug clips, tests of ReviewBugs (empty = skip)
+        description: Bug clips, tests of ReviewBugs (none = skip)
         default: "testB001CoinsTapLosesTheWin testB002QuitDuringCelebration testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion"
 
 permissions:
@@ -106,20 +106,20 @@ jobs:
       max-parallel: 2
       matrix:
         part: [a, b, clips]
-    if: ${{ !cancelled() && (inputs.videos_a != '' || inputs.videos_b != '' || inputs.clips != '') && (inputs.reuse_run != '' || needs.build.result == 'success') }}
+    if: ${{ !cancelled() && (inputs.videos_a != 'none' || inputs.videos_b != 'none' || inputs.clips != 'none') && (inputs.reuse_run != '' || needs.build.result == 'success') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 170
     defaults: { run: { working-directory: app } }
     env:
       TESTS: ${{ matrix.part == 'a' && inputs.videos_a || matrix.part == 'b' && inputs.videos_b || matrix.part == 'clips' && inputs.clips || '' }}
     steps:
-      - if: ${{ env.TESTS != '' }}
+      - if: ${{ env.TESTS != 'none' }}
         uses: actions/checkout@v4
-      - if: ${{ env.TESTS != '' }}
+      - if: ${{ env.TESTS != 'none' }}
         uses: actions/download-artifact@v4
         with: { name: review-products, path: app/build, run-id: "${{ inputs.reuse_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Play and record
-        if: ${{ env.TESTS != '' }}
+        if: ${{ env.TESTS != 'none' }}
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"
           tar -xzf build/products.tgz -C build
