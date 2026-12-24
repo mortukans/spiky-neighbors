@@ -210,6 +210,8 @@ struct MyGardenScreen: View {
                 .shadow(color: .black.opacity(0.25), radius: 10, y: -5)
                 .ignoresSafeArea(edges: .bottom)
         )
+        // The sheet has a fixed height: with larger text the seeds line and the names were cut (R02).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private var tabs: some View {
@@ -259,10 +261,9 @@ struct MyGardenScreen: View {
                 .foregroundStyle(palette.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        // Larger, the line was cut to "120 seeds..." (R02).
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
     }
 
