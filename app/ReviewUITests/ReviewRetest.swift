@@ -282,6 +282,12 @@ extension ReviewBugs {
         tap("Play", then: 1.5)
         solve(21, every: 0.9)
         guard waitForWin("B-055") else { return }
+        if !button("Prefer no ads?").exists {
+            pause(45)
+            leaveWin()
+            solve(22, every: 0.9)
+            _ = waitForWin("B-055 second level")
+        }
         guard button("Prefer no ads?").exists else { return host.note("PROBLEM B-055 no interstitial came") }
         host.record("B-055")
         var opened = 0
