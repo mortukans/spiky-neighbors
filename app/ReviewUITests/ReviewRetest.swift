@@ -257,4 +257,61 @@ extension ReviewBugs {
             tap("New run", then: 1.5)
         }
     }
+
+    /// B-048: the bubble next to a five figure number of Coins.
+    func testR12BubbleAndCoins() {
+        launchHome(at: 240, coins: 12_400)
+        host.record("B-048")
+        tap("Play", then: 0.4)
+        guard text("Row 1, column 1,").waitForExistence(timeout: 40) else { return host.note("PROBLEM B-048 board did not open") }
+        for shot in 1...4 {
+            host.picture("B-048-12400-\(shot)")
+            pause(0.4)
+        }
+        for _ in 0..<2 { wrong(Self.level(240).q) }
+        for shot in 1...3 {
+            host.picture("B-048-12400-last-heart-\(shot)")
+            pause(0.4)
+        }
+        host.stop()
+    }
+
+    /// B-055: the pass opened and closed twenty times straight after a win with an ad.
+    func testR13PassTwentyTimes() {
+        launchHome(at: 21)
+        tap("Play", then: 1.5)
+        solve(21, every: 0.9)
+        guard waitForWin("B-055") else { return }
+        guard button("Prefer no ads?").exists else { return host.note("PROBLEM B-055 no interstitial came") }
+        host.record("B-055")
+        var opened = 0
+        for _ in 1...20 {
+            tap("Prefer no ads?", then: 0.9)
+            if button("Close").exists { opened += 1 }
+            tap("Close", then: 0.9)
+        }
+        host.note("RESULT B-055 pass opened \(opened) of 20 times, win panel still there: \(button("Next").exists ? "yes" : "no")")
+        host.stop()
+    }
+
+    /// B-032: Less motion switched on in Settings, then Home, path and win panel.
+    func testR14LessMotion() {
+        launchHome(at: 12)
+        tap("Settings", then: 1.5)
+        let control = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Less motion'")).firstMatch
+        guard control.waitForExistence(timeout: 8) else { return host.note("PROBLEM B-032 no switch Less motion") }
+        if let spot = place(of: control) { touch(CGPoint(x: control.frame.maxX - 30, y: spot.y)) }
+        pause(1)
+        host.note("RESULT B-032 Less motion is on: \((control.value as? String) == "1" ? "yes" : "no")")
+        tap("Back", then: 1)
+        host.record("B-032")
+        host.mark("Home")
+        pause(5)
+        host.mark("level 12")
+        tap("Play", then: 1.5)
+        solve(12, every: 0.7)
+        _ = waitForWin("B-032")
+        pause(4)
+        host.stop()
+    }
 }
