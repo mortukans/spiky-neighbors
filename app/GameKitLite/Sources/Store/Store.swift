@@ -18,6 +18,13 @@ final class Store: ObservableObject {
     /// Pays out coins for a transaction, once. Must return true only when the coins are saved.
     var onCoinPurchase: ((ProductKind, String) -> Bool)?
 
+    /// Seconds in front, without Apple's window, after which a purchase or a restore stops holding up the screen.
+    var answerLimit: Double = 60
+    #if DEBUG
+    /// Tests: iOS never answers.
+    var isSilent = false
+    #endif
+
     private let prefix: String
     private let analytics: AnalyticsLogging
     private var updatesTask: Task<Void, Never>?
@@ -121,26 +128,33 @@ final class Store: ObservableObject {
         defer { isPurchasing = false }
         analytics.log(.purchaseStarted(product: kind.rawValue))
 
-        let outcome: PurchaseOutcome
+        // Without an answer the shop would stay locked. The purchase itself goes on: it is delivered whenever it arrives.
+        let outcome = await Patience.answer(within: answerLimit) { await self.purchase(product) } ?? .pending
+        analytics.log(.purchaseFinished(product: kind.rawValue, result: String(describing: outcome)))
+        return outcome
+    }
+
+    private func purchase(_ product: Product) async -> PurchaseOutcome {
+        #if DEBUG
+        if isSilent { await Patience.silence() }
+        #endif
         do {
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
-                outcome = await handle(verification) ? .success : .failed
+                return await handle(verification) ? .success : .failed
             case .pending:
-                outcome = .pending
+                return .pending
             case .userCancelled:
-                outcome = .cancelled
+                return .cancelled
             @unknown default:
-                outcome = .failed
+                return .failed
             }
         } catch StoreKitError.userCancelled {
-            outcome = .cancelled
+            return .cancelled
         } catch {
-            outcome = .failed
+            return .failed
         }
-        analytics.log(.purchaseFinished(product: kind.rawValue, result: String(describing: outcome)))
-        return outcome
     }
 
     enum RestoreProblem {
@@ -155,18 +169,26 @@ final class Store: ObservableObject {
 
     /// For the Restore button. Apple may ask for the password. Returns true if something was found.
     func restore() async -> Bool {
-        restoreProblem = nil
-        do {
-            try await AppStore.sync()
-        } catch StoreKitError.userCancelled {
-            restoreProblem = .cancelled
-        } catch {
-            // Still check what this phone knows.
-            restoreProblem = .noAnswer
-        }
+        // Without an answer: still check what this phone knows.
+        let problem: RestoreProblem?? = await Patience.answer(within: answerLimit) { await self.sync() }
+        restoreProblem = problem ?? RestoreProblem.noAnswer
         await finishOpenTransactions()
         await refreshEntitlements()
         return isAdFree
+    }
+
+    private func sync() async -> RestoreProblem? {
+        #if DEBUG
+        if isSilent { await Patience.silence() }
+        #endif
+        do {
+            try await AppStore.sync()
+            return nil
+        } catch StoreKitError.userCancelled {
+            return .cancelled
+        } catch {
+            return .noAnswer
+        }
     }
 
     // MARK: Transactions

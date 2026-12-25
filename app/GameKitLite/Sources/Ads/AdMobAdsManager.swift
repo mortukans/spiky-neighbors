@@ -250,20 +250,41 @@ final class AdMobAdsManager: AdsManaging {
 
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             pending = continuation
+            #if DEBUG
+            // Tests: an ad that says it opens, shows nothing and never closes.
+            let isLost = ProcessInfo.processInfo.arguments.contains("-adVanishes")
+            if isLost { relay.onAppear?() } else { show(relay) }
+            #else
             show(relay)
+            #endif
             startWatchdog(for: relay)
         }
     }
 
-    /// If the ad has not appeared after 10 seconds the game goes on without it.
+    /// If the ad has not appeared after 10 seconds the game goes on without it. The same when it said it would open but
+    /// nothing covers the game: then it never says that it closed, and the panel under it stayed locked (B-021).
     private func startWatchdog(for relay: FullScreenRelay) {
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
-            guard let self = self, self.currentRelay === relay, !self.didAppear else { return }
-            self.lateAd = self.currentAd
-            self.lateRelay = relay
-            self.finish(shown: false)
+            guard let self = self, self.currentRelay === relay else { return }
+            guard self.didAppear else { return self.goOnWithout(relay, shown: false) }
+            var quiet = 0
+            while self.currentRelay === relay {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                let isMissing = UIApplication.shared.applicationState == .active && !TopViewController.isGameCovered
+                quiet = isMissing ? quiet + 1 : 0
+                if quiet >= 3, self.currentRelay === relay {
+                    self.analytics.log(.custom(name: "no_answer", params: ["from": "ad"]))
+                    return self.goOnWithout(relay, shown: true)
+                }
+            }
         }
+    }
+
+    private func goOnWithout(_ relay: FullScreenRelay, shown: Bool) {
+        lateAd = currentAd
+        lateRelay = relay
+        finish(shown: shown)
     }
 
     private func finish(shown: Bool) {

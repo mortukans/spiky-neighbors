@@ -76,7 +76,14 @@ final class ConsentManager: ObservableObject {
             // Loading and showing are two steps: on a bad connection the form could load for minutes, and the win panel
             // took no touch all that time (R03-02). A form that comes too late is not shown over the next level.
             if let form = await loadForm(seconds: 5), let presenter = TopViewController.find() {
-                try? await form.present(from: presenter)
+                let isDone: Void? = await Patience.answer(within: 5, isOpen: { TopViewController.isGameCovered }) {
+                    #if DEBUG
+                    // Tests: a form that never opens and never calls back.
+                    if ProcessInfo.processInfo.arguments.contains("-consentFormLost") { await Patience.silence() }
+                    #endif
+                    try? await form.present(from: presenter)
+                }
+                if isDone == nil { analytics.log(.custom(name: "no_answer", params: ["from": "consent_form"])) }
             }
         }
         refreshPrivacyRow()
@@ -175,7 +182,14 @@ final class ConsentManager: ObservableObject {
         // iOS ignores the request while another window is closing or the app is not active.
         try? await Task.sleep(nanoseconds: 600_000_000)
         guard UIApplication.shared.applicationState == .active else { return }
-        _ = await ATTrackingManager.requestTrackingAuthorization()
+        // The question makes the app inactive while it is open. Active for 5 s without an answer: it never came.
+        let answer = await Patience.answer(within: 5) {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-trackingSilent") { await Patience.silence() }
+            #endif
+            return await ATTrackingManager.requestTrackingAuthorization()
+        }
+        if answer == nil { analytics.log(.custom(name: "no_answer", params: ["from": "tracking"])) }
     }
 
     /// Someone who just said no to storage in the EU form should not be asked about tracking right after it.
