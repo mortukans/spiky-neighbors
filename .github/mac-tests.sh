@@ -31,6 +31,20 @@ RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for 
 
 say "project"; xcodegen generate || exit 1
 BUILD=(-project SpikyNeighbors.xcodeproj -configuration Debug -derivedDataPath "$DERIVED_DATA" -clonedSourcePackagesDirPath "$PACKAGES_DIR" CODE_SIGNING_ALLOWED=NO)
+if [ "$PART" = release ]; then
+  # What the owner gets: the Release build starts, plays, and ignores the test switches (R01-20).
+  xcodebuild build -project SpikyNeighbors.xcodeproj -configuration Release -derivedDataPath "$DERIVED_DATA" -clonedSourcePackagesDirPath "$PACKAGES_DIR" \
+    CODE_SIGNING_ALLOWED=NO ALLOW_TEST_ADS=YES -scheme SpikyNeighbors -destination "generic/platform=iOS Simulator" 2>&1 | tail -40 | tee "$OUT/logs/release-build.txt"
+  [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+  id=$(xcrun simctl create "SN-release-$$" com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$RUNTIME") || exit 1
+  SIMS+=("$id"); mkdir -p "$OUT/screens"
+  xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+  xcrun simctl install "$id" "$DERIVED_DATA/Build/Products/Release-iphonesimulator/SpikyNeighbors.app"
+  P=$(xcrun simctl launch "$id" $ID -preview -play 5 -reviewstart 40 | awk '{print $2}')
+  for s in 3 6 20; do sleep $((s == 20 ? 14 : 3)); xcrun simctl io "$id" screenshot --type=png "$OUT/screens/release-${s}s.png" > /dev/null 2>&1; done
+  ps -p "$P" > /dev/null && say "still running after 20 s" || { say "the Release build is gone"; exit 1; }
+  say "done"; exit 0
+fi
 if [ "$PART" = tests ]; then
   xcodebuild test "${BUILD[@]}" -scheme SpikyNeighbors -destination "id=$SIMULATOR_ID" 2>&1 | tee "$OUT/logs/tests.txt"
   exit "${PIPESTATUS[0]}"
@@ -94,7 +108,7 @@ mkdir -p "$OUT/raw"
 bash Scripts/review-host.sh "$U" "$APP" "$OUT/raw" > "$OUT/logs/host.txt" 2>&1 & HOST=$!
 say "simulator ready"
 
-if [ "$PART" = retest ] || [ "$PART" = start ]; then build_old || say "no old build"; fi
+if [ "$PART" = retest ] || [ "$PART" = start ] || [ "$PART" = hang ]; then build_old || say "no old build"; fi
 if [ "$PART" = start ]; then
   # Cold starts, old and new in turn on the same machine: seconds from the start of the process to Home.
   for round in 1 2 3 4 5 6; do
@@ -146,6 +160,9 @@ case "$PART" in
   clips-a) play ReviewBugs testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
     play ReviewVideos test07AllMenus ;;
   clips-b) play ReviewBugs testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
+  hang) play ReviewR03 testH1StartWhileNotificationsStandStill testH2DailyWinWhileNotificationsStandStill testH3FirstAdsAfterTheDailyGarden ;;
+  shop) play ReviewR03 testS1Pass testS2RemoveAds testS3ShopErrors ;;
+  r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;
 esac

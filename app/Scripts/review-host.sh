@@ -18,6 +18,14 @@ while [ ! -f "$R/quit" ]; do
       old) xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl uninstall "$UDID" $ID; xcrun simctl install "$UDID" "$R/old.app" ;;
       new) xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl install "$UDID" "$APPFILE" ;;
       pull) cp "$(xcrun simctl get_app_container "$UDID" $ID data)/Documents/review-perf.csv" "$OUT/perf/$ARG" ;;
+      # iOS's notification service stands still (only in this simulator), and what the main thread of the app does then.
+      freeze|thaw)
+        S=STOP; [ "$VERB" = thaw ] && S=CONT
+        for p in $(xcrun simctl spawn "$UDID" launchctl list | awk 'tolower($3) ~ /usernotif/ && $1 ~ /^[0-9]+$/ {print $1}'); do kill -$S "$p" && echo "$VERB $p $(ps -o comm= -p "$p")"; done ;;
+      sample)
+        mkdir -p "$OUT/../logs/samples"
+        p=$(xcrun simctl spawn "$UDID" launchctl list | awk '/UIKitApplication:lv.spikyneighbors.app\[/ && $1 ~ /^[0-9]+$/ {print $1; exit}')
+        sample "$p" 1 -file "$OUT/../logs/samples/$ARG.txt" >/dev/null 2>&1 || echo "no sample of $p" ;;
       offline|online) echo "$VERB: not done, it needs the firewall of the Mac" ;;
     esac
     touch "$R/done-$N"

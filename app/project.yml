@@ -171,6 +171,8 @@ targets:
       - path: ReviewUITests
       - path: Resources/levels.json
         buildPhase: resources
+      - path: Products.storekit             # Apple's local test shop for the purchase tests
+        buildPhase: resources
     dependencies:
       - target: SpikyNeighbors
     settings:

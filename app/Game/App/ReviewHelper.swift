@@ -8,6 +8,11 @@ import UIKit
 ///     -reviewstart <n>   the save looks like a player who has finished levels 1 to n - 1 (3 stars each)
 ///     -reviewcoins <n>   Coins for that save, 1,240 when missing
 ///     -reviewstreak <n>  Daily Garden done on the n days before today
+///     -reviewday <n>     today is day n since the first start
+///     -reviewaway <s>    every absence counts as this many seconds longer
+///     -reviewadlife <s>  loaded ads run out after this many seconds
+///     -reviewnopebbles   Auto pebbles off
+///     -reviewfavourite <id>  this neighbor was invited to the front page
 ///     -showtouches       a white dot under every touch, for the recordings
 ///     -reviewprobe       Documents/review-perf.csv: seconds since launch, frames per second, memory, open screen
 ///     -preview -reviewset main|levels|states|key|bigtext   see ReviewTour
@@ -32,6 +37,16 @@ enum ReviewHelper {
                 _ = app.services.economy.recordDailyWin(now: Date().addingTimeInterval(-86_400 * Double(day)))
             }
         }
+        if let text = value("-reviewday"), let day = Int(text), day > 0 {
+            app.services.save.update { $0.installedAt = Date().addingTimeInterval(-86_400 * Double(day - 1)) }
+        }
+        if let text = value("-reviewaway"), let seconds = Double(text) {
+            app.services.director.reviewExtraAway = seconds
+        }
+        if let id = value("-reviewfavourite"), let neighbor = Neighbor(rawValue: id) {
+            app.updateProgress { $0.favourite = neighbor }
+        }
+        if arguments.contains("-reviewnopebbles") { app.updateProgress { $0.autoPebbles = false } }
         if arguments.contains("-showtouches") { ReviewTouches.turnOn() }
         if arguments.contains("-reviewprobe") {
             let made = ReviewProbe(app)
