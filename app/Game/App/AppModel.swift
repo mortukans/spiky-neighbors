@@ -87,7 +87,10 @@ final class AppModel: ObservableObject {
 
     func refreshDay() {
         let key = DayClock.key(for: Date())
-        if key != today { today = key }
+        guard key != today else { return }
+        today = key
+        // The pass Coins of the new day, also when Home stays open over midnight.
+        Task { await services.dayChanged() }
     }
 
     /// The banner space a board opened with, or nil when it opens for the first time.

@@ -134,6 +134,8 @@ final class Store: ObservableObject {
             @unknown default:
                 outcome = .failed
             }
+        } catch StoreKitError.userCancelled {
+            outcome = .cancelled
         } catch {
             outcome = .failed
         }
@@ -215,7 +217,11 @@ final class Store: ObservableObject {
                 break
             }
         }
-        if isPass != pass { isPass = pass }
+        if isPass != pass {
+            isPass = pass
+            // A trial that was used in the meantime must not be offered again.
+            if !products.isEmpty { await refreshTrial() }
+        }
         if hasRemoveAds != forever { hasRemoveAds = forever }
         UserDefaults.standard.set(pass, forKey: Store.passKey)
         UserDefaults.standard.set(forever, forKey: Store.removeAdsKey)

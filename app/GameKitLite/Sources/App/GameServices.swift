@@ -92,6 +92,17 @@ final class GameServices: ObservableObject {
             .sink { allowed in ads.setForcedAdsAllowed(allowed) }
             .store(in: &watchers)
 
+        // A pass that arrives by itself (a parent said yes, bought on another iPhone) pays its Coins at once too.
+        store.$isPass
+            .dropFirst()
+            .filter { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self, self.isStarted else { return }
+                self.payPassGiftIfDue()
+            }
+            .store(in: &watchers)
+
         save.$data
             .map { $0.settings }
             .removeDuplicates()
@@ -108,6 +119,7 @@ final class GameServices: ObservableObject {
         isStarted = true
         analytics.log(.appOpened(day: DayClock.dayNumber(of: Date(), installedAt: save.data.installedAt)))
         audio.prepare(sounds: gameSounds)
+        economy.repairFutureDays()
         notifications.reschedule()
         store.start()
         await config.refresh()
@@ -121,6 +133,14 @@ final class GameServices: ObservableObject {
         _ = economy.claimPassGift(isPass: store.isPass)
     }
 
+    /// Midnight with the game open, or the clock was changed.
+    func dayChanged() async {
+        guard isStarted else { return }
+        economy.repairFutureDays()
+        await store.refreshEntitlements()
+        payPassGiftIfDue()
+    }
+
     func scenePhaseChanged(to phase: ScenePhase) {
         switch phase {
         case .active:
@@ -130,8 +150,10 @@ final class GameServices: ObservableObject {
             Task {
                 await director.appDidBecomeActive(isAllowed: allowsAppOpenAd())
                 director.ads.refreshExpired()
+                economy.repairFutureDays()
                 await store.refreshEntitlements()
                 if isStarted { payPassGiftIfDue() }
+                await notifications.checkPermission()
             }
         case .background:
             director.appDidEnterBackground()
@@ -155,12 +177,12 @@ final class GameServices: ObservableObject {
 
     /// Use this for every rewarded button. It asks for consent first if that has not happened yet.
     func watchRewarded(_ placement: RewardedPlacement) async -> RewardedOutcome {
-        let wasStarted = consent.isFinished
+        let wasStarted = consent.hasStartedAds
         await consent.runFlowIfNeeded()
-        if !wasStarted, consent.isFinished {
+        if !wasStarted, consent.hasStartedAds {
             // The SDK has only just started (QA C-04: form first, then the ad): give the first ad a moment to load.
             await director.waitForRewarded(seconds: 8)
-        } else if consent.isFinished, !director.ads.isReady(.rewarded) {
+        } else if consent.hasStartedAds, !director.ads.isReady(.rewarded) {
             // R01 B-020: the last ad was just used or got too old. A new one usually loads within a few seconds.
             await director.waitForRewarded(seconds: 5)
         }

@@ -119,6 +119,27 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(economy.claimPassGift(isPass: true, now: dayBefore), 0)
     }
 
+    /// R03: the clock was a year ahead once. Today brings nothing more, tomorrow is a normal day again.
+    func testAClockThatWasFarAheadDoesNotLockTheGifts() {
+        let save = SaveStore(folder: makeFolder())
+        let economy = makeEconomy(save)
+        let now = Date()
+        func day(_ offset: Int) -> Date { return DayClock.calendar.date(byAdding: .day, value: offset, to: now) ?? now }
+        XCTAssertGreaterThan(economy.claimDailyGift(now: day(365)), 0)
+        XCTAssertGreaterThan(economy.claimPassGift(isPass: true, now: day(365)), 0)
+        for _ in 0..<3 { XCTAssertEqual(economy.useHint(level: 1, isPass: true, now: day(365)), .passFree) }
+        economy.repairFutureDays(now: now)
+        XCTAssertEqual(economy.claimDailyGift(now: now), 0)
+        XCTAssertEqual(economy.claimPassGift(isPass: true, now: now), 0)
+        XCTAssertEqual(economy.freeHintsLeft(isPass: true, now: now), 0)
+        XCTAssertGreaterThan(economy.claimDailyGift(now: day(1)), 0)
+        XCTAssertGreaterThan(economy.claimPassGift(isPass: true, now: day(1)), 0)
+        XCTAssertEqual(economy.freeHintsLeft(isPass: true, now: day(1)), 3)
+        // One day ahead is a flight to the west, not a wrong clock: nothing is changed.
+        economy.repairFutureDays(now: now)
+        XCTAssertEqual(economy.claimDailyGift(now: day(1)), 0)
+    }
+
     func testBestOfAnUnfinishedRunIsKept() {
         let save = SaveStore(folder: makeFolder())
         let economy = makeEconomy(save)

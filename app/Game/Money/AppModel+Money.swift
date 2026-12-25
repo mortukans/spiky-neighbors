@@ -46,7 +46,10 @@ extension AppModel {
 
     /// "Take it twice" on the daily gift: once a day.
     var canOfferDailyGiftDouble: Bool {
-        return DayClock.key(for: Date()) > moneyProgress.giftDoubleKey
+        let used = moneyProgress.giftDoubleKey
+        let tomorrow = DayClock.calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        // A day far ahead comes from a clock that was once wrong, as in Economy.repairFutureDays.
+        return DayClock.key(for: Date()) > used || used > DayClock.key(for: tomorrow)
     }
 
     /// The "Prefer no ads?" button under the win panel: only right after an interstitial, and never for someone who

@@ -195,6 +195,19 @@ final class Economy: ObservableObject {
         unseenPassGift = 0
     }
 
+    /// The clock was once far ahead and gifts were taken: without this nothing would be paid until that day. Days later
+    /// than tomorrow become today, so a clock set back still brings nothing today (R01 B-041). Tomorrow stays: it is
+    /// what a flight to the west looks like.
+    func repairFutureDays(now: Date = Date()) {
+        let today = DayClock.key(for: now)
+        let limit = DayClock.key(for: DayClock.calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        save.update { data in
+            if data.lastGiftKey > limit { data.lastGiftKey = today }
+            if data.lastPassGiftKey > limit { data.lastPassGiftKey = today }
+            if data.freeHintsKey > limit { data.freeHintsKey = today }
+        }
+    }
+
     // MARK: Daily puzzle
 
     func isDailyDone(now: Date = Date()) -> Bool {

@@ -17,6 +17,8 @@ final class ConsentManager: ObservableObject {
     private var isRunning = false
     /// True once the questions are answered (or were answered on an earlier launch) and the ad SDK has started.
     private(set) var isFinished = false
+    /// The ad SDK is running. Can be true before `isFinished`: Apple's question may still be open (see refreshOnLaunch).
+    private(set) var hasStartedAds = false
     private var didUpdateInfo = false
     /// When the last automatic try ended without an answer (no network). The automatic try then waits a while,
     /// so flight mode does not slow down every level end.
@@ -33,16 +35,23 @@ final class ConsentManager: ObservableObject {
     /// Call on every launch. Google asks for the consent status to be refreshed each time. Shows no window.
     func refreshOnLaunch() async {
         if isFinished {
-            startAds()
+            start()
             return
         }
         await updateInfo()
         let formIsWaiting = ConsentInformation.shared.consentStatus == .required
         let askedBefore = UserDefaults.standard.bool(forKey: finishedKey)
         if ConsentInformation.shared.canRequestAds, !formIsWaiting, askedBefore {
-            isFinished = true
-            startAds()
+            // Apple's question could not be asked last time (the app was just being left): ads start, the question comes
+            // after the next win. Before, it never came again.
+            isFinished = !needsTrackingQuestion
+            start()
         }
+    }
+
+    private func start() {
+        hasStartedAds = true
+        startAds()
     }
 
     /// The automatic call at the end of a level. Like runFlowIfNeeded, but after a try without network it waits
@@ -63,11 +72,11 @@ final class ConsentManager: ObservableObject {
             await updateInfo()
         }
         // Without an answer from Google there is no form to show, and the player may be waiting on "Next".
-        if didUpdateInfo, let presenter = TopViewController.find() {
-            do {
-                try await ConsentForm.loadAndPresentIfRequired(from: presenter)
-            } catch {
-                // No network or no message set up in AdMob. canRequestAds below still gives the right answer.
+        if didUpdateInfo, ConsentInformation.shared.consentStatus == .required {
+            // Loading and showing are two steps: on a bad connection the form could load for minutes, and the win panel
+            // took no touch all that time (R03-02). A form that comes too late is not shown over the next level.
+            if let form = await loadForm(seconds: 5), let presenter = TopViewController.find() {
+                try? await form.present(from: presenter)
             }
         }
         refreshPrivacyRow()
@@ -77,7 +86,7 @@ final class ConsentManager: ObservableObject {
             isFinished = true
             UserDefaults.standard.set(true, forKey: finishedKey)
             lastFailedTry = nil
-            startAds()
+            start()
         } else {
             lastFailedTry = Date()
         }
@@ -112,11 +121,18 @@ final class ConsentManager: ObservableObject {
         #endif
         // Offline the SDK usually answers at once with an error; the 3 s limit covers a network that hangs.
         let gate = AnswerGate()
+        #if DEBUG
+        let isSilent = ProcessInfo.processInfo.arguments.contains("-consentSilent")
+        #else
+        let isSilent = false
+        #endif
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { error in
-                DispatchQueue.main.async {
-                    if error == nil { gate.answered = true }
-                    if gate.open() { continuation.resume() }
+            if !isSilent {
+                ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { error in
+                    DispatchQueue.main.async {
+                        if error == nil { gate.answered = true }
+                        if gate.open() { continuation.resume() }
+                    }
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -127,13 +143,35 @@ final class ConsentManager: ObservableObject {
         refreshPrivacyRow()
     }
 
+    /// Nil when Google's form did not load in time.
+    private func loadForm(seconds: Double) async -> ConsentForm? {
+        let answer = FormAnswer()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<ConsentForm?, Never>) in
+            answer.continuation = continuation
+            Task { @MainActor in
+                #if DEBUG
+                // Tests: a connection on which the form never arrives.
+                if ProcessInfo.processInfo.arguments.contains("-consentFormStalls") { return }
+                #endif
+                answer.give(try? await ConsentForm.load())
+            }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                answer.give(nil)
+            }
+        }
+    }
+
     private func refreshPrivacyRow() {
         needsPrivacyRow = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
     }
 
+    private var needsTrackingQuestion: Bool {
+        return ATTrackingManager.trackingAuthorizationStatus == .notDetermined && !storageConsentWasRefused
+    }
+
     private func askTrackingIfUseful() async {
-        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined,
-              !storageConsentWasRefused else { return }
+        guard needsTrackingQuestion else { return }
         // iOS ignores the request while another window is closing or the app is not active.
         try? await Task.sleep(nanoseconds: 600_000_000)
         guard UIApplication.shared.applicationState == .active else { return }
@@ -157,6 +195,17 @@ final class ConsentManager: ObservableObject {
         case .notDetermined: return "not_determined"
         @unknown default: return "unknown"
         }
+    }
+}
+
+/// Hands over the form once; whatever comes after the first answer is dropped.
+@MainActor
+private final class FormAnswer {
+    var continuation: CheckedContinuation<ConsentForm?, Never>?
+
+    func give(_ form: ConsentForm?) {
+        continuation?.resume(returning: form)
+        continuation = nil
     }
 }
 
