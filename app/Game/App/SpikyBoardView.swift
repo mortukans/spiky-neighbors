@@ -606,8 +606,9 @@ private struct RunningGameView: View {
                 .fill(Color(uiColor: world.frameLow))
                 .frame(width: side - 6, height: side - 6)
                 .shadow(color: PlayTone.shade.opacity(0.34), radius: 12, y: 12)
-            SpriteView(scene: game.scene, isPaused: isPaused, options: [.allowsTransparency])
+            SpriteView(scene: game.scene, options: [.allowsTransparency])
                 .frame(width: side, height: side + 6)
+                .onChange(of: isPaused, initial: true) { _, paused in game.scene.holdsStill = paused }
                 .accessibilityHidden(true)
             AccessibleBoard(model: model, side: side, isActive: !isPaused && model.openHint == nil)
         }

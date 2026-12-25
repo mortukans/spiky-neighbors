@@ -52,6 +52,15 @@ final class BoardScene: SKScene {
     private var clock: TimeInterval = 0
     private var movingUntil: TimeInterval = 0
 
+    /// Under a panel or an ad. What is moving right now lands first, then nothing moves; a sniff stops at once, or the
+    /// hedgehog would move in (and be paid) behind the pause panel (R03-03). SpriteView's own `isPaused` did not do it.
+    var holdsStill = false {
+        didSet {
+            guard oldValue != holdsStill, !holdsStill else { return }
+            isPaused = false
+            skView?.preferredFramesPerSecond = 60
+        }
+    }
     /// Setting "Less motion" or the system's Reduce Motion: no sway, breathing, shake or win hop. Fades stay.
     var isCalm = false
     /// Setting "Stronger bed lines".
@@ -728,7 +737,7 @@ final class BoardScene: SKScene {
             }
         }
         run(.wait(forDuration: 0.5)) { [weak self] in self?.petals() }
-        moving(for: 3.2)
+        moving(for: 4.2)
     }
 
     private func worry() {
@@ -1022,6 +1031,12 @@ final class BoardScene: SKScene {
     override func update(_ currentTime: TimeInterval) {
         clock = currentTime
         guard let view = skView else { return }
+        if holdsStill, model.isSniffing || currentTime >= movingUntil {
+            if !isPaused { isPaused = true }
+            // Almost no drawing behind an ad or the win panel.
+            if view.preferredFramesPerSecond != 10 { view.preferredFramesPerSecond = 10 }
+            return
+        }
         let fastest = view.window?.screen.maximumFramesPerSecond ?? 60
         let wanted = currentTime < movingUntil ? min(120, fastest) : 60
         if view.preferredFramesPerSecond != wanted { view.preferredFramesPerSecond = wanted }
