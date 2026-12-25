@@ -8,6 +8,7 @@ final class AdMobAdsManager: AdsManaging {
     private(set) var isShowingFullScreenAd = false
     var onFullScreenChange: ((Bool) -> Void)?
     var onReadinessChange: (() -> Void)?
+    var onLateAd: ((FullScreenAdKind) -> Void)?
 
     private let config: AppConfig
     private let analytics: AnalyticsLogging
@@ -26,16 +27,19 @@ final class AdMobAdsManager: AdsManaging {
     // An ad that came up after the watchdog had given up. Kept alive until the player closes it.
     private var lateAd: AnyObject?
     private var lateRelay: FullScreenRelay?
+    private var isLateAdUp = false
 
     private var bannerView: BannerView?
     private var bannerWidth: CGFloat = 0
+    private var bannerFailed = false
     private let bannerRelay = BannerRelay()
     private let bannerPlaces = BannerPlaces()
 
     init(config: AppConfig, analytics: AnalyticsLogging) {
         self.config = config
         self.analytics = analytics
-        bannerRelay.onFail = { message in
+        bannerRelay.onFail = { [weak self] message in
+            self?.bannerFailed = true
             analytics.log(.adLoadFailed(kind: "banner", message: message))
         }
     }
@@ -66,7 +70,14 @@ final class AdMobAdsManager: AdsManaging {
     }
 
     private func makeSlots() {
-        let hour: TimeInterval = 3_600
+        var hour: TimeInterval = 3_600
+        #if DEBUG
+        // Tests: ads that run out after this many seconds, to see what happens "an hour later".
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-reviewadlife"), index + 1 < arguments.count {
+            hour = Double(arguments[index + 1]) ?? hour
+        }
+        #endif
         if let id = config.interstitialUnitID {
             interstitials = AdSlot<InterstitialAd>(
                 lifetime: hour,
@@ -154,7 +165,7 @@ final class AdMobAdsManager: AdsManaging {
         ad.paidEventHandler = { [weak self] value in
             self?.logPaid(.interstitial, amount: value.value, currency: value.currencyCode)
         }
-        let shown = await present(ad) { relay in
+        let shown = await present(ad, .interstitial) { relay in
             ad.fullScreenContentDelegate = relay
             ad.present(from: TopViewController.find())
         }
@@ -171,7 +182,7 @@ final class AdMobAdsManager: AdsManaging {
         ad.paidEventHandler = { [weak self] value in
             self?.logPaid(.appOpen, amount: value.value, currency: value.currencyCode)
         }
-        let shown = await present(ad) { relay in
+        let shown = await present(ad, .appOpen) { relay in
             ad.fullScreenContentDelegate = relay
             ad.present(from: TopViewController.find())
         }
@@ -189,7 +200,7 @@ final class AdMobAdsManager: AdsManaging {
             self?.logPaid(.rewarded, amount: value.value, currency: value.currencyCode)
         }
         let flag = RewardFlag()
-        let shown = await present(ad) { relay in
+        let shown = await present(ad, .rewarded) { relay in
             ad.fullScreenContentDelegate = relay
             ad.present(from: TopViewController.find(), userDidEarnRewardHandler: {
                 flag.earned = true
@@ -201,7 +212,7 @@ final class AdMobAdsManager: AdsManaging {
     }
 
     /// Shows an ad and waits until it is closed. Always resumes exactly once, also when the SDK fails or stays silent.
-    private func present(_ ad: AnyObject, show: (FullScreenRelay) -> Void) async -> Bool {
+    private func present(_ ad: AnyObject, _ kind: FullScreenAdKind, show: (FullScreenRelay) -> Void) async -> Bool {
         let relay = FullScreenRelay()
         relay.onAppear = { [weak self, weak relay] in
             guard let self = self, let relay = relay else { return }
@@ -209,8 +220,10 @@ final class AdMobAdsManager: AdsManaging {
                 self.didAppear = true
             } else if self.lateRelay === relay {
                 // R01-08: the game went on without it. Stop board and sound while it covers the screen.
+                self.isLateAdUp = true
                 self.isShowingFullScreenAd = true
                 self.onFullScreenChange?(true)
+                self.onLateAd?(kind)
             }
         }
         relay.onFinish = { [weak self, weak relay] shown in
@@ -220,6 +233,9 @@ final class AdMobAdsManager: AdsManaging {
             } else if self.lateRelay === relay {
                 self.lateAd = nil
                 self.lateRelay = nil
+                // It never came up: whatever is on the screen now is not this ad.
+                guard self.isLateAdUp else { return }
+                self.isLateAdUp = false
                 self.isShowingFullScreenAd = false
                 self.onFullScreenChange?(false)
             }
@@ -295,8 +311,14 @@ final class AdMobAdsManager: AdsManaging {
     /// Set the refresh time (60 seconds is a good start) in the AdMob website, not here.
     private func banner(width: CGFloat, unitID: String) -> BannerView {
         if let existing = bannerView, abs(bannerWidth - width) < 1 {
+            // No network at the first try: nothing else asks again.
+            if bannerFailed {
+                bannerFailed = false
+                existing.load(Request())
+            }
             return existing
         }
+        bannerFailed = false
         let view = BannerView(adSize: bannerSize(width: width))
         view.adUnitID = unitID
         view.rootViewController = TopViewController.find()

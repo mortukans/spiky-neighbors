@@ -19,6 +19,10 @@ final class AdDirector: ObservableObject {
         didSet { AdDirector.storeHistory(history, defaults: defaults) }
     }
     private var backgroundedAt: Date?
+    #if DEBUG
+    /// Tests: this much is added to every absence, so the ad after two hours can be seen without waiting for it.
+    var reviewExtraAway: TimeInterval = 0
+    #endif
     private let defaults: UserDefaults
     private var watchers: Set<AnyCancellable> = []
     private static let historyKey = "ad_history"
@@ -39,10 +43,20 @@ final class AdDirector: ObservableObject {
         self.defaults = defaults
         history = AdDirector.loadHistory(defaults: defaults)
         ads.onReadinessChange = { [weak self] in self?.updateReadiness() }
+        ads.onLateAd = { [weak self] kind in self?.noteLateAd(kind) }
         // A purchase changes what BannerSlot shows: the banner goes at once, the space stays until the level ends.
         store.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &watchers)
+    }
+
+    private func noteLateAd(_ kind: FullScreenAdKind) {
+        let time = Date().timeIntervalSince1970
+        switch kind {
+        case .interstitial: history.recordInterstitial(at: time)
+        case .rewarded: history.recordRewarded(at: time)
+        case .appOpen: history.recordAppOpen(at: time)
+        }
     }
 
     private func updateReadiness() {
@@ -175,10 +189,14 @@ final class AdDirector: ObservableObject {
         backgroundedAt = nil
         guard isAllowed, !ads.isShowingFullScreenAd else { return }
         let now = Date()
+        var away = now.timeIntervalSince(leftAt)
+        #if DEBUG
+        away += reviewExtraAway
+        #endif
         let context = makeContext(currentLevel: nil)
         history.clampFutureTimes(now: context.now)
         let decision = AdPacer.appOpen(
-            awaySeconds: now.timeIntervalSince(leftAt),
+            awaySeconds: away,
             dayNumber: DayClock.dayNumber(of: now, installedAt: save.data.installedAt),
             context: context,
             history: history,

@@ -16,6 +16,8 @@ protocol AdsManaging: AnyObject {
     /// True just before a full-screen ad appears, false after it is gone. Pause the scene and the audio here.
     var onFullScreenChange: ((Bool) -> Void)? { get set }
     var onReadinessChange: (() -> Void)? { get set }
+    /// An ad came up after the game had already gone on without it. It counts for the pauses between ads.
+    var onLateAd: ((FullScreenAdKind) -> Void)? { get set }
 
     /// Starts the SDK and loads the first ads. Only call it through ConsentManager.
     func start()
