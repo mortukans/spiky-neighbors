@@ -1,5 +1,6 @@
 #if DEBUG
 import Combine
+import os
 import QuartzCore
 import UIKit
 
@@ -13,6 +14,8 @@ import UIKit
 ///     -reviewadlife <s>  loaded ads run out after this many seconds
 ///     -reviewnopebbles   Auto pebbles off
 ///     -reviewfavourite <id>  this neighbor was invited to the front page
+///     -reviewnodrawables     for 60 s after the win panel opens the graphics chip gives the board no picture (B-021)
+///     -consentFormLost, -trackingSilent, -adVanishes   a window that never opens and never answers
 ///     -showtouches       a white dot under every touch, for the recordings
 ///     -reviewprobe       Documents/review-perf.csv: seconds since launch, frames per second, memory, open screen
 ///     -preview -reviewset main|levels|states|key|bigtext   see ReviewTour
@@ -47,6 +50,7 @@ enum ReviewHelper {
             app.updateProgress { $0.favourite = neighbor }
         }
         if arguments.contains("-reviewnopebbles") { app.updateProgress { $0.autoPebbles = false } }
+        if arguments.contains("-reviewnodrawables") { ReviewDrawables.turnOn(app) }
         if arguments.contains("-showtouches") { ReviewTouches.turnOn() }
         if arguments.contains("-reviewprobe") {
             let made = ReviewProbe(app)
@@ -153,6 +157,35 @@ final class ReviewProbe: NSObject {
             }
         }
         return result == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
+    }
+}
+
+/// B-021 again: the log of 23 December has 50 lines "SKView: no drawables available" 5.1 s apart, and nothing else
+/// from the main thread. Here every wait for a picture takes as long and brings nothing, too.
+enum ReviewDrawables {
+    fileprivate static var stuckUntil: CFTimeInterval = 0
+    private static var watcher: AnyCancellable?
+
+    @MainActor
+    static func turnOn(_ app: AppModel) {
+        guard watcher == nil,
+              let old = class_getInstanceMethod(CAMetalLayer.self, #selector(CAMetalLayer.nextDrawable)),
+              let new = class_getInstanceMethod(CAMetalLayer.self, #selector(CAMetalLayer.reviewNextDrawable)) else { return }
+        method_exchangeImplementations(old, new)
+        watcher = app.$overlay.sink { overlay in
+            if case .win? = overlay, stuckUntil == 0 { stuckUntil = CACurrentMediaTime() + 60 }
+        }
+    }
+}
+
+extension CAMetalLayer {
+    @objc fileprivate func reviewNextDrawable() -> CAMetalDrawable? {
+        if CACurrentMediaTime() < ReviewDrawables.stuckUntil {
+            Logger(subsystem: "lv.spikyneighbors.app", category: "review").info("no picture for the board")
+            Thread.sleep(forTimeInterval: 5.1)
+            return nil
+        }
+        return reviewNextDrawable()
     }
 }
 

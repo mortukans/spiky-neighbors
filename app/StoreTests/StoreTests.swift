@@ -150,6 +150,36 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(fresh.services.store.hasRemoveAds)
     }
 
+    /// The ad's reward is on disk while the ad is still open: the player may close the app on its last page.
+    func testRewardIsSavedBeforeTheAdCloses() async throws {
+        let ads = try XCTUnwrap(app.services.director.ads as? MockAdsManager)
+        let before = economy.coins
+        let once = await app.watchReward(.doubleCoins(60))
+        XCTAssertTrue(once.isEarned)
+        XCTAssertEqual(economy.coins, before + 60, "paid once")
+        ads.staysOpen = true
+        Task { _ = await app.watchReward(.doubleCoins(60)) }
+        await until(5) { self.economy.coins == before + 120 }
+        XCTAssertEqual(economy.coins, before + 120)
+    }
+
+    /// iOS never answers: the shop is free again, and the next purchase works.
+    func testPurchaseWithoutAnswer() async throws {
+        store.answerLimit = 2
+        store.isSilent = true
+        let line = await app.buy(.coinsSmall)
+        XCTAssertEqual(line, app.text("money.buy.pending"))
+        XCTAssertFalse(store.isPurchasing)
+        let restored = await app.restorePurchases()
+        XCTAssertEqual(restored, app.text("money.offline"))
+        store.isSilent = false
+        store.answerLimit = 60
+        let before = economy.coins
+        let next = await app.buy(.coinsSmall)
+        XCTAssertNil(next)
+        XCTAssertEqual(economy.coins, before + 600)
+    }
+
     /// A refund takes the purchase back and the ads return.
     func testRefund() async throws {
         _ = await app.buy(.removeAds)

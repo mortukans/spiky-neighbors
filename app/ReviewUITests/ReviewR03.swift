@@ -77,6 +77,88 @@ final class ReviewR03: ReviewCase {
         }
     }
 
+    /// B-021 with its cause made by hand: no picture for the board while the win panel is open.
+    func testS1NoPicturesUnderTheWinPanel() {
+        host.run("reinstall")
+        home(["-reviewstart", "1", "-reviewnodrawables"])
+        guard let last = dailyButOne() else { return host.note("PROBLEM no daily garden") }
+        doubleTouch(last)
+        guard waitFor("Done", 60) else { return check("B-021", false, "no win panel") }
+        pause(12)
+        let start = Date()
+        tap("Done", then: 0)
+        _ = waitFor("Done for today", 60)
+        let seconds = Date().timeIntervalSince(start)
+        host.run("pull", "b021-no-pictures.csv")
+        check("B-021", seconds < 5, "the win panel answers after \(Int(seconds)) s while the board gets no pictures")
+    }
+
+    /// Windows that never open and never call back: Google's form, Apple's question, an ad.
+    func testS2WindowsThatNeverAnswer() {
+        for mode in ["-consentFormLost", "-trackingSilent"] {
+            host.run("reinstall")
+            home(["-reviewstart", "3", mode])
+            tap("Play", then: 1.5)
+            solve(3, every: 0.9)
+            guard waitForWin(mode) else { return check("B-021", false, "\(mode): no win panel") }
+            check("B-021", leaveWin("Next", 45), "\(mode): level 4 opens after Next")
+        }
+        host.run("reinstall")
+        home(["-reviewstart", "3", "-adVanishes"])
+        tap("Play", then: 1.5)
+        solve(3, every: 0.9)
+        guard waitForWin("-adVanishes") else { return }
+        tap("Double Coins", then: 0.3)
+        let end = Date().addingTimeInterval(60)
+        while Date() < end, !has("closed early", 0.5) { _ = answerAlert() }
+        check("B-021", has("closed early", 1), "-adVanishes: the win panel is back and says so")
+        check("B-021", leaveWin("Next", 30), "-adVanishes: and Next works")
+    }
+
+    /// The board stands still under a panel and is drawn again after it, also when the app was left in between.
+    func testS3BoardIsDrawnAfterPause() {
+        launchHome(at: 12)
+        tap("Play", then: 2)
+        let info = Self.level(12)
+        let places = spots(info.n)
+        guard !places.isEmpty else { return check("B-021", false, "no board") }
+        let cells = info.q.filter { !info.s.contains($0) }
+        for (round, cell) in cells.prefix(3).enumerated() {
+            if round < 2 { tap("Pause", then: 3) }
+            if round > 0 {
+                XCUIDevice.shared.press(.home)
+                pause(3)
+                app.activate()
+                pause(3)
+                host.picture("S3-back-\(round)")
+            }
+            tap("Keep playing", then: 1.5)
+            let before = XCUIScreen.main.screenshot().image
+            doubleTouch(places[cell])
+            pause(2)
+            let change = difference(before, XCUIScreen.main.screenshot().image, at: places[cell])
+            host.picture("S3-hedgehog-\(round)")
+            check("B-021", change > 12, "round \(round): the new hedgehog can be seen, difference \(Int(change))")
+        }
+    }
+
+    /// Mean difference of the colours in a square of 24 points, 0 to 255.
+    private func difference(_ one: UIImage, _ two: UIImage, at place: CGPoint) -> Double {
+        func colors(_ image: UIImage) -> [UInt8] {
+            var data = [UInt8](repeating: 0, count: 12 * 12 * 4)
+            let scale = CGFloat(image.cgImage?.width ?? 0) / max(1, image.size.width)
+            let square = CGRect(x: (place.x - 12) * scale, y: (place.y - 12) * scale, width: 24 * scale, height: 24 * scale)
+            guard let part = image.cgImage?.cropping(to: square), let context = CGContext(
+                data: &data, width: 12, height: 12, bitsPerComponent: 8, bytesPerRow: 48,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return data }
+            context.draw(part, in: CGRect(x: 0, y: 0, width: 12, height: 12))
+            return data
+        }
+        let all = zip(colors(one), colors(two)).map { abs(Double($0) - Double($1)) }
+        return all.reduce(0, +) / Double(max(1, all.count))
+    }
+
     // MARK: Consent on a bad connection
 
     func testC1ConsentFormNeverArrives() {

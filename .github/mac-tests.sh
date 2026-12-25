@@ -213,6 +213,11 @@ case "$PART" in
   final2) store; play ReviewR03 testA1AdWhenComingBack; unit ;;
   r3b) play ReviewR03 testB1SniffUnderPause testC1ConsentFormNeverArrives testA3AdsThatRanOut testA1AdWhenComingBack
     play ReviewVideos test07AllMenus ;;
+  second) # the second look of 25 December: windows without an answer, no pictures, and the ad rounds again
+    store
+    play ReviewR03 testS1NoPicturesUnderTheWinPanel testS2WindowsThatNeverAnswer testS3BoardIsDrawnAfterPause testB1SniffUnderPause testC1ConsentFormNeverArrives testA1AdWhenComingBack testH3FirstAdsAfterTheDailyGarden
+    play ReviewVideos test02AdsLevels4To8 test05FailAndRevive test08Stress
+    unit; release || BAD=$((BAD + 1)) ;;
   r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;
