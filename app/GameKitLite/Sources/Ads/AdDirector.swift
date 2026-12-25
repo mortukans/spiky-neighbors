@@ -24,6 +24,7 @@ final class AdDirector: ObservableObject {
     var reviewExtraAway: TimeInterval = 0
     #endif
     private let defaults: UserDefaults
+    private let clock: @MainActor () -> Date
     private var watchers: Set<AnyCancellable> = []
     private static let historyKey = "ad_history"
 
@@ -33,7 +34,8 @@ final class AdDirector: ObservableObject {
         config: RemoteConfig,
         save: SaveStore,
         analytics: AnalyticsLogging,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        clock: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.ads = ads
         self.store = store
@@ -41,7 +43,8 @@ final class AdDirector: ObservableObject {
         self.save = save
         self.analytics = analytics
         self.defaults = defaults
-        history = AdDirector.loadHistory(defaults: defaults)
+        self.clock = clock
+        history = AdDirector.loadHistory(defaults: defaults, now: clock())
         ads.onReadinessChange = { [weak self] in self?.updateReadiness() }
         ads.onLateAd = { [weak self] kind in self?.noteLateAd(kind) }
         // A purchase changes what BannerSlot shows: the banner goes at once, the space stays until the level ends.
@@ -63,11 +66,11 @@ final class AdDirector: ObservableObject {
         isRewardedReady = ads.isReady(.rewarded)
     }
 
-    private static func loadHistory(defaults: UserDefaults) -> AdHistory {
+    private static func loadHistory(defaults: UserDefaults, now: Date) -> AdHistory {
         guard let data = defaults.data(forKey: historyKey),
               var stored = try? JSONDecoder().decode(AdHistory.self, from: data) else { return AdHistory() }
         // A new launch is not play: the "no two in a row" rule is reset by the first move, as before.
-        stored.clampFutureTimes(now: Date().timeIntervalSince1970)
+        stored.clampFutureTimes(now: now.timeIntervalSince1970)
         return stored
     }
 
@@ -115,11 +118,24 @@ final class AdDirector: ObservableObject {
     private func makeContext(currentLevel: Int?) -> AdContext {
         return AdContext(
             progressLevel: progressLevel(currentLevel: currentLevel),
-            now: Date().timeIntervalSince1970,
+            now: clock().timeIntervalSince1970,
             isPass: store.isPass,
-            hasRemoveAds: store.hasRemoveAds
+            hasRemoveAds: store.hasRemoveAds,
+            levelsSinceAd: history.levelsWon ?? 0
         )
     }
+
+    /// Call for every board won. `levelEnded(.levelWon)` does it itself; a Quick Game garden has no ad and calls this.
+    func noteLevelWon() {
+        history.recordLevelWon()
+    }
+
+    #if DEBUG
+    /// Tests: as if this many boards were won since the last interstitial.
+    func setLevelsWon(_ count: Int) {
+        history.levelsWon = count
+    }
+    #endif
 
     /// Call when a level starts and on every move.
     func notePlay() {
@@ -135,6 +151,7 @@ final class AdDirector: ObservableObject {
     /// Returns true if an ad was really shown.
     @discardableResult
     func levelEnded(_ trigger: AdTrigger, level: Int?) async -> Bool {
+        if trigger == .levelWon { noteLevelWon() }
         let context = makeContext(currentLevel: level)
         history.clampFutureTimes(now: context.now)
         let decision = AdPacer.interstitial(
@@ -146,7 +163,7 @@ final class AdDirector: ObservableObject {
         case .show:
             let shown = await ads.showInterstitial()
             if shown {
-                history.recordInterstitial(at: Date().timeIntervalSince1970)
+                history.recordInterstitial(at: clock().timeIntervalSince1970)
                 analytics.log(.adShown(kind: FullScreenAdKind.interstitial.rawValue, placement: trigger.rawValue))
             } else {
                 analytics.log(.adNotReady(kind: FullScreenAdKind.interstitial.rawValue))

@@ -14,11 +14,13 @@ final class AdsLogTests: XCTestCase {
             for (index, level) in (Array(1...20) + [2]).enumerated() {
                 let banner = AdPacer.banner(context: AdContext(progressLevel: max(level, highest), now: clock), rules: rules)
                 history.recordPlay()
+                history.recordLevelWon()
                 clock += seconds
                 let progress = max(level, highest)
                 highest = progress
                 let decision = AdPacer.interstitial(
-                    trigger: .levelWon, context: AdContext(progressLevel: progress, now: clock), history: history, rules: rules)
+                    trigger: .levelWon, context: AdContext(
+                        progressLevel: progress, now: clock, levelsSinceAd: history.levelsWon ?? 0), history: history, rules: rules)
                 let time = String(format: "%2d:%02d", Int(clock) / 60, Int(clock) % 60)
                 let bannerText: String
                 if case .skip(let reason) = banner { bannerText = "no (\(reason.rawValue))" } else { bannerText = "yes" }

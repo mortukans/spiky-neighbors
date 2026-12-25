@@ -9,6 +9,12 @@ struct AdRules: Codable, Equatable {
     var appOpenEnabled: Bool = true
     var rewardedEnabled: Bool = true
 
+    /// Owner, 26 December 2026: one interstitial for every 5 levels won, from level 51 one for every 3.
+    var levelsBetweenAds: Int = 5
+    var lateFromLevel: Int = 51
+    var levelsBetweenAdsLate: Int = 3
+    /// May a lost level end with an interstitial? Off: only won levels do.
+    var interstitialAfterFail: Bool = false
     /// First level whose end may show an interstitial. Also the start for app-open ads.
     var firstAdLevel: Int = 4
     /// Seconds since the last full-screen ad, from `firstAdLevel`.
@@ -35,6 +41,8 @@ struct AdRules: Codable, Equatable {
     /// Guards against a typing mistake in the hosted file. A bad file can make ads rarer, not abusive.
     func sanitised() -> AdRules {
         var copy = self
+        copy.levelsBetweenAds = max(1, copy.levelsBetweenAds)
+        copy.levelsBetweenAdsLate = max(1, copy.levelsBetweenAdsLate)
         copy.firstAdLevel = max(2, copy.firstAdLevel)
         copy.minGapSeconds = max(30, copy.minGapSeconds)
         copy.denseFromLevel = max(copy.firstAdLevel, copy.denseFromLevel)

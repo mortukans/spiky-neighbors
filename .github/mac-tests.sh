@@ -218,6 +218,7 @@ case "$PART" in
     play ReviewR03 testS1NoPicturesUnderTheWinPanel testS2WindowsThatNeverAnswer testS3BoardIsDrawnAfterPause testB1SniffUnderPause testC1ConsentFormNeverArrives testA1AdWhenComingBack testH3FirstAdsAfterTheDailyGarden
     play ReviewVideos test02AdsLevels4To8 test05FailAndRevive test08Stress
     unit; release || BAD=$((BAD + 1)) ;;
+  ads) store; play ReviewBugs testR15EveryFifthLevel; unit ;;
   r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;

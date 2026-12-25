@@ -49,9 +49,32 @@ final class AdPacerTests: XCTestCase {
         XCTAssertEqual(decide(.levelWon, level: 15, history: interstitialSeen(40)), .show)
     }
 
-    func testFailShowsAnAdOnlyWithoutRevive() {
-        XCTAssertEqual(decide(.levelFailed, level: 10), .show)
+    func testAFailShowsNoAd() {
+        XCTAssertEqual(decide(.levelFailed, level: 10), .skip(.levelLost))
+        var changed = AdRules()
+        changed.interstitialAfterFail = true
+        XCTAssertEqual(decide(.levelFailed, level: 10, rules: changed), .show)
         XCTAssertEqual(decide(.levelRevived, level: 10), .skip(.levelContinues))
+    }
+
+    func testFiveLevelsBetweenAdsAndThreeAfterLevel50() {
+        func answer(_ level: Int, won: Int) -> AdDecision {
+            var facts = context(level)
+            facts.levelsSinceAd = won
+            return AdPacer.interstitial(trigger: .levelWon, context: facts, history: AdHistory(), rules: rules)
+        }
+        XCTAssertEqual(answer(9, won: 4), .skip(.fewLevelsSinceAd))
+        XCTAssertEqual(answer(10, won: 5), .show)
+        XCTAssertEqual(answer(50, won: 4), .skip(.fewLevelsSinceAd))
+        XCTAssertEqual(answer(51, won: 2), .skip(.fewLevelsSinceAd))
+        XCTAssertEqual(answer(51, won: 3), .show)
+    }
+
+    func testHistoryOfAnOlderBuildCanBeRead() throws {
+        let old = Data(#"{"lastInterstitialAt": 5, "playedSinceLastFullScreenAd": true}"#.utf8)
+        let history = try JSONDecoder().decode(AdHistory.self, from: old)
+        XCTAssertEqual(history.lastInterstitialAt, 5)
+        XCTAssertNil(history.levelsWon)
     }
 
     func testNeverMidLevelOrOnLaunch() {

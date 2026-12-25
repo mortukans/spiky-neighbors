@@ -11,6 +11,7 @@ import UIKit
 ///     -reviewstreak <n>  Daily Garden done on the n days before today
 ///     -reviewday <n>     today is day n since the first start
 ///     -reviewaway <s>    every absence counts as this many seconds longer
+///     -reviewlevelswon <n>   levels won since the last video ad. With -reviewstart it is 4, so the next win is due
 ///     -reviewadlife <s>  loaded ads run out after this many seconds
 ///     -reviewnopebbles   Auto pebbles off
 ///     -reviewfavourite <id>  this neighbor was invited to the front page
@@ -33,6 +34,10 @@ enum ReviewHelper {
         let arguments = ProcessInfo.processInfo.arguments
         if let text = value("-reviewstart"), let level = Int(text) {
             fill(app, nextLevel: level, coins: value("-reviewcoins").flatMap { Int($0) } ?? 1_240)
+            app.services.director.setLevelsWon(4)
+        }
+        if let text = value("-reviewlevelswon"), let count = Int(text) {
+            app.services.director.setLevelsWon(count)
         }
         if let text = value("-reviewstreak"), let days = Int(text), days > 0 {
             app.services.save.update { $0.dailyDoneKeys = []; $0.dailyStreak = 0 }

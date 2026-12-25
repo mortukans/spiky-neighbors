@@ -320,4 +320,30 @@ extension ReviewBugs {
         pause(4)
         host.stop()
     }
+
+    /// The owner's rule of 26 December: a video ad after every fifth level won, none after a lost one.
+    func testR15EveryFifthLevel() {
+        launch(["-reviewstart", "4", "-reviewlevelswon", "3"])
+        _ = waitFor("Quick Game", 40)
+        pause(1)
+        host.record("ads-every-fifth-level")
+        tap("Play", then: 1.5)
+        for level in 4...6 {
+            guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return host.note("PROBLEM level \(level) did not open") }
+            pause(1)
+            solve(level, every: 2)
+            guard waitForWin("level \(level)") else { return }
+            host.note("RESULT win \(level): ad \(lastSawAd ? "SHOWN" : "not shown")")
+            leaveWin()
+        }
+        guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return host.note("PROBLEM level 7 did not open") }
+        pause(1)
+        for _ in 0..<3 { wrong(Self.level(7).q) }
+        guard waitFor("Try again", 20) else { return }
+        pause(1)
+        tap("Try again", then: 0.3)
+        _ = waitThroughAds(["Pause"], 40, adName: "level 7 lost")
+        host.note("RESULT level 7 lost, Try again: ad \(lastSawAd ? "SHOWN" : "not shown")")
+        host.stop()
+    }
 }

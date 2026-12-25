@@ -392,7 +392,10 @@ final class AppModel: ObservableObject {
     /// After the 2.3 s celebration: the interstitial, if the rules allow it. The win is already paid (`recordWin`).
     /// Returns true when an ad was seen. Quick Game gardens never show one.
     func showAdAfterWin(_ target: PlayTarget) async -> Bool {
-        if case .quick = target { return false }
+        if case .quick = target {
+            services.director.noteLevelWon()
+            return false
+        }
         return await services.director.levelEnded(.levelWon, level: journeyLevel(target))
     }
 

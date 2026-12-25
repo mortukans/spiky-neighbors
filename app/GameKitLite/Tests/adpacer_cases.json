@@ -42,9 +42,9 @@
    "now": 1000000
   },
   {
-   "rule": "Also after a fail that was not revived",
+   "rule": "Not after a fail",
    "kind": "interstitial",
-   "expect": "show",
+   "expect": "levelLost",
    "trigger": "levelFailed",
    "level": 4,
    "now": 1000000

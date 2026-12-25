@@ -95,8 +95,8 @@ final class MoneyTests: XCTestCase {
     }
 
     func testA07FailLevel20TryAgain() {
-        XCTAssertEqual(interstitial(.levelFailed, level: 20, history: lastAd(90)), .show)
-        XCTAssertEqual(interstitial(.levelFailed, level: 20, history: lastAd(20)), .skip(.tooSoon))
+        // Owner, 26 December 2026: no ad after a lost level.
+        XCTAssertEqual(interstitial(.levelFailed, level: 20, history: lastAd(90)), .skip(.levelLost))
     }
 
     func testA08ExtraHeartThenWin50SecondsLater() {

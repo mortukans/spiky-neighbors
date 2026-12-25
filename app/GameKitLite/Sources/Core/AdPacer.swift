@@ -20,6 +20,9 @@ enum AdSkipReason: String, Codable, CaseIterable {
     case removeAds
     case disabledRemotely
     case goodwillLevels
+    /// Fewer levels won since the last interstitial than `levelsBetweenAds`.
+    case fewLevelsSinceAd
+    case levelLost
     case twoInARow
     case afterRewarded
     case tooSoon
@@ -46,6 +49,8 @@ struct AdContext: Equatable {
     var now: TimeInterval
     var isPass: Bool = false
     var hasRemoveAds: Bool = false
+    /// Levels won since the last interstitial, this one included.
+    var levelsSinceAd: Int = .max
 }
 
 /// When full-screen ads were last seen. Record an ad when it is dismissed.
@@ -55,6 +60,8 @@ struct AdHistory: Codable, Equatable {
     var lastRewardedAt: TimeInterval?
     /// False from the end of any full-screen ad until the player plays again.
     var playedSinceLastFullScreenAd: Bool = true
+    /// Boards won since the last interstitial, in every mode. Optional, so a history of an older build can be read.
+    var levelsWon: Int?
 
     var lastFullScreenAt: TimeInterval? {
         let times: [TimeInterval] = [lastInterstitialAt, lastAppOpenAt, lastRewardedAt].compactMap { $0 }
@@ -64,6 +71,11 @@ struct AdHistory: Codable, Equatable {
     mutating func recordInterstitial(at time: TimeInterval) {
         lastInterstitialAt = time
         playedSinceLastFullScreenAd = false
+        levelsWon = 0
+    }
+
+    mutating func recordLevelWon() {
+        levelsWon = (levelsWon ?? 0) + 1
     }
 
     mutating func recordAppOpen(at time: TimeInterval) {
@@ -113,10 +125,20 @@ enum AdPacer {
         if let reason = commonBlock(context: context, enabled: rules.interstitialsEnabled, rules: rules) {
             return .skip(reason)
         }
+        if trigger == .levelFailed, !rules.interstitialAfterFail {
+            return .skip(.levelLost)
+        }
+        if context.levelsSinceAd < levelsNeeded(progressLevel: context.progressLevel, rules: rules) {
+            return .skip(.fewLevelsSinceAd)
+        }
         if let reason = spacingBlock(context: context, history: history, rules: rules) {
             return .skip(reason)
         }
         return .show
+    }
+
+    static func levelsNeeded(progressLevel: Int, rules: AdRules) -> Int {
+        return progressLevel >= rules.lateFromLevel ? rules.levelsBetweenAdsLate : rules.levelsBetweenAds
     }
 
     // MARK: App open
