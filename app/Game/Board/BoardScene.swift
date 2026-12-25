@@ -58,9 +58,12 @@ final class BoardScene: SKScene {
         didSet {
             guard oldValue != holdsStill, !holdsStill else { return }
             isPaused = false
+            draw()
             skView?.preferredFramesPerSecond = 60
         }
     }
+    /// Until then a board that holds still is drawn all the same.
+    private var drawUntil: TimeInterval = 0
     /// Setting "Less motion" or the system's Reduce Motion: no sway, breathing, shake or win hop. Fades stay.
     var isCalm = false
     /// Setting "Stronger bed lines".
@@ -97,6 +100,9 @@ final class BoardScene: SKScene {
             addChild(board)
         }
         model.onEvents = { [weak self] events in self?.show(events) }
+        NotificationCenter.default.removeObserver(self)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appIsBack), name: UIApplication.didBecomeActiveNotification, object: nil)
         rebuild()
     }
 
@@ -110,6 +116,7 @@ final class BoardScene: SKScene {
         guard size.width > 50, size.height > 56 else { return }
         let animated = !hasOpened && !isCalm
         hasOpened = true
+        draw()
         geometry = BoardGeometry(side: min(size.width, size.height - 6), n: model.level.n)
         board.removeAllChildren()
         plantNodes.removeAll()
@@ -1028,13 +1035,30 @@ final class BoardScene: SKScene {
         movingUntil = max(movingUntil, clock + seconds)
     }
 
+    /// Drawing goes on, at least for half a second.
+    private func draw() {
+        drawUntil = CACurrentMediaTime() + 0.5
+        skView?.isPaused = false
+    }
+
+    /// iOS may have thrown the picture away in the meantime, and it changes `SKView.isPaused` on its own.
+    @objc private func appIsBack() {
+        draw()
+    }
+
     override func update(_ currentTime: TimeInterval) {
         clock = currentTime
         guard let view = skView else { return }
         if holdsStill, model.isSniffing || currentTime >= movingUntil {
-            if !isPaused { isPaused = true }
-            // Almost no drawing behind an ad or the win panel.
             if view.preferredFramesPerSecond != 10 { view.preferredFramesPerSecond = 10 }
+            if !isPaused {
+                isPaused = true
+            } else if CACurrentMediaTime() > drawUntil, UIApplication.shared.applicationState == .active {
+                // No drawing at all behind a panel or an ad. Every picture waits for the graphics chip, on the main
+                // thread: when the chip was busy with the first ad, 50 pictures nobody could see held up the win panel
+                // for four minutes (B-021).
+                view.isPaused = true
+            }
             return
         }
         let fastest = view.window?.screen.maximumFramesPerSecond ?? 60
