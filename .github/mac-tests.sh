@@ -164,7 +164,7 @@ hang() {
       file="$OUT/logs/samples/hang-$which-$k.txt"
       sample "$p" 1 -file "$file" > /dev/null 2>&1
       xcrun simctl io "$U" screenshot --type=png "$OUT/screens/hang-$which-$k.png" > /dev/null 2>&1
-      d=$(sed -n '/com.apple.main-thread/,/^    [0-9]* Thread/p' "$file" | grep -c -iE 'UNUserNotification|removePending')
+      d=$(awk '/^Call graph/{on=1;next} on&&/^    [0-9]+ Thread_/{n++} n>1{exit} on' "$file" | grep -c -iE 'UNUserNotification|removePending')
       echo "RESULT hang $which $k: main thread in the notification service: $d" | tee -a "$OUT/logs/hang.txt"
       [ $which = new ] && [ "$d" != 0 ] && BAD=$((BAD + 1))
     done
@@ -201,6 +201,8 @@ case "$PART" in
   r3all) hang; store
     play ReviewR03 testC1ConsentFormNeverArrives testA1AdWhenComingBack testA2Rating testA3AdsThatRanOut testB1SniffUnderPause testB2Fog testB3LastHeartThenWin testB4OneGarden
     release || BAD=$((BAD + 1)) ;;
+  r3b) play ReviewR03 testB1SniffUnderPause testC1ConsentFormNeverArrives testA3AdsThatRanOut testA1AdWhenComingBack
+    play ReviewVideos test07AllMenus ;;
   r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;

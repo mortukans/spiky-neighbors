@@ -4,7 +4,8 @@ import XCTest
 final class ReviewR03: ReviewCase {
 
     private var coinsPill: XCUIElement {
-        return app.buttons.matching(NSPredicate(format: "label ENDSWITH ' Coins'")).firstMatch
+        // A button on Home and on the board, only a number in the Shop.
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "[0-9][^A-Za-z]* Coins")).firstMatch
     }
 
     private func coins() -> Int {
@@ -47,7 +48,7 @@ final class ReviewR03: ReviewCase {
     /// Seconds until the button is there, at most `limit`.
     private func seconds(until label: String, limit: Double) -> Double {
         let start = Date()
-        _ = waitFor(label, limit)
+        _ = label.hasPrefix("Row ") ? waitForText(label, limit) : waitFor(label, limit)
         return Date().timeIntervalSince(start)
     }
 
@@ -86,13 +87,13 @@ final class ReviewR03: ReviewCase {
             solve(3, every: 0.9)
             guard waitForWin(mode) else { return check("R03-02", false, "\(mode): no win panel") }
             tap("Next", then: 0)
-            let first = seconds(until: "Pause", limit: 60)
+            let first = seconds(until: "Row 1, column 1,", limit: 60)
             check("R03-02", first < 12, "\(mode): level 4 opens \(Int(first)) s after Next")
             pause(1)
             solve(4, every: 0.9)
             guard waitForWin(mode) else { return }
             tap("Next", then: 0)
-            let second = seconds(until: "Pause", limit: 60)
+            let second = seconds(until: "Row 1, column 1,", limit: 60)
             check("R03-02", second < 5, "\(mode): the next time without waiting, \(Int(second)) s")
         }
     }
@@ -102,14 +103,14 @@ final class ReviewR03: ReviewCase {
     /// B-007, R01-21: back after two hours on day 2.
     func testA1AdWhenComingBack() {
         host.run("reinstall")
-        home(["-reviewstart", "12", "-reviewday", "2", "-reviewaway", "7300"])
+        home(["-reviewstart", "5", "-reviewday", "2", "-reviewaway", "7300"])
         tap("Play", then: 1.5)
-        solve(12, every: 0.9)
+        solve(5, every: 0.9)
         guard waitForWin("A1") else { return }
         leaveWin()
         pause(20)
         func toHome() {
-            if button("Pause").exists { touch(spots(Self.level(13).n)[0]); pause(0.5); tap("Pause") }
+            if button("Pause").exists { touch(spots(Self.level(6).n)[0]); pause(0.5); tap("Pause") }
             tap("Home", then: 1.5)
         }
         func leaveAndReturn() {
