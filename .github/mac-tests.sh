@@ -31,20 +31,21 @@ RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for 
 
 say "project"; xcodegen generate || exit 1
 BUILD=(-project SpikyNeighbors.xcodeproj -configuration Debug -derivedDataPath "$DERIVED_DATA" -clonedSourcePackagesDirPath "$PACKAGES_DIR" CODE_SIGNING_ALLOWED=NO)
-if [ "$PART" = release ]; then
+release() {
   # What the owner gets: the Release build starts, plays, and ignores the test switches (R01-20).
   xcodebuild build -project SpikyNeighbors.xcodeproj -configuration Release -derivedDataPath "$DERIVED_DATA" -clonedSourcePackagesDirPath "$PACKAGES_DIR" \
     CODE_SIGNING_ALLOWED=NO ALLOW_TEST_ADS=YES -scheme SpikyNeighbors -destination "generic/platform=iOS Simulator" 2>&1 | tail -40 | tee "$OUT/logs/release-build.txt"
-  [ "${PIPESTATUS[0]}" = 0 ] || exit 1
-  id=$(xcrun simctl create "SN-release-$$" com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$RUNTIME") || exit 1
+  [ "${PIPESTATUS[0]}" = 0 ] || return 1
+  local id P s
+  id=$(xcrun simctl create "SN-release-$$" com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$RUNTIME") || return 1
   SIMS+=("$id"); mkdir -p "$OUT/screens"
   xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
   xcrun simctl install "$id" "$DERIVED_DATA/Build/Products/Release-iphonesimulator/SpikyNeighbors.app"
   P=$(xcrun simctl launch "$id" $ID -preview -play 5 -reviewstart 40 | awk '{print $2}')
   for s in 3 6 20; do sleep $((s == 20 ? 14 : 3)); xcrun simctl io "$id" screenshot --type=png "$OUT/screens/release-${s}s.png" > /dev/null 2>&1; done
-  ps -p "$P" > /dev/null && say "still running after 20 s" || { say "the Release build is gone"; exit 1; }
-  say "done"; exit 0
-fi
+  ps -p "$P" > /dev/null && say "still running after 20 s" || { say "the Release build is gone"; return 1; }
+}
+if [ "$PART" = release ]; then release; exit $?; fi
 if [ "$PART" = tests ]; then
   xcodebuild test "${BUILD[@]}" -scheme SpikyNeighbors -destination "id=$SIMULATOR_ID" 2>&1 | tee "$OUT/logs/tests.txt"
   exit "${PIPESTATUS[0]}"
@@ -108,7 +109,7 @@ mkdir -p "$OUT/raw"
 bash Scripts/review-host.sh "$U" "$APP" "$OUT/raw" > "$OUT/logs/host.txt" 2>&1 & HOST=$!
 say "simulator ready"
 
-if [ "$PART" = retest ] || [ "$PART" = start ] || [ "$PART" = hang ]; then build_old || say "no old build"; fi
+if [ "$PART" = retest ] || [ "$PART" = start ] || [ "$PART" = hang ] || [ "$PART" = r3all ]; then build_old || say "no old build"; fi
 if [ "$PART" = start ]; then
   # Cold starts, old and new in turn on the same machine: seconds from the start of the process to Home.
   for round in 1 2 3 4 5 6; do
@@ -148,6 +149,41 @@ play() { # class, tests...
     pkill -INT -f "simctl io $U recordVideo" 2>/dev/null; rm -f "$R/cmd"
   done
 }
+# Starts while iOS's notification service stands still, old build (R01) and this one: is the main thread waiting for it?
+hang() {
+  local which k p file d
+  services() { xcrun simctl spawn "$U" launchctl list | awk 'tolower($3) ~ /usernotif/ && $1 ~ /^[0-9]+$/ {print $1}'; }
+  mkdir -p "$OUT/logs/samples" "$OUT/screens"
+  for which in old new; do
+    xcrun simctl terminate "$U" $ID 2>/dev/null
+    [ $which = old ] && xcrun simctl install "$U" "$R/old.app" || xcrun simctl install "$U" "$APP"
+    for k in normal frozen1 frozen2; do
+      xcrun simctl terminate "$U" $ID 2>/dev/null; sleep 1
+      [ $k = frozen1 ] && for d in $(services); do kill -STOP "$d"; done
+      p=$(xcrun simctl launch "$U" $ID | awk '{print $2}'); sleep 9
+      file="$OUT/logs/samples/hang-$which-$k.txt"
+      sample "$p" 1 -file "$file" > /dev/null 2>&1
+      xcrun simctl io "$U" screenshot --type=png "$OUT/screens/hang-$which-$k.png" > /dev/null 2>&1
+      d=$(sed -n '/com.apple.main-thread/,/^    [0-9]* Thread/p' "$file" | grep -c -iE 'UNUserNotification|removePending')
+      echo "RESULT hang $which $k: main thread in the notification service: $d" | tee -a "$OUT/logs/hang.txt"
+      [ $which = new ] && [ "$d" != 0 ] && BAD=$((BAD + 1))
+    done
+    for d in $(services); do kill -CONT "$d"; done; sleep 2
+  done
+  xcrun simctl terminate "$U" $ID 2>/dev/null
+}
+store() {
+  # The first start on a new simulator fetches Apple's test certificate; until the next start no purchase counts as genuine.
+  local t code
+  for t in StoreTests/testWarmUp ""; do
+    say "store ${t:-all}"
+    perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building "${BUILD[@]}" -scheme Review -destination "id=$U" \
+      -parallel-testing-enabled NO -only-testing:"SpikyStoreTests${t:+/$t}" > "$OUT/logs/store${t:+-warmup}.txt" 2>&1
+    code=$?
+  done
+  grep -E "Test Case|error:" "$OUT/logs/store.txt" | tee "$OUT/logs/store-results.txt"
+  [ $code = 0 ] || BAD=$((BAD + 1))
+}
 case "$PART" in
   smoke)
     xcrun simctl launch "$U" $ID -preview -shot home > /dev/null
@@ -160,8 +196,11 @@ case "$PART" in
   clips-a) play ReviewBugs testB003PreferNoAdsRestartsTheLevel testB004DailyAfterMidnight testB005QuickRunLostOnHome testB006AdInsideTheNextLevel testB008TwoHeartsForOneDoubleTap testB009PauseEscapesTheLoss
     play ReviewVideos test07AllMenus ;;
   clips-b) play ReviewBugs testB010NeighborTap testB011OtherBoardDeletesTheOpenOne testB012ShopLosesTheHint testB013KeepGoingTwice testB014DoneForTodayTomorrow testB015MessageOutOfSight testZ1DoublePayment testZ2LessMotion testZ3RefuseConsent ;;
-  hang) play ReviewR03 testH1StartWhileNotificationsStandStill testH2DailyWinWhileNotificationsStandStill testH3FirstAdsAfterTheDailyGarden ;;
-  shop) play ReviewR03 testS1Pass testS2RemoveAds testS3ShopErrors ;;
+  hang) hang ;;
+  store) store ;;
+  r3all) hang; store
+    play ReviewR03 testC1ConsentFormNeverArrives testA1AdWhenComingBack testA2Rating testA3AdsThatRanOut testB1SniffUnderPause testB2Fog testB3LastHeartThenWin testB4OneGarden
+    release || BAD=$((BAD + 1)) ;;
   r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   extra) play ReviewBugs $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;
   *) say "unknown part $PART"; exit 1 ;;

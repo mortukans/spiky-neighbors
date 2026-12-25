@@ -171,8 +171,6 @@ targets:
       - path: ReviewUITests
       - path: Resources/levels.json
         buildPhase: resources
-      - path: Products.storekit             # Apple's local test shop for the purchase tests
-        buildPhase: resources
     dependencies:
       - target: SpikyNeighbors
     settings:
@@ -181,16 +179,36 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: lv.spikyneighbors.app.review
         TEST_TARGET_NAME: SpikyNeighbors
 
+  # Purchases with Apple's local test shop. It answers only inside the app itself, so the app hosts these tests.
+  SpikyStoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: StoreTests
+      - path: Products.storekit
+        buildPhase: resources
+    dependencies:
+      - target: SpikyNeighbors
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: lv.spikyneighbors.app.storetests
+
 schemes:
   Review:
     build:
       targets:
         SpikyNeighbors: all
         ReviewUITests: [test]
+        SpikyStoreTests: [test]
+    run:
+      config: Debug
+      storeKitConfiguration: Products.storekit
     test:
       config: Debug
       targets:
         - ReviewUITests
+        - SpikyStoreTests
   SpikyNeighbors:
     build:
       targets:
