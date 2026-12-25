@@ -31,9 +31,9 @@ struct PlayScreen: View {
         _session = ObservedObject(wrappedValue: session)
     }
 
-    /// The board stops for overlays, for ads and when the app is not in front.
+    /// The board stops for overlays, for ads, when the app is not in front, and while this screen fades out.
     private var isBoardPaused: Bool {
-        return app.overlay != nil || director.isShowingAd || scenePhase != .active
+        return app.overlay != nil || director.isShowingAd || scenePhase != .active || app.session !== session
     }
 
     private var quickRun: QuickRun? {
