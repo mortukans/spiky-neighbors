@@ -176,7 +176,9 @@ final class GameServices: ObservableObject {
     }
 
     /// Use this for every rewarded button. It asks for consent first if that has not happened yet.
-    func watchRewarded(_ placement: RewardedPlacement) async -> RewardedOutcome {
+    func watchRewarded(
+        _ placement: RewardedPlacement, onEarned: @escaping @MainActor () -> Void = {}
+    ) async -> RewardedOutcome {
         let wasStarted = consent.hasStartedAds
         await consent.runFlowIfNeeded()
         if !wasStarted, consent.hasStartedAds {
@@ -186,6 +188,6 @@ final class GameServices: ObservableObject {
             // R01 B-020: the last ad was just used or got too old. A new one usually loads within a few seconds.
             await director.waitForRewarded(seconds: 5)
         }
-        return await director.watchRewarded(placement)
+        return await director.watchRewarded(placement, onEarned: onEarned)
     }
 }

@@ -158,9 +158,12 @@ final class AdDirector: ObservableObject {
     // MARK: Rewarded
 
     /// Give the reward only for `.earned`. Start it only from a button that names the reward.
-    func watchRewarded(_ placement: RewardedPlacement) async -> RewardedOutcome {
+    /// `onEarned` comes earlier, while the ad is still open.
+    func watchRewarded(
+        _ placement: RewardedPlacement, onEarned: @escaping @MainActor () -> Void = {}
+    ) async -> RewardedOutcome {
         guard AdPacer.rewarded(rules: config.values.ads).shouldShow else { return .notAvailable }
-        let outcome = await ads.showRewarded()
+        let outcome = await ads.showRewarded(onEarned: onEarned)
         switch outcome {
         case .earned, .closedEarly:
             history.recordRewarded(at: Date().timeIntervalSince1970)

@@ -12,6 +12,8 @@ final class MockAdsManager: AdsManaging {
     var isAdAvailable = true
     var rewardedResult: RewardedOutcome = .earned
     var adSeconds: Double = 1
+    /// The ad stays open for ever after the reward was earned, as when the player closes the app on its last page.
+    var staysOpen = false
     private(set) var shown: [FullScreenAdKind] = []
 
     func start() {
@@ -36,7 +38,11 @@ final class MockAdsManager: AdsManaging {
         return await pretend(.appOpen)
     }
 
-    func showRewarded() async -> RewardedOutcome {
+    func showRewarded(onEarned: @escaping @MainActor () -> Void) async -> RewardedOutcome {
+        if isAdAvailable, !isShowingFullScreenAd, rewardedResult == .earned {
+            onEarned()
+            if staysOpen { await Patience.silence() }
+        }
         let didShow = await pretend(.rewarded)
         return didShow ? rewardedResult : .notAvailable
     }

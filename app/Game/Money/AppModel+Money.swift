@@ -21,15 +21,14 @@ extension AppModel {
     /// The consent questions come first if they have not been asked yet (QA C-04).
     func watchReward(_ offer: RewardOffer) async -> RewardResult {
         isFetchingAd = !services.director.ads.isReady(.rewarded)
-        let outcome = await services.watchRewarded(offer.placement)
-        isFetchingAd = false
-        let grant = MoneyRules.grant(for: offer, outcome: outcome, rules: rules)
-        if let grant = grant {
-            pay(grant, source: "reward_\(offer.placement.rawValue)")
-            if offer == .dailyGiftDouble {
-                updateMoneyProgress { $0.giftDoubleKey = DayClock.key(for: Date()) }
-            }
+        let booking = Booking()
+        // Paid and saved in the moment it is earned, while the ad is still open.
+        let outcome = await services.watchRewarded(offer.placement) { [weak self] in
+            guard let self = self, booking.grant == nil else { return }
+            booking.grant = self.book(offer)
         }
+        isFetchingAd = false
+        let grant = booking.grant
         let message = MoneyRules.messageKey(for: outcome).map { text($0) }
         return RewardResult(outcome: outcome, grant: grant, message: message)
     }
@@ -121,6 +120,20 @@ extension AppModel {
     }
 
     // MARK: Paying
+
+    private final class Booking {
+        var grant: RewardGrant?
+    }
+
+    private func book(_ offer: RewardOffer) -> RewardGrant? {
+        guard let grant = MoneyRules.grant(for: offer, outcome: .earned, rules: rules) else { return nil }
+        pay(grant, source: "reward_\(offer.placement.rawValue)")
+        if offer == .dailyGiftDouble {
+            updateMoneyProgress { $0.giftDoubleKey = DayClock.key(for: Date()) }
+        }
+        services.save.flush()
+        return grant
+    }
 
     private func pay(_ grant: RewardGrant, source: String) {
         if grant.coins > 0 {

@@ -190,7 +190,7 @@ final class AdMobAdsManager: AdsManaging {
         return shown
     }
 
-    func showRewarded() async -> RewardedOutcome {
+    func showRewarded(onEarned: @escaping @MainActor () -> Void) async -> RewardedOutcome {
         guard !isShowingFullScreenAd else { return .notAvailable }
         guard let ad = rewardeds?.take() else {
             rewardeds?.loadIfNeeded()
@@ -204,6 +204,7 @@ final class AdMobAdsManager: AdsManaging {
             ad.fullScreenContentDelegate = relay
             ad.present(from: TopViewController.find(), userDidEarnRewardHandler: {
                 flag.earned = true
+                DispatchQueue.main.async { onEarned() }
             })
         }
         rewardeds?.loadIfNeeded()

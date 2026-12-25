@@ -34,7 +34,9 @@ protocol AdsManaging: AnyObject {
     /// Returns after the ad is closed. False means nothing was shown.
     func showInterstitial() async -> Bool
     func showAppOpen() async -> Bool
-    func showRewarded() async -> RewardedOutcome
+    /// `onEarned` comes at once when the reward is earned, while the ad is still open: closing the app on the ad's last
+    /// page must not lose it.
+    func showRewarded(onEarned: @escaping @MainActor () -> Void) async -> RewardedOutcome
 
     /// Known before the ad loads, so the layout can keep the space free.
     func bannerHeight(forWidth width: CGFloat) -> CGFloat
