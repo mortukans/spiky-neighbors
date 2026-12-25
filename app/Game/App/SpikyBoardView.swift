@@ -610,7 +610,10 @@ private struct RunningGameView: View {
                 .frame(width: side, height: side + 6)
                 .onChange(of: isPaused, initial: true) { _, paused in game.scene.holdsStill = paused }
                 .accessibilityHidden(true)
-            AccessibleBoard(model: model, side: side, isActive: !isPaused && model.openHint == nil)
+            // Taken away, not only hidden: under a panel the spots could still be found (R03-06).
+            if !isPaused, model.openHint == nil {
+                AccessibleBoard(model: model, side: side, isActive: true)
+            }
         }
         .frame(width: side, height: side + 6)
     }

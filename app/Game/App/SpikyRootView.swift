@@ -29,6 +29,9 @@ struct SpikyRootView: View {
                     .onTapGesture {}
                     .transition(.opacity)
                 overlayView(overlay)
+                    // VoiceOver stays inside the panel.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
                     .accessibilityHidden(app.cover != nil)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
