@@ -56,7 +56,9 @@ final class BoardScene: SKScene {
     /// hedgehog would move in (and be paid) behind the pause panel (R03-03). SpriteView's own `isPaused` did not do it.
     var holdsStill = false {
         didSet {
-            guard oldValue != holdsStill, !holdsStill else { return }
+            guard oldValue != holdsStill else { return }
+            restTask?.cancel()
+            guard !holdsStill else { return restSoon() }
             isPaused = false
             draw()
             skView?.preferredFramesPerSecond = 60
@@ -64,6 +66,7 @@ final class BoardScene: SKScene {
     }
     /// Until then a board that holds still is drawn all the same.
     private var drawUntil: TimeInterval = 0
+    private var restTask: Task<Void, Never>?
     /// Setting "Less motion" or the system's Reduce Motion: no sway, breathing, shake or win hop. Fades stay.
     var isCalm = false
     /// Setting "Stronger bed lines".
@@ -1041,6 +1044,27 @@ final class BoardScene: SKScene {
         skView?.isPaused = false
     }
 
+    /// No drawing at all behind a panel or an ad. Every picture waits for the graphics chip, on the main thread: when
+    /// the chip was busy with the first ad, 50 pictures nobody could see held up the win panel for four minutes (B-021).
+    /// By its own clock, because `update` is not called while there are no pictures.
+    private func restSoon() {
+        restTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let self = self, !Task.isCancelled else { return }
+                self.restIfSettled()
+            }
+        }
+    }
+
+    private func restIfSettled() {
+        let now = CACurrentMediaTime()
+        guard holdsStill, let view = skView, !view.isPaused, now > drawUntil, model.isSniffing || now >= movingUntil,
+              UIApplication.shared.applicationState == .active else { return }
+        isPaused = true
+        view.isPaused = true
+    }
+
     /// iOS may have thrown the picture away in the meantime, and it changes `SKView.isPaused` on its own.
     @objc private func appIsBack() {
         draw()
@@ -1051,14 +1075,7 @@ final class BoardScene: SKScene {
         guard let view = skView else { return }
         if holdsStill, model.isSniffing || currentTime >= movingUntil {
             if view.preferredFramesPerSecond != 10 { view.preferredFramesPerSecond = 10 }
-            if !isPaused {
-                isPaused = true
-            } else if CACurrentMediaTime() > drawUntil, UIApplication.shared.applicationState == .active {
-                // No drawing at all behind a panel or an ad. Every picture waits for the graphics chip, on the main
-                // thread: when the chip was busy with the first ad, 50 pictures nobody could see held up the win panel
-                // for four minutes (B-021).
-                view.isPaused = true
-            }
+            if !isPaused { isPaused = true }
             return
         }
         let fastest = view.window?.screen.maximumFramesPerSecond ?? 60
