@@ -103,14 +103,14 @@ final class ReviewR03: ReviewCase {
     /// B-007, R01-21: back after two hours on day 2.
     func testA1AdWhenComingBack() {
         host.run("reinstall")
-        home(["-reviewstart", "5", "-reviewday", "2", "-reviewaway", "7300"])
+        home(["-reviewstart", "4", "-reviewday", "2", "-reviewaway", "7300"])
         tap("Play", then: 1.5)
-        solve(5, every: 0.9)
+        solve(4, every: 0.9)
         guard waitForWin("A1") else { return }
         leaveWin()
         pause(20)
         func toHome() {
-            if button("Pause").exists { touch(spots(Self.level(6).n)[0]); pause(0.5); tap("Pause") }
+            if button("Pause").exists { touch(spots(Self.level(5).n)[0]); pause(0.5); tap("Pause") }
             tap("Home", then: 1.5)
         }
         func leaveAndReturn() {
