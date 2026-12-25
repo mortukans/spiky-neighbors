@@ -172,6 +172,10 @@ hang() {
   done
   xcrun simctl terminate "$U" $ID 2>/dev/null
 }
+# After everything else: it builds the app again, without the shop tests inside.
+unit() {
+  xcodebuild test "${BUILD[@]}" -scheme SpikyNeighbors -destination "id=$SIMULATOR_ID" > "$OUT/logs/tests.txt" 2>&1 || BAD=$((BAD + 1))
+}
 store() {
   # The first start on a new simulator fetches Apple's test certificate; until the next start no purchase counts as genuine.
   local t code
@@ -202,11 +206,11 @@ case "$PART" in
     play ReviewR03 testC1ConsentFormNeverArrives testA1AdWhenComingBack testA2Rating testA3AdsThatRanOut testB1SniffUnderPause testB2Fog testB3LastHeartThenWin testB4OneGarden
     release || BAD=$((BAD + 1)) ;;
   final) # the version for TestFlight: unit tests, shop, the ad rounds, revive, and the Release build
-    xcodebuild test "${BUILD[@]}" -scheme SpikyNeighbors -destination "id=$SIMULATOR_ID" > "$OUT/logs/tests.txt" 2>&1 || BAD=$((BAD + 1))
     store
     play ReviewVideos test02AdsLevels4To8 test05FailAndRevive test08Stress
     play ReviewR03 testA1AdWhenComingBack testH3FirstAdsAfterTheDailyGarden
-    release || BAD=$((BAD + 1)) ;;
+    unit; release || BAD=$((BAD + 1)) ;;
+  final2) store; play ReviewR03 testA1AdWhenComingBack; unit ;;
   r3b) play ReviewR03 testB1SniffUnderPause testC1ConsentFormNeverArrives testA3AdsThatRanOut testA1AdWhenComingBack
     play ReviewVideos test07AllMenus ;;
   r3) play ReviewR03 $(awk 'NR==1{$1="";print}' ../.github/mac-part.txt) ;;

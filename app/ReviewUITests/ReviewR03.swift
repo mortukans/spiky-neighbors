@@ -113,6 +113,17 @@ final class ReviewR03: ReviewCase {
             if button("Pause").exists { touch(spots(Self.level(5).n)[0]); pause(0.5); tap("Pause") }
             tap("Home", then: 1.5)
         }
+        // This kind of ad lets Home shine through, so XCTest still finds the buttons under it.
+        func isAdUp() -> Bool { return has("Continue to app", 1) }
+        func closeAd() {
+            press("Continue to app")
+            pause(3)
+            if isAdUp() { host.note("PROBLEM the ad did not close") }
+        }
+        func press(_ label: String) {
+            let element = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            if let spot = place(of: element) { touch(spot) }
+        }
         func leaveAndReturn() {
             XCUIDevice.shared.press(.home)
             pause(3)
@@ -121,26 +132,27 @@ final class ReviewR03: ReviewCase {
         }
         toHome()
         leaveAndReturn()
-        let first = !button("Quick Game").exists
+        let first = isAdUp()
         host.picture("B-007-back-after-two-hours")
         check("B-007", first, "an ad comes when the player is back after 2 hours on day 2")
-        if first { _ = waitThroughAds(["Quick Game"], 60, adName: "B-007") }
+        if first { closeAd() }
         // Something is played and a minute passes, so the next ad would be allowed again.
         tap(button("Continue").exists ? "Continue" : "Play", then: 2)
         toHome()
         pause(65)
         tap("Settings", then: 1.5)
         leaveAndReturn()
-        check("R01-21", text("Vibration").exists && button("Back").exists, "no ad over Settings")
+        check("R01-21", !isAdUp() && button("Back").exists, "no ad over Settings")
         tap("Back", then: 1)
         tap("No ads", then: 2)
         leaveAndReturn()
-        check("R01-21", button("Close").exists && button("Restore").exists, "no ad over the pass")
+        check("R01-21", !isAdUp() && button("Restore").exists, "no ad over the pass")
         tap("Close", then: 1)
         leaveAndReturn()
-        let again = !button("Quick Game").exists
+        let again = isAdUp()
         check("R01-21", again, "and on Home it comes again, so it was allowed all the time")
-        if again { _ = waitThroughAds(["Quick Game"], 60, adName: "B-007-again") }
+        host.picture("R01-21-home-again")
+        if again { closeAd() }
     }
 
     /// R01-04: day 2, level 8, three stars, no ad: Apple's rating window. `review_asked` is in the console log too.
