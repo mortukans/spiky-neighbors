@@ -181,7 +181,7 @@ enum ReviewDrawables {
 extension CAMetalLayer {
     @objc fileprivate func reviewNextDrawable() -> CAMetalDrawable? {
         if CACurrentMediaTime() < ReviewDrawables.stuckUntil {
-            Logger(subsystem: "lv.spikyneighbors.app", category: "review").info("no picture for the board")
+            Logger(subsystem: "lv.spikyneighbors.app", category: "review").info("no picture for the board: \(Thread.callStackSymbols.dropFirst(2).prefix(22).map { $0.split(separator: " ").dropFirst(3).prefix(3).joined(separator: " ") }.joined(separator: " < "), privacy: .public)")
             Thread.sleep(forTimeInterval: 5.1)
             return nil
         }
