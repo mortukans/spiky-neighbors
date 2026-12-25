@@ -140,6 +140,44 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(economy.claimDailyGift(now: day(1)), 0)
     }
 
+    /// The other way round: the phone's date is far back for a while, then right again. Nothing is paid twice, also not
+    /// after the app was closed, and the streak stays.
+    func testADateFarBackAndRightAgainPaysNothingTwice() {
+        for back in [8, 400] {
+            let folder = makeFolder()
+            var save = SaveStore(folder: folder)
+            var economy = makeEconomy(save)
+            let now = Date()
+            func day(_ offset: Int) -> Date { return DayClock.calendar.date(byAdding: .day, value: offset, to: now) ?? now }
+            func openAgain(_ date: Date) {
+                save.flush()
+                save = SaveStore(folder: folder)
+                economy = makeEconomy(save)
+                economy.repairFutureDays(now: date)
+            }
+            for offset in -4...0 { economy.recordDailyWin(now: day(offset)) }
+            XCTAssertGreaterThan(economy.claimDailyGift(now: now), 0)
+            XCTAssertGreaterThan(economy.claimPassGift(isPass: true, now: now), 0)
+            for _ in 0..<2 { XCTAssertEqual(economy.useHint(level: 1, isPass: true, now: now), .passFree) }
+            let coins = economy.coins
+
+            openAgain(day(-back))
+            openAgain(day(-back))
+            XCTAssertEqual(economy.claimDailyGift(now: day(-back)), 0)
+            XCTAssertEqual(economy.claimPassGift(isPass: true, now: day(-back)), 0)
+
+            openAgain(now)
+            XCTAssertEqual(economy.claimDailyGift(now: now), 0, "\(back) days back: the gift")
+            XCTAssertEqual(economy.claimPassGift(isPass: true, now: now), 0, "\(back) days back: the pass Coins")
+            XCTAssertEqual(economy.freeHintsLeft(isPass: true, now: now), 1, "\(back) days back: the free hints")
+            XCTAssertEqual(economy.coins, coins)
+            XCTAssertEqual(economy.currentStreak(now: now), 5)
+            XCTAssertTrue(save.data.daysSetAside.isEmpty)
+            XCTAssertGreaterThan(economy.claimDailyGift(now: day(1)), 0)
+            XCTAssertGreaterThan(economy.claimPassGift(isPass: true, now: day(1)), 0)
+        }
+    }
+
     func testBestOfAnUnfinishedRunIsKept() {
         let save = SaveStore(folder: makeFolder())
         let economy = makeEconomy(save)

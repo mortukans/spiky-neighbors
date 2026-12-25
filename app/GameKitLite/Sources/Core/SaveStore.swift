@@ -33,6 +33,9 @@ struct SaveData: Codable, Equatable {
     var lastPassGiftKey: String = ""
     var freeHintsKey: String = ""
     var freeHintsUsed: Int = 0
+    /// Days far ahead of the phone's date, by "gift", "pass" and "hints" (with the hints used that day). They count again
+    /// when their date comes (Economy.repairFutureDays).
+    var daysSetAside: [String: [String: Int]] = [:]
 
     var ownedSkins: [String] = []
     var selectedSkin: String = ""
@@ -54,7 +57,7 @@ struct SaveData: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case version, installedAt, updatedAt, coins, startCoinsGiven, boosters
         case highestLevelFinished, stars, endlessRunsFinished, bestScores
-        case dailyDoneKeys, dailyStreak, lastGiftKey, giftIndex, lastPassGiftKey, freeHintsKey, freeHintsUsed
+        case dailyDoneKeys, dailyStreak, lastGiftKey, giftIndex, lastPassGiftKey, freeHintsKey, freeHintsUsed, daysSetAside
         case ownedSkins, selectedSkin, skinTryOutUsed
         case settings, tutorialDone, reminderAsked, lastReviewAskAt, lastReviewVersion
         case grantedTransactions, blobs
@@ -81,6 +84,7 @@ struct SaveData: Codable, Equatable {
         lastPassGiftKey = try box.decodeIfPresent(String.self, forKey: .lastPassGiftKey) ?? ""
         freeHintsKey = try box.decodeIfPresent(String.self, forKey: .freeHintsKey) ?? ""
         freeHintsUsed = try box.decodeIfPresent(Int.self, forKey: .freeHintsUsed) ?? 0
+        daysSetAside = try box.decodeIfPresent([String: [String: Int]].self, forKey: .daysSetAside) ?? [:]
         ownedSkins = try box.decodeIfPresent([String].self, forKey: .ownedSkins) ?? []
         selectedSkin = try box.decodeIfPresent(String.self, forKey: .selectedSkin) ?? ""
         skinTryOutUsed = try box.decodeIfPresent(Bool.self, forKey: .skinTryOutUsed) ?? false

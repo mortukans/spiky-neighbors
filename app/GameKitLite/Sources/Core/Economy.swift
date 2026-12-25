@@ -198,14 +198,43 @@ final class Economy: ObservableObject {
     /// The clock was once far ahead and gifts were taken: without this nothing would be paid until that day. Days later
     /// than tomorrow become today, so a clock set back still brings nothing today (R01 B-041). Tomorrow stays: it is
     /// what a flight to the west looks like.
+    /// Or the phone's date is far back now and the saved days are the real ones. So they are set aside, not forgotten:
+    /// when their date is reached they count again, and nothing is paid twice.
     func repairFutureDays(now: Date = Date()) {
         let today = DayClock.key(for: now)
         let limit = DayClock.key(for: DayClock.calendar.date(byAdding: .day, value: 1, to: now) ?? now)
         save.update { data in
-            if data.lastGiftKey > limit { data.lastGiftKey = today }
-            if data.lastPassGiftKey > limit { data.lastPassGiftKey = today }
-            if data.freeHintsKey > limit { data.freeHintsKey = today }
+            data.lastGiftKey = Economy.repaired(data.lastGiftKey, "gift", &data.daysSetAside, today: today, limit: limit)
+            data.lastPassGiftKey = Economy.repaired(data.lastPassGiftKey, "pass", &data.daysSetAside, today: today, limit: limit)
+            let hints = Economy.repaired(
+                data.freeHintsKey, "hints", &data.daysSetAside, used: data.freeHintsUsed, today: today, limit: limit)
+            if let used = hints.used { data.freeHintsUsed = used }
+            data.freeHintsKey = hints.key
         }
+    }
+
+    private static func repaired(
+        _ key: String, _ kind: String, _ aside: inout [String: [String: Int]], today: String, limit: String
+    ) -> String {
+        return repaired(key, kind, &aside, used: 0, today: today, limit: limit).key
+    }
+
+    /// The day to go on with. `used` is set when a day that was set aside is back.
+    private static func repaired(
+        _ key: String, _ kind: String, _ aside: inout [String: [String: Int]], used: Int, today: String, limit: String
+    ) -> (key: String, used: Int?) {
+        var days = aside[kind] ?? [:]
+        var result: (key: String, used: Int?) = (key, nil)
+        if let back = days.filter({ $0.key <= today }).max(by: { $0.key < $1.key }) {
+            if back.key > key { result = (back.key, back.value) }
+            days = days.filter { $0.key > today }
+        }
+        if result.key > limit {
+            days[result.key] = used
+            result = (today, nil)
+        }
+        aside[kind] = days.isEmpty ? nil : days
+        return result
     }
 
     // MARK: Daily puzzle

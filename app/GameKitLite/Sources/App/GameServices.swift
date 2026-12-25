@@ -147,10 +147,11 @@ final class GameServices: ObservableObject {
             if !director.isShowingAd {
                 audio.resume()
             }
+            // First, so no gift can be taken with a date that has just been put right.
+            economy.repairFutureDays()
             Task {
                 await director.appDidBecomeActive(isAllowed: allowsAppOpenAd())
                 director.ads.refreshExpired()
-                economy.repairFutureDays()
                 await store.refreshEntitlements()
                 if isStarted { payPassGiftIfDue() }
                 await notifications.checkPermission()
