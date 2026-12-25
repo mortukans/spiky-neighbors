@@ -329,6 +329,7 @@ extension ReviewBugs {
         host.record("ads-every-fifth-level")
         tap("Play", then: 1.5)
         for level in 4...6 {
+            if level == 6, waitFor("Got it", 10) { tap("Got it", then: 1.5) }
             guard text("Row 1, column 1,").waitForExistence(timeout: 60) else { return host.note("PROBLEM level \(level) did not open") }
             pause(1)
             solve(level, every: 2)
